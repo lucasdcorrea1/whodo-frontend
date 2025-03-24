@@ -106,5 +106,3 @@ dist
 
 # wincompare file
 .bak
-
-vite.config.mjs
