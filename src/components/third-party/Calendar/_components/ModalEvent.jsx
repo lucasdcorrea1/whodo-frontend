@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 
 import {
   Dialog,
@@ -22,14 +22,13 @@ import {
 import PriorityHighIcon from '@mui/icons-material/PriorityHigh';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 
-import { toLocalISOString } from 'utils/dateUtils';
-
 import {
   priorityOptions,
   toDatetimeLocalString,
 } from '../utils/calendarUtils';
 
 import { useCards } from 'contexts/card/cards';
+import UserService from 'services/UserService';
 
 const ModalEvent = ({
   open,
@@ -38,39 +37,43 @@ const ModalEvent = ({
   formValues,
   setFormValues,
 }) => {
-  const { updateCard, createCard } = useCards();
+  const { updateCard, createCard, updateCardAssigment } = useCards();
+  const isScheduled = formValues.scheduled || false;
+  const [assignedUser, setAssignedUser] = useState("");
 
-  // Manipulação das datas de início
+  const currentPriority = formValues.priority || 0;
+  const priorityObj = priorityOptions.find((p) => p.value === Number(currentPriority));
+
   const handleStartDateChange = (e) => {
-    // const newStart = e.target.value;
-    // setFormValues((prev) => {
-    //   const currentDevHours = Number(prev.developmentHours) || 0;
-    //   const newEstimated =
-    //     newStart && currentDevHours
-    //       ? toLocalISOString(new Date(new Date(newStart).getTime() + currentDevHours * 60 * 60 * 1000))
-    //       : '';
-    //   return {
-    //     ...prev,
-    //     startDate: newStart,
-    //     endDate: newEstimated,
-    //     // estimatedDelivery: newEstimated
-    //   };
-    // });
+    const newStart = e.target.value;
+    setFormValues((prev) => {
+      const currentDevHours = Number(prev.developmentHours) || 0;
+      const newEstimated =
+        newStart && currentDevHours
+          ? toLocalISOString(new Date(new Date(newStart).getTime() + currentDevHours * 60 * 60 * 1000))
+          : '';
+      return {
+        ...prev,
+        startDate: newStart,
+        endDate: newEstimated,
+        // estimatedDelivery: newEstimated
+      };
+    });
   };
 
   // Manipulação das datas de fim
   const handleEndDateChange = (e) => {
-    // const newEnd = e.target.value;
-    // setFormValues((prev) => {
-    //   const start = prev.startDate ? new Date(prev.startDate) : null;
-    //   const devHours = start ? ((new Date(newEnd) - start) / (1000 * 60 * 60)).toFixed(2) : prev.developmentHours;
-    //   return {
-    //     ...prev,
-    //     endDate: newEnd,
-    //     developmentHours: devHours,
-    //     // estimatedDelivery: newEnd
-    //   };
-    // });
+    const newEnd = e.target.value;
+    setFormValues((prev) => {
+      const start = prev.startDate ? new Date(prev.startDate) : null;
+      const devHours = start ? ((new Date(newEnd) - start) / (1000 * 60 * 60)).toFixed(2) : prev.developmentHours;
+      return {
+        ...prev,
+        endDate: newEnd,
+        developmentHours: devHours,
+        // estimatedDelivery: newEnd
+      };
+    });
   };
 
   // Manipulação das horas de desenvolvimento
@@ -91,19 +94,12 @@ const ModalEvent = ({
     });
   };
 
-  // Toggle para agendamento
-  const isScheduled = formValues.scheduled || false;
   const handleScheduledToggle = (e) => {
     const { checked } = e.target;
     setFormValues((prev) => ({ ...prev, scheduled: checked }));
   };
 
-  // Prioridade e exibição do Chip de prioridade
-  const currentPriority = formValues.priority || 0;
-  const priorityObj = priorityOptions.find((p) => p.value === Number(currentPriority));
-
-
-  const onSave = () => {
+  const onSave = async () => {
     const { isEditing } = formValues;
 
     const originalDate = new Date(formValues.estimatedDelivery);
@@ -128,13 +124,54 @@ const ModalEvent = ({
     };
 
     if (isEditing) {
-      updateCard(updatedCards);
+      updatedCards.projectId = null;
+
+      // TODO: Tirar essa gambiarra 
+      updateCard(updatedCards).then(() => {
+        if (assignedUser) {
+          updateCardAssigment({
+            card_id: updatedCards.id,
+            user_id: assignedUser
+          }).then(() => {
+            onClose();
+          });
+        } else {
+          onClose();
+        }
+      });
     } else {
       delete updatedCards.id;
-      createCard(updatedCards);
+      createCard(updatedCards).then((res) => {
+
+        if (assignedUser) {
+          updateCardAssigment({
+            card_id: res.card.id,
+            user_id: assignedUser
+          }).then(() => {
+            onClose();
+          });
+        } else {
+          onClose();
+        }
+      });
     }
-    onClose();
+
+    setAssignedUser(false);
   };
+
+  const [users, setUsers] = useState(null);
+  useEffect(() => {
+    if (!open) {
+      setAssignedUser(false);
+      return;
+    };
+
+    setAssignedUser(currentEvent?.assignedUser?.id || false);
+
+    UserService.getUsers().then((response) => {
+      setUsers(response);
+    });
+  }, [open]);
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
@@ -281,6 +318,22 @@ const ModalEvent = ({
           InputLabelProps={{ shrink: true }}
           sx={{ mt: 2 }}
         />
+        <FormControl fullWidth variant="outlined" sx={{ mt: 2 }}>
+          <InputLabel id="assigned-user-label">Atribuir Usuário</InputLabel>
+          <Select
+            labelId="assigned-user-label"
+            name="assignedUser"
+            value={assignedUser}
+            onChange={(e) => setAssignedUser(e.target.value)}
+            label="Atribuir Usuário"
+          >
+            {users && users.map((user) => (
+              <MenuItem key={user.id} value={user.id}>
+                {user.username}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
         {/* Usuários Atribuídos */}
         {/* <FormControl fullWidth variant="outlined" sx={{ mt: 2 }}>
           <InputLabel id="assigned-users-label">Usuários Atribuídos</InputLabel>

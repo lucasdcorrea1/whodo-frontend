@@ -9,6 +9,12 @@ import jsconfigPaths from 'vite-jsconfig-paths';
 export default defineConfig({
   plugins: [react(), jsconfigPaths()],
   // https://github.com/jpuri/react-draft-wysiwyg/issues/1317
+  build: {
+    outDir: 'dist',  // O diretório onde os arquivos de build serão gerados
+    rollupOptions: {
+      input: path.resolve(__dirname, 'index.html'),  // Defina o ponto de entrada para o Vite
+    },
+  },
   base: '/', // accessing env variable is not possible here. So hard coding this.
   define: {
     global: 'window'

@@ -11,8 +11,6 @@ import Paper from '@mui/material/Paper';
 import IconButton from '@mui/material/IconButton';
 import Popper from '@mui/material/Popper';
 import Stack from '@mui/material/Stack';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
@@ -26,6 +24,7 @@ import Transitions from 'components/@extended/Transitions';
 import LogoutOutlined from '@ant-design/icons/LogoutOutlined';
 import avatar1 from 'assets/images/users/avatar-1.png';
 import { useAuth } from 'contexts/auth-reducer/auth';
+import { getInitials } from 'components/third-party/Calendar/utils/profileUtils';
 
 // tab panel wrapper
 function TabPanel({ children, value, index, ...other }) {
@@ -90,7 +89,18 @@ export default function Profile() {
         onClick={handleToggle}
       >
         <Stack direction="row" spacing={1.25} alignItems="center" sx={{ p: 0.5 }}>
-          <Avatar alt="profile user" src={avatar1} size="sm" />
+            <Avatar
+              key={user.id}
+              src={user.profile?.image_profile || undefined}
+              sx={{
+                width: 24,
+                height: 24,
+                fontSize: '0.75rem',
+                bgcolor: user.profile?.image_profile ? 'transparent' : 'secondary.light',
+              }}
+            >
+              {!user.profile?.image_profile && getInitials(user.username)}
+          </Avatar>
           <Typography variant="subtitle1" sx={{ textTransform: 'capitalize' }}>
             {user.username}
           </Typography>
@@ -123,7 +133,18 @@ export default function Profile() {
                     <Grid container justifyContent="space-between" alignItems="center">
                       <Grid item>
                         <Stack direction="row" spacing={1.25} alignItems="center">
-                          <Avatar alt="profile user" src={avatar1} sx={{ width: 32, height: 32 }} />
+                          <Avatar
+                              key={user.id}
+                              src={user.profile?.image_profile || undefined}
+                              sx={{
+                                width: 24,
+                                height: 24,
+                                fontSize: '0.75rem',
+                                bgcolor: user.profile?.image_profile ? 'transparent' : 'secondary.light',
+                              }}
+                            >
+                              {!user.profile?.image_profile && getInitials(user.username)}
+                          </Avatar>
                           <Stack>
                             <Typography variant="h6">{user.username}</Typography>
                             <Typography variant="body2" color="text.secondary">

@@ -15,6 +15,7 @@ import IndexRedirect from './IndexRedirect';
 import CustomerDefault from 'pages/customers';
 import BrillifyDefault from 'pages/brillify';
 import CompaniesDefault from 'pages/companies';
+import UsersDefault from 'pages/users';
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -29,6 +30,7 @@ const router = createBrowserRouter(
         <Route path="customers" element={<CustomerDefault />} />
         <Route path="brillify" element={<BrillifyDefault />} />
         <Route path="companies" element={<CompaniesDefault />} />
+        <Route path="users" element={<UsersDefault />} />
       </Route>
       <Route path="login" element={<LoginPage />} />
       <Route path="*" element={<h1>Página não encontrada</h1>} />

@@ -41,53 +41,74 @@ export const CardsProvider = ({ children }) => {
   const createCard = async (card) => {
     dispatch({ type: 'CREATE_CARDS_START' });
     try {
-      // Exemplo: endpoint que suporta query params para filtrar pelo projectId
+      
       const response = await api.post(`/api/v1/cards` ,{
         ...card
       });
+
       const cards = response.data;
       dispatch({ type: 'CREATE_CARDS_SUCCESS', payload: cards });
-      // Persiste no localStorage
-      // localStorage.setItem('cards', JSON.stringify(cards));
+
+      return cards;
     } catch (error) {
       dispatch({ type: 'CREATE_CARDS_ERROR', payload: error.message });
     }
   };
-  // Função para buscar os cards filtrados por projectId
+
   const fetchCards = async (projectId) => {
     dispatch({ type: 'FETCH_CARDS_START' });
     try {
-      // Exemplo: endpoint que suporta query params para filtrar pelo projectId
       const response = await api.get(`/api/v1/cards?projectId=${projectId}`);
       const cards = response.data;
       dispatch({ type: 'FETCH_CARDS_SUCCESS', payload: cards });
-      // Persiste no localStorage
-      // localStorage.setItem('cards', JSON.stringify(cards));
     } catch (error) {
       dispatch({ type: 'FETCH_CARDS_ERROR', payload: error.message });
     }
   };
 
-  // Função para atualizar os cards manualmente (caso necessário)
   const updateCard = async (card) => {
     dispatch({ type: 'UPDATE_CARDS_START', payload: card });
 
     try {
-      // Exemplo: endpoint que suporta query params para filtrar pelo projectId
       const response = await api.put(`/api/v1/cards/${card.id}` , {
         ...card
       });
       const cards = response.data;
       dispatch({ type: 'UPDATE_CARDS_SUCCESS', payload: cards });
-      // Persiste no localStorage
-      // localStorage.UPDATEItem('cards', JSON.stringify(cards));
     } catch (error) {
       dispatch({ type: 'UPDATE_CARDS_FAIL', payload: error.message });
     }
   };
 
+
+  const updateCardAssigment = async (cardAssignment) => {
+    dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_START' });
+    try {
+
+      const response = await api.post(`/api/v1/cards/users` , cardAssignment);
+      const cards = response.data;
+      dispatch({ type: 'UPDATE_CARDS__ASSIGNMENT_SUCCESS', payload: cards });
+    } catch (error) {
+      dispatch({ type: 'UPDATE_CARDS__ASSIGNMENT_FAIL', payload: error.message });
+    }
+  };
+
+
+  const updateCardCompany = async (cardAssignment) => {
+    dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_START' });
+    try {
+
+      const response = await api.post(`/api/v1/cards/users` , cardAssignment);
+      const cards = response.data;
+      dispatch({ type: 'UPDATE_CARDS__ASSIGNMENT_SUCCESS', payload: cards });
+    } catch (error) {
+      dispatch({ type: 'UPDATE_CARDS__ASSIGNMENT_FAIL', payload: error.message });
+    }
+  };
+
+
   return (
-    <CardsContext.Provider value={{ state, fetchCards, updateCard, createCard }}>
+    <CardsContext.Provider value={{ state, fetchCards, updateCard, createCard, updateCardAssigment }}>
       {children}
     </CardsContext.Provider>
   );

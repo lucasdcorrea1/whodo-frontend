@@ -16,6 +16,7 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import { deepPurple } from '@mui/material/colors';
 import React, { useState, useEffect, useRef } from 'react';
 import { mockUsers } from 'pages/dashboard';
+import { getInitials } from '../utils/profileUtils';
 
 const statusColors = {
   todo: '#f44336',
@@ -51,10 +52,6 @@ function formatEstimatedDate(date) {
   });
 }
 
-function getInitials(name = '') {
-  const parts = name.trim().split(/\s+/);
-  return parts.map((p) => p[0]?.toUpperCase() || '').join('');
-}
 
 function getUserNameById(id) {
   const user = mockUsers.find((u) => u.id === id);
@@ -222,28 +219,23 @@ const CustomAppointmentAlternative = (props) => {
             )}
           </Box>
 
-          {data?.assignment?.assignedUsers &&
-            data.assignment.assignedUsers.length > 0 && (
-              <AvatarGroup max={3} spacing="small">
-                {data.assignment.assignedUsers.map((userId) => {
-                  const userName = getUserNameById(userId);
-                  const initials = getInitials(userName);
-                  return (
-                    <Avatar
-                      key={userId}
-                      sx={{
-                        width: 24,
-                        height: 24,
-                        fontSize: '0.75rem',
-                        bgcolor: deepPurple[500]
-                      }}
-                    >
-                      {initials}
-                    </Avatar>
-                  );
-                })}
-              </AvatarGroup>
-            )}
+          {data?.assignedUser && (
+            console.log(data.assignedUser.profile),
+            <AvatarGroup max={3} spacing="small">
+              <Avatar
+                key={getUserNameById(data.assignedUser.id)}
+                src={data.assignedUser.profile?.image_profile || undefined}
+                sx={{
+                  width: 24,
+                  height: 24,
+                  fontSize: '0.75rem',
+                  bgcolor: data.assignedUser.profile?.image_profile ? 'transparent' : deepPurple[500]
+                }}
+              >
+                {!data.assignedUser.profile?.image_profile && getInitials(data.assignedUser.username)}
+              </Avatar>
+            </AvatarGroup>
+          )}
         </Box>
       </Box>
     </Appointments.Appointment>
