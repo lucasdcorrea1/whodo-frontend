@@ -35,7 +35,7 @@ deploy:
     - ssh "$SERVER_USER@$SERVER_IP" "docker pull \"$DOCKER_IMAGE\""
     - ssh "$SERVER_USER@$SERVER_IP" "docker stop whodo-frontend || true"
     - ssh "$SERVER_USER@$SERVER_IP" "docker rm whodo-frontend || true"
-    - ssh "$SERVER_USER@$SERVER_IP" "docker run -d --network whodo-network --name whodo-frontend -p 80:3001 \"$DOCKER_IMAGE\""
+    - ssh "$SERVER_USER@$SERVER_IP" "docker run -d --network whodo-network --name whodo-frontend -p 443:3001 \"$DOCKER_IMAGE\""
   only:
     - main
     - master
