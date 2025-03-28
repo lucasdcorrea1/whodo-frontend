@@ -20,8 +20,8 @@ const Logo = () => {
      *
     *
     */
-     <>
-    <img src="src/assets/brillify.png" style={{ width: 60, height: 80, transform: 'rotate(90deg)' }} />
+    <>
+      <img src="https://whodo-bucket-s3.s3.amazonaws.com/images/1743202208147726719_brillify.png" style={{ width: 60, height: 80, transform: 'rotate(90deg)' }} />
     </>
   );
 };
