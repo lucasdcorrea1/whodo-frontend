@@ -6,13 +6,15 @@ const apiAuth = axios.create({
 });
 
 apiAuth.interceptors.request.use((config) => {
+  config.headers['Origin'] = import.meta.env.VITE_APP_ORIGIN;
+
   if (config.url.includes('/login')) {
     return config;
   }
   const token = localStorage.getItem('authToken');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
-    config.headers['Origin'] = import.meta.env.VITE_APP_ORIGIN;
+
   } else {
     window.location.href = '/login';
     return Promise.reject(new Error('Usuário não autenticado. Por favor, faça login.'));
