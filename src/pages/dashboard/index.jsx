@@ -241,7 +241,7 @@ const DashboardIndex = () => {
   useEffect(() => {
     const roles = AuthUserService.getRoleList();
 
-    const ws = new WebSocket(`ws://kanban.api.whodo.com.br/ws?group=${roles}&role=user`);
+    const ws = new WebSocket(`wss://kanban.api.whodo.com.br/ws?group=${roles}&role=user`);
 
     ws.onopen = () => {
       console.log('Conexão WebSocket aberta');
