@@ -130,7 +130,6 @@ export default function IndexDefault() {
                   variant="contained"
                   color="primary"
                   size="large"
-                  disabled
                   onClick={() => (window.location.href = '/console')}
                   sx={{
                     textTransform: 'none',
