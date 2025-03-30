@@ -19,7 +19,7 @@ const AnimatedIcon = styled(SyncOutlined)`
 const CustomToast = ({ card }) => {
   const { title } = card;
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', paddingTop: "18px" }}>
       <Box sx={{ mr: 2 }}>
         <AnimatedIcon style={{ fontSize: 20, color: '#1890ff' }} />
       </Box>

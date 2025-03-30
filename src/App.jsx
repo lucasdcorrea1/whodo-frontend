@@ -13,8 +13,8 @@ import { CompanyProvider } from 'contexts/company/CompanyContext';
 export default function App() {
   return (
     <ThemeCustomization>
-    <CompanyProvider>
-      <ToastContainer
+      <CompanyProvider>
+        <ToastContainer
           position="top-right"
           autoClose={3000}
           newestOnTop

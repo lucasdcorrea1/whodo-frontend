@@ -20,6 +20,7 @@ import CalendarDefault from 'pages/calendar';
 import KanbanDefault from 'pages/kanban';
 import IndexDefault from 'pages/index';
 
+
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route path="/">
@@ -34,7 +35,10 @@ const router = createBrowserRouter(
         <Route path="products" element={<ProductsDefault />} />
         <Route path="customers" element={<CustomerDefault />} />
         <Route path="brillify" element={<BrillifyDefault />} />
+        
         <Route path="companies" element={<CompaniesDefault />} />
+        {/* <Route path="sectors" element={<SectorsDefault />} /> */}
+
         <Route path="users" element={<UsersDefault />} />
       </Route>
       <Route path="login" element={<LoginPage />} />

@@ -1,5 +1,6 @@
 // material-ui
 import { useTheme } from '@mui/material/styles';
+import { useCompany } from 'contexts/company/CompanyContext';
 
 /**
  * if you want to use image instead of <svg> uncomment following.
@@ -13,7 +14,11 @@ import { useTheme } from '@mui/material/styles';
 
 const Logo = () => {
   const theme = useTheme();
-
+  const{ currentCompany } = useCompany();
+  
+  console.log({currentCompany});
+  
+  const img = currentCompany?.logoUrl || 'https://whodo-bucket-s3.s3.amazonaws.com/images/1743202208147726719_brillify.png';
   return (
     /**
      * if you want to use image instead of svg uncomment following, and comment out <svg> element.
@@ -21,7 +26,7 @@ const Logo = () => {
     *
     */
     <>
-      <img src="https://whodo-bucket-s3.s3.amazonaws.com/images/1743202208147726719_brillify.png" style={{ width: 60, height: 80, transform: 'rotate(90deg)' }} />
+      <img src={img} style={{ width: 60, height: 60 }} />
     </>
   );
 };

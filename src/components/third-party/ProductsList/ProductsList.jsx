@@ -382,15 +382,6 @@ export default function ProductsList() {
                   onClick={(e) => handleClick(e, prod.id)}
                   sx={{ cursor: 'pointer' }}
                 >
-                  <TableCell align="center">
-                    {prod?.images[0]?.url ? (
-                      <Box component="img" src={prod.images[0].url} alt={prod.images[0].url} sx={{ width: 50, height: 50, objectFit: "cover" }} />
-                    ) : (
-                      <Typography variant="caption" color="textSecondary">
-                        Sem Imagem
-                      </Typography>
-                    )}
-                  </TableCell>
                   <TableCell padding="checkbox">
                     <Checkbox
                       color="primary"
@@ -401,6 +392,15 @@ export default function ProductsList() {
                         handleClick(e, prod.id);
                       }}
                     />
+                  </TableCell>
+                  <TableCell align="center">
+                    {prod?.images[0]?.url ? (
+                      <Box component="img" src={prod.images[0].url} alt={prod.images[0].url} sx={{ width: 50, height: 50, objectFit: "cover" }} />
+                    ) : (
+                      <Typography variant="caption" color="textSecondary">
+                        Sem Imagem
+                      </Typography>
+                    )}
                   </TableCell>
                   <TableCell component="th" id={labelId} scope="row">
                     <Typography>{prod.sku}</Typography>
