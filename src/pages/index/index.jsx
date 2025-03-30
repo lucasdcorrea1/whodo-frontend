@@ -124,14 +124,14 @@ export default function IndexDefault() {
               Gerencie pedidos, vendas, finanças, usuários e acompanhe seu fluxo de trabalho com um sistema integrado.
               Tudo o que sua empresa precisa para crescer, em um único lugar.
             </Typography>
-            <Tooltip title="Em breve">
-              <span>
+            {/* <Tooltip title="Em breve"> */}
+              {/* <span> */}
                 <Button
                   variant="contained"
                   color="primary"
                   size="large"
                   disabled
-                  onClick={() => (window.location.href = '/cadastro')}
+                  onClick={() => (window.location.href = '/console')}
                   sx={{
                     textTransform: 'none',
                     fontWeight: 'bold',
@@ -142,8 +142,8 @@ export default function IndexDefault() {
                 >
                   Acessar Painel
                 </Button>
-              </span>
-            </Tooltip>
+              {/* </span> */}
+            {/* </Tooltip> */}
           </Grid>
 
           {/* Imagem de Apresentação */}
