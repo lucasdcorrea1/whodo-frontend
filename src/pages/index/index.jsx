@@ -154,7 +154,7 @@ export default function IndexDefault() {
           >
             <Box
               component="img"
-              src="https://cdn.irroba.com.br/assets/img/new_layout/home/new_banner.webp"
+              src="https://whodo-bucket-s3.s3.amazonaws.com/images/1743375662585978127_Design sem nome (3).png"
               alt="Sistema multipropósito"
               sx={{
                 width: '100%',
