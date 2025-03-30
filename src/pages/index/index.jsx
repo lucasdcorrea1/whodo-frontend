@@ -22,7 +22,7 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import PeopleIcon from '@mui/icons-material/People';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import BarChartIcon from '@mui/icons-material/BarChart';
-import FeaturesCarousel from './_components/FeaturesCarousel/FeaturesCarousel';
+import FeaturesCarousel from './_components/FeaturedCarousel/FeaturesCarousel';
 
 export default function IndexDefault() {
   const theme = useTheme();
