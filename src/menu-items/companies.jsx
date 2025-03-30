@@ -18,7 +18,7 @@ const pages = {
       id: 'companies',
       title: 'Empresas',
       type: 'item',
-      url: '/companies',
+      url: '/console/companies',
       icon: icons.ProductOutlined,
       // target: true
     }

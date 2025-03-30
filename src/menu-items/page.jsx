@@ -25,7 +25,7 @@ const pages = {
           id: 'products',
           title: 'Produtos',
           type: 'item',
-          url: '/products',
+          url: '/console/products',
           icon: icons.CreditCardOutlined,
           // target: true
           
@@ -34,7 +34,7 @@ const pages = {
           id: 'stock',
           title: 'Grupos de Estoque',
           type: 'item',
-          url: '/stock',
+          url: '/console/stock',
           icon: icons.CreditCardOutlined,
           // target: true
         }

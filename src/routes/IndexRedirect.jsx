@@ -5,7 +5,7 @@ import { useAuth } from 'contexts/auth-reducer/auth';
 const IndexRedirect = () => {
   const { state } = useAuth();
 
-  return state.isLoggedIn ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />;
+  return state.isLoggedIn ? <Navigate to="/" replace /> : <Navigate to="/login" replace />;
 };
 
 export default IndexRedirect;

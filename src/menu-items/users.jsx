@@ -18,7 +18,7 @@ const pages = {
       id: 'users_list',
       title: 'Usuários',
       type: 'item',
-      url: '/users',
+      url: '/console/users',
       icon: icons.ProductOutlined,
       // target: true
     }

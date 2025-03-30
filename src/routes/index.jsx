@@ -5,7 +5,7 @@ import {
 } from 'react-router-dom';
 
 import PrivateRoute from './PrivateRoute';
-import DashboardDefault from 'pages/dashboard';
+import DashboardDefault from 'pages/calendar';
 import OrdersDefault from 'pages/orders';
 import ProductsDefault from 'pages/products';
 import StockGroupDefault from 'pages/stock_group';
@@ -16,14 +16,19 @@ import CustomerDefault from 'pages/customers';
 import BrillifyDefault from 'pages/brillify';
 import CompaniesDefault from 'pages/companies';
 import UsersDefault from 'pages/users';
+import CalendarDefault from 'pages/calendar';
+import KanbanDefault from 'pages/kanban';
+import IndexDefault from 'pages/index';
 
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route path="/">
-      <Route index element={<IndexRedirect />} />
+      <Route index element={<IndexDefault />} />
+      {/* <Route index element={<IndexRedirect />} /> */}
 
-      <Route element={<PrivateRoute />}>
-        <Route path="dashboard" element={<DashboardDefault />} />
+      <Route path="/console" element={<PrivateRoute />}>
+        <Route path="calendar" element={<CalendarDefault />} />
+        <Route path="kanban" element={<KanbanDefault />} />
         <Route path="stock" element={<StockGroupDefault />} />
         <Route path="orders" element={<OrdersDefault />} />
         <Route path="products" element={<ProductsDefault />} />

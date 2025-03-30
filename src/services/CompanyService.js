@@ -24,7 +24,10 @@ const CompanyService = {
     return response.data;
   },
 
-  // Outros métodos CRUD para company podem ser adicionados aqui
+  deleteCompany: async (companyId) => {
+    const response = await api.delete(`/api/v1/companies/${companyId}`);
+    return response.data;
+  },
 };
 
 export default CompanyService;

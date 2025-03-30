@@ -212,12 +212,8 @@ export default function UsersList() {
   };
 
   return (
-    <Box p={2}>
-      {/* Cabeçalho com botão para criar novo usuário */}
+    <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-        <Typography variant="h5" gutterBottom>
-          Lista de Usuários
-        </Typography>
         <Button
           variant="contained"
           color="primary"

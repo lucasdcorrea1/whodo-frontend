@@ -15,20 +15,18 @@ const dashboard = {
   type: 'group',
   children: [
     {
-      id: 'dashboard',
+      id: 'calendar',
       title: 'Calendário',
       type: 'item',
-      url: '/dashboard',
+      url: '/console/calendar',
       icon: icons.CalendarOutlined,
-      breadcrumbs: false
     },
     {
-      id: 'dashboard',
+      id: 'kanban',
       title: 'Kanban',
       type: 'item',
-      url: '/dashboard',
+      url: '/console/kanban',
       icon: icons.CodeSandboxSquareFilled,
-      breadcrumbs: false
     }
   ]
 };

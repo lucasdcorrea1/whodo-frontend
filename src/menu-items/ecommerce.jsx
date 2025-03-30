@@ -25,16 +25,16 @@ const pages = {
           id: 'themeEditor',
           title: 'Editor de Temas',
           type: 'item',
-          url: '/brillify',
+          url: '/console/brillify',
           // target: true
         },
-        {
-          id: 'themeColors',
-          title: 'Cores',
-          type: 'item',
-          url: '/brillify/cores',
-          // target: true
-        }
+        // {
+        //   id: 'themeColors',
+        //   title: 'Cores',
+        //   type: 'item',
+        //   url: '/brillify/cores',
+        //   // target: true
+        // }
       ]
       // target: true
     }

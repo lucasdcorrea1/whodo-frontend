@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import axios from "axios";
 import {
   Box,
   Button,
-  Chip,
+  Checkbox,
   IconButton,
   Paper,
   Table,
@@ -15,36 +14,31 @@ import {
   TablePagination,
   TableRow,
   TableSortLabel,
-  TextField,
   Typography,
-  Stack,
-  Autocomplete,
-  Checkbox,
 } from "@mui/material";
-import { CloseCircleFilled, EditOutlined, SearchOutlined } from "@ant-design/icons";
+
+import {
+  DeleteFilled,
+  EditOutlined,
+} from "@ant-design/icons";
 import CompanyEditDialog from "./_components/CompanyEditDialog"; // Modal para criar/editar company
 import CompanyService from "services/CompanyService";
-import StockService from "services/StockService"; // Caso necessário, ou remova se não usado
+import DeleteConfirmDialog from "components/_shared/modal/DeleteConfirmDialog";
 
-// Função utilitária para extrair valores distintos (se precisar para filtros)
-function distinctValues(array, fieldPath) {
-  const set = new Set();
-  array.forEach((item) => {
-    const fields = fieldPath.split(".");
-    let value = item;
-    fields.forEach((field) => {
-      value = value ? value[field] : undefined;
-    });
-    if (value) set.add(value);
-  });
-  return Array.from(set);
-}
+import { toast } from "react-toastify";
 
-// Cabeçalho da Tabela
-function TableHeader({ order, orderBy, numSelected, rowCount, onSelectAllClick, onRequestSort, allSelected }) {
+function TableHeader({
+  order,
+  orderBy,
+  numSelected,
+  rowCount,
+  onSelectAllClick,
+  onRequestSort,
+  allSelected,
+}) {
   // Ajustamos as colunas para company
   const headCells = [
-    { id: "id", label: "ID", align: "left", disablePadding: false },
+    // { id: "id", label: "ID", align: "left", disablePadding: false },
     { id: "name", label: "Nome", align: "left", disablePadding: false },
     { id: "description", label: "Descrição", align: "left", disablePadding: false },
     { id: "logoUrl", label: "Logo", align: "center", disablePadding: false },
@@ -76,7 +70,11 @@ function TableHeader({ order, orderBy, numSelected, rowCount, onSelectAllClick, 
             sortDirection={orderBy === cell.id ? order : false}
           >
             {cell.id !== "actions" ? (
-              <TableSortLabel active={orderBy === cell.id} direction={orderBy === cell.id ? order : "asc"} onClick={createSortHandler(cell.id)}>
+              <TableSortLabel
+                active={orderBy === cell.id}
+                direction={orderBy === cell.id ? order : "asc"}
+                onClick={createSortHandler(cell.id)}
+              >
                 {cell.label}
               </TableSortLabel>
             ) : (
@@ -112,25 +110,20 @@ export default function CompaniesList() {
 
   // Estados para filtros (ajuste conforme sua necessidade)
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterCategories, setFilterCategories] = useState([]);
-  const [filterColors, setFilterColors] = useState([]);
-  const [filterSizes, setFilterSizes] = useState([]);
   const [appliedFilters, setAppliedFilters] = useState({});
 
   // Estado para modais de edição/criação
   const [modalOpen, setModalOpen] = useState(false);
   const [editCompany, setEditCompany] = useState(null);
 
+  // Estado para modal de exclusão
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteCompany, setDeleteCompany] = useState(null);
+
   // Exemplo: busca as companies do backend
   const fetchCompanies = async () => {
     setLoading(true);
     try {
-      // const params = {
-      //   search: appliedFilters.search || "",
-      //   // Se houver filtros específicos, adicione-os aqui
-      //   page: page + 1, // backend 1-indexado
-      //   limit: rowsPerPage,
-      // };
       const res = await CompanyService.listCompanies();
       // Suponha que res tenha o formato: { companies: [...], totalCount: number }
       setCompanies(res);
@@ -145,9 +138,6 @@ export default function CompaniesList() {
     fetchCompanies();
   }, [appliedFilters, page, rowsPerPage]);
 
-  useEffect(() => {
-    fetchCompanies();
-  }, []);
   // Função para selecionar/desselecionar todas as companies na página
   const handleSelectAllClick = (event) => {
     if (event.target.checked) {
@@ -183,11 +173,15 @@ export default function CompaniesList() {
   }, [companies, order, orderBy]);
 
   const paginatedCompanies = useMemo(() => {
-    return sortedCompanies.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+    return sortedCompanies.slice(
+      page * rowsPerPage,
+      page * rowsPerPage + rowsPerPage
+    );
   }, [sortedCompanies, page, rowsPerPage]);
 
   const allSelectedCurrentPage =
-    paginatedCompanies.length > 0 && paginatedCompanies.every((comp) => selected.includes(comp.id));
+    paginatedCompanies.length > 0 &&
+    paginatedCompanies.every((comp) => selected.includes(comp.id));
 
   const handleRequestSort = (event, property) => {
     const isAsc = orderBy === property && order === "asc";
@@ -204,7 +198,6 @@ export default function CompaniesList() {
   const applyFilters = () => {
     setAppliedFilters({
       search: searchQuery,
-      // Adicione outros filtros se necessário
     });
   };
 
@@ -215,19 +208,43 @@ export default function CompaniesList() {
         setModalOpen(false);
       } else {
         const { id } = editCompany;
-
         await CompanyService.saveCompany(id, updatedCompany);
         setModalOpen(false);
         setEditCompany(null);
       }
       fetchCompanies();
+      toast.success(editCompany ? "Atualizado com sucesso" : "Criado com sucesso");
     } catch (error) {
-      console.error("Erro ao salvar company:", error);
+      toast.error(editCompany ? "Erro ao atualizar empresa" : "Erro ao criar empresa");
     }
   };
 
+  // Handlers para a exclusão
+  const handleDeleteClick = (e, comp) => {
+    e.stopPropagation();
+    setDeleteCompany(comp);
+    setDeleteModalOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    try {
+      await CompanyService.deleteCompany(deleteCompany.id);
+      setDeleteModalOpen(false);
+      setDeleteCompany(null);
+      fetchCompanies();
+      toast.success("Excluído com sucesso");
+    } catch (error) {
+      toast.error("Erro ao deletar empresa");
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteModalOpen(false);
+    setDeleteCompany(null);
+  };
+
   return (
-    <Box p={2}>
+    <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
         <Button
           variant="contained"
@@ -240,35 +257,6 @@ export default function CompaniesList() {
           Nova Empresa
         </Button>
       </Box>
-
-      {/* <Stack direction={{ xs: "column", sm: "row" }} spacing={2} mb={2}>
-        <TextField
-          label="Pesquisar por Nome ou Descrição"
-          variant="outlined"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          fullWidth
-        />
-
-        <IconButton color="primary" onClick={applyFilters}>
-          <SearchOutlined />
-        </IconButton>
-      </Stack> */}
-
-      {/* <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-        <Button variant="contained" onClick={() => {}}>
-          Agrupar Empresas Selecionadas
-        </Button>
-        {selected.length > 0 && (
-          <Chip
-            label={`Selecionadas: ${selected.length}`}
-            onDelete={() => setSelected([])}
-            deleteIcon={<CloseCircleFilled />}
-            color="primary"
-            variant="outlined"
-          />
-        )}
-      </Box> */}
 
       <TableContainer component={Paper}>
         <Table aria-labelledby="companies-list">
@@ -293,7 +281,10 @@ export default function CompaniesList() {
                   aria-checked={isItemSelected}
                   selected={isItemSelected}
                   onClick={(e) => handleClick(e, comp.id)}
-                  sx={{ cursor: "pointer" }}
+                  sx={{
+                    cursor: "pointer",
+                    backgroundColor: isItemSelected ? "rgba(255, 0, 0, 0.1)" : "inherit",
+                  }}
                 >
                   <TableCell padding="checkbox">
                     <Checkbox
@@ -306,9 +297,9 @@ export default function CompaniesList() {
                       }}
                     />
                   </TableCell>
-                  <TableCell component="th" id={labelId} scope="row">
+                  {/* <TableCell component="th" id={labelId} scope="row">
                     <Typography>{comp.id}</Typography>
-                  </TableCell>
+                  </TableCell> */}
                   <TableCell>
                     <Typography noWrap>{comp.name}</Typography>
                   </TableCell>
@@ -317,7 +308,12 @@ export default function CompaniesList() {
                   </TableCell>
                   <TableCell align="center">
                     {comp.logoUrl ? (
-                      <Box component="img" src={comp.logoUrl} alt={comp.name} sx={{ width: 50, height: 50, objectFit: "cover" }} />
+                      <Box
+                        component="img"
+                        src={comp.logoUrl}
+                        alt={comp.name}
+                        sx={{ width: 50, height: 50, objectFit: "cover" }}
+                      />
                     ) : (
                       <Typography variant="caption" color="textSecondary">
                         Sem logo
@@ -340,8 +336,14 @@ export default function CompaniesList() {
                     >
                       <EditOutlined fontSize="small" />
                     </IconButton>
+                    <IconButton
+                      size="small"
+                      onClick={(e) => handleDeleteClick(e, comp)}
+                      sx={{ color: "red" }}
+                    >
+                      <DeleteFilled fontSize="small" />
+                    </IconButton>
                   </TableCell>
-                  
                 </TableRow>
               );
             })}
@@ -366,6 +368,16 @@ export default function CompaniesList() {
           company={editCompany}
           onClose={() => setModalOpen(false)}
           onSave={handleCompanySave}
+        />
+      )}
+
+      {/* Modal de confirmação para exclusão */}
+      {deleteModalOpen && (
+        <DeleteConfirmDialog
+          open={deleteModalOpen}
+          company={deleteCompany}
+          onConfirm={handleDeleteConfirm}
+          onCancel={handleDeleteCancel}
         />
       )}
     </Box>

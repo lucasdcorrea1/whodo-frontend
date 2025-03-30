@@ -18,7 +18,7 @@ const pages = {
       id: 'orders',
       title: 'Pedidos',
       type: 'item',
-      url: '/orders',
+      url: '/console/orders',
       icon: icons.ProductOutlined,
       // target: true
     },
@@ -26,7 +26,7 @@ const pages = {
       id: 'customers',
       title: 'Clientes',
       type: 'item',
-      url: '/customers',
+      url: '/console/customers',
       icon: icons.CreditCardOutlined,
       // target: true
     }

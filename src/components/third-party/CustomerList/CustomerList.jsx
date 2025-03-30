@@ -13,6 +13,7 @@ import {
   TablePagination,
   Paper,
   TableSortLabel,
+  Button,
 } from '@mui/material';
 import CustomerService from 'services/CustomerService';
 
@@ -196,6 +197,18 @@ export default function CustomerList() {
 
   return (
     <Box>
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+        <Button
+          variant="contained"
+          color="primary"
+          onClick={() => {
+            // setEditUser(null);
+            // setModalOpen(true);
+          }}
+        >
+          Novo Cliente
+        </Button>
+      </Box>
       <TableContainer component={Paper}>
         <Table aria-labelledby="CustomerList">
           <TabelaCabecalho

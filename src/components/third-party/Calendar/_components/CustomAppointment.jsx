@@ -10,13 +10,12 @@ import {
 
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PauseIcon from '@mui/icons-material/Pause';
-import PriorityHighIcon from '@mui/icons-material/PriorityHigh';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 
 import { deepPurple } from '@mui/material/colors';
 import React, { useState, useEffect, useRef } from 'react';
-import { mockUsers } from 'pages/dashboard';
+import { mockUsers } from 'pages/calendar';
 
 // Cores para status
 const statusColors = {

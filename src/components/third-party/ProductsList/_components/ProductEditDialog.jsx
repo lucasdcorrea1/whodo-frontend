@@ -38,7 +38,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
     width: '',
     height: '',
     depth: '',
-    published_at: '',
+    published_at: new Date().toISOString(),
     seo: {
       meta_title: '',
       meta_description: '',
@@ -259,9 +259,9 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
             </Grid>
           </Grid>
 
-          <Divider>Outros</Divider>
+          <Divider>SEO</Divider>
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
               <TextField
                 label="Marca"
                 name="vendor"
@@ -271,23 +271,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
                 size="small"
               />
             </Grid>
-            <Grid item xs={12} sm={8}>
-              <TextField
-                label="Data de Publicação"
-                name="published_at"
-                value={editedProduct.published_at || ''}
-                onChange={handleChange}
-                fullWidth
-                size="small"
-                helperText="YYYY-MM-DDTHH:mm:ssZ"
-              />
-            </Grid>
-          </Grid>
-
-          {/* SEO */}
-          <Divider>SEO</Divider>
-          <Grid container spacing={2}>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
               <TextField
                 label="Meta Title"
                 name="meta_title"
@@ -297,7 +281,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
                 size="small"
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
               <TextField
                 label="Meta Description"
                 name="meta_description"
@@ -307,7 +291,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
                 size="small"
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
               <TextField
                 label="Slug"
                 name="slug"

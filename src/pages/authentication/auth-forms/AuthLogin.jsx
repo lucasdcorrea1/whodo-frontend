@@ -10,11 +10,9 @@ import { useAuth } from 'contexts/auth-reducer/auth.jsx';
 
 export default function AuthLogin() {
   const { login } = useAuth();
-  // const history = useHistory();
 
   const handleLogin = async (email, password) => {
     await login(email, password);
-    // history.push('/dashboard'); // Redireciona para o dashboard após o login
   };
 
   return (

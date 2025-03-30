@@ -15,7 +15,7 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 
 import { deepPurple } from '@mui/material/colors';
 import React, { useState, useEffect, useRef } from 'react';
-import { mockUsers } from 'pages/dashboard';
+import { mockUsers } from 'pages/calendar';
 import { getInitials } from '../utils/profileUtils';
 
 const statusColors = {
@@ -220,7 +220,6 @@ const CustomAppointmentAlternative = (props) => {
           </Box>
 
           {data?.assignedUser && (
-            console.log(data.assignedUser.profile),
             <AvatarGroup max={3} spacing="small">
               <Avatar
                 key={getUserNameById(data.assignedUser.id)}

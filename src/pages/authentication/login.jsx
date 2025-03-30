@@ -16,7 +16,7 @@ export default function Login() {
   const { state }= useAuth();
 
   if (state.isLoggedIn) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/console" replace />;
   }
 
   return (

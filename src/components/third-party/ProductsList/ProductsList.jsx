@@ -26,7 +26,9 @@ import DialogCategoryEdit from '../StockByCategoryList/_components/DialogEditCat
 import ProductEditDialog from './_components/ProductEditDialog';
 import ProductService from 'services/ProductService';
 import StockService from 'services/StockService';
-import { CloseCircleFilled, EditOutlined, SearchOutlined } from '@ant-design/icons';
+import { CloseCircleFilled, DeleteFilled, EditOutlined, SearchOutlined } from '@ant-design/icons';
+import DeleteConfirmDialog from 'components/_shared/modal/DeleteConfirmDialog';
+import { toast } from 'react-toastify';
 
 function distinctValues(array, fieldPath) {
   const set = new Set();
@@ -130,6 +132,10 @@ export default function ProductsList() {
   // Novo estado para controlar a abertura do modal de edição/criação
   const [modalOpen, setModalOpen] = useState(false);
   const [editProduct, setEditProduct] = useState(null);
+
+  // Estado para modal de exclusão
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteProduct, setDeleteProduct] = useState(null);
 
   const fetchProducts = async () => {
     setLoading(true);
@@ -244,18 +250,40 @@ export default function ProductsList() {
       setModalOpen(false);
       setEditProduct(null);
       fetchProducts();
+      toast.success("Salvo com sucesso");
     } catch (error) {
       console.error('Erro ao salvar produto:', error);
+      toast.error("Erro ao salvar produto");
     }
   };
 
+    // Handlers para a exclusão
+    const handleDeleteClick = (e, comp) => {
+      e.stopPropagation();
+      setDeleteProduct(comp);
+      setDeleteModalOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+      try {
+        await ProductService.deleteProduct(deleteProduct.id);
+        setDeleteModalOpen(false);
+        setDeleteProduct(null);
+        fetchProducts();
+        toast.success("Excluído com sucesso");
+      } catch (error) {
+        toast.error("Erro ao deletar produto");
+      }
+    };
+  
+    const handleDeleteCancel = () => {
+      setDeleteModalOpen(false);
+      setDeleteProduct(null);
+    };
+  
   return (
-    <Box p={2}>
-      {/* Cabeçalho com título e botão para novo produto */}
+    <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-        <Typography variant="h5" gutterBottom>
-          Lista de Produtos
-        </Typography>
         <Button
           variant="contained"
           color="primary"
@@ -267,7 +295,7 @@ export default function ProductsList() {
           Novo Produto
         </Button>
       </Box>
-      
+
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2}>
         <TextField
           label="Pesquisar por SKU, Título ou Categoria"
@@ -328,7 +356,7 @@ export default function ProductsList() {
           />
         )}
       </Box>
-      
+
       <TableContainer component={Paper}>
         <Table aria-labelledby="products-list">
           <TableHeader
@@ -355,7 +383,7 @@ export default function ProductsList() {
                   sx={{ cursor: 'pointer' }}
                 >
                   <TableCell align="center">
-                    {prod.images[0].url ? (
+                    {prod?.images[0]?.url ? (
                       <Box component="img" src={prod.images[0].url} alt={prod.images[0].url} sx={{ width: 50, height: 50, objectFit: "cover" }} />
                     ) : (
                       <Typography variant="caption" color="textSecondary">
@@ -406,6 +434,16 @@ export default function ProductsList() {
                     >
                       <EditOutlined fontSize="small" />
                     </IconButton>
+                    <IconButton
+                      size="small"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteClick(e, prod)
+                      }}
+                      sx={{ color: "red" }}
+                    >
+                      <DeleteFilled fontSize="small" />
+                    </IconButton>
                   </TableCell>
                 </TableRow>
               );
@@ -449,6 +487,16 @@ export default function ProductsList() {
           product={editProduct}
           onClose={() => setModalOpen(false)}
           onSave={handleProductSave}
+        />
+      )}
+
+      {/* Modal de confirmação para exclusão */}
+      {deleteModalOpen && (
+        <DeleteConfirmDialog
+          open={deleteModalOpen}
+          name={deleteProduct.title}
+          onConfirm={handleDeleteConfirm}
+          onCancel={handleDeleteCancel}
         />
       )}
     </Box>

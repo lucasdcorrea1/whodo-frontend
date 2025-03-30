@@ -14,7 +14,7 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 
 import { deepPurple } from '@mui/material/colors';
-import { mockUsers } from 'pages/dashboard';
+import { mockUsers } from 'pages/calendar';
 
 // Cores para status e prioridade
 const statusColors = {

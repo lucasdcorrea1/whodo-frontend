@@ -9,13 +9,7 @@ import {
   Stack,
   Divider,
   Grid,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem
 } from "@mui/material";
-import ReactMde from "react-mde";
-import ReactMarkdown from "react-markdown";
 import "react-mde/lib/styles/css/react-mde-all.css";
 import ProfileImageUploader from "./ProfileImageUploader";
 

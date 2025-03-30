@@ -74,11 +74,6 @@ const generateWeekColumns = (filterStart, filterEnd) => {
 // Agrupa os eventos por semana com base no campo estimatedDelivery,
 // usando parseUTCDateToLocal para forçar a interpretação local da data.
 const groupByWeek = (events, filterStart, filterEnd) => {
-  console.log('events', events);
-  console.log('filterStart', filterStart);
-  console.log('filterEnd', filterEnd);
-  
-  
   const columns = generateWeekColumns(new Date(filterStart), new Date(filterEnd));
   events.forEach((event) => {
     if (event.estimatedDelivery) {

@@ -55,6 +55,11 @@ const ProductService = {
       return await ProductService.createProduct(product);
     }
   },
+
+  deleteProduct: async(productId) => {
+    const response = await api.delete(`/api/v1/products/${productId}`);
+    return response.data;
+  }
 };
 
 export default ProductService;
