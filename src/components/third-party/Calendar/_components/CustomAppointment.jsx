@@ -202,7 +202,7 @@ const CustomAppointment = (props) => {
         </Box>
 
         <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
-          {getProjectName(data?.projectId)}
+          {getProjectName(data?.companyId)}
         </Typography>
 
         {data?.estimatedDelivery && (

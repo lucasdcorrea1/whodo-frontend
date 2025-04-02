@@ -243,9 +243,8 @@ const CalendarDefault = () => {
 
     const protocol = import.meta.env.VITE_APP_ENV === "production" ? "wss" : "ws";
     const apiUrl = import.meta.env.VITE_APP_API_KANBAN.replace(/^https?:\/\//, '');
-    const url = `${protocol}://${apiUrl}wss?group=${roles}&role=user`;
-
-    const ws = new WebSocket(`wss://kanban.api.whodo.com.br/ws?group=${roles}&role=user`);
+    const url = `${protocol}://${apiUrl}ws?group=${roles}&role=user`;
+    const ws = new WebSocket(url);
 
     ws.onopen = () => {
       console.log('Conexão WebSocket aberta');

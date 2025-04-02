@@ -154,8 +154,6 @@ export default function SectorsList({ companyId, fetchCompanies}) {
         }
         setModalOpen(false);
       } else {
-        console.log({editSector});
-        
         await SectorService.updateSector(editSector.id, updatedSector);
         setModalOpen(false);
         setEditSector(null);
@@ -190,8 +188,6 @@ export default function SectorsList({ companyId, fetchCompanies}) {
     setDeleteSector(null);
   };
 
-  console.log({sectors});
-  
   if (!sectors) return (
     <Box display="flex" flexDirection="row" alignItems="center" justifyContent="space-between" height="100%">
       <Typography variant="h6" color="textSecondary">Nenhum setor encontrado.</Typography>

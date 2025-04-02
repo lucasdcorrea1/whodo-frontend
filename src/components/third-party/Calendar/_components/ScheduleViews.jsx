@@ -53,6 +53,16 @@ const SchedulerViews = ({ currentView, handleCellClick }) => {
         )}
       />
     );
+  } else if (currentView === 'day') {
+    return (
+      <DayView
+        startDayHour={6}
+        endDayHour={21}
+        timeTableCellComponent={(props) => (
+          <CustomTimeTableCellWrapper {...props} handleCellClick={handleCellClick} />
+        )}
+      />
+    );
   }
   return null;
 };

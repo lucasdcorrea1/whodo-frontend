@@ -154,7 +154,7 @@ const KanbanBoard = ({ events, onDragEnd, filterStart, filterEnd, onWeeklyUpdate
       status: 'todo',
       priority: 2, // valor padrão, por exemplo
       developmentHours: 1,
-      projectId: null,
+      companyId: null,
       isRecurring: false,
       recurrenceType: '',
       syncRecurrence: false,

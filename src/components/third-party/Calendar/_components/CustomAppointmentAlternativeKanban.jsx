@@ -166,7 +166,7 @@ const CustomAppointmentAlternativeKanban = (props) => {
         )}
         <Box display="flex" alignItems="center" justifyContent="space-between" mb={1}>
           <Typography variant="caption" color="text.secondary">
-            {getProjectName(data?.assignment?.project)}
+            {getProjectName(data?.companyId)}
           </Typography>
           {data?.estimatedDelivery && (
             <Box display="flex" alignItems="center" gap={0.5}>

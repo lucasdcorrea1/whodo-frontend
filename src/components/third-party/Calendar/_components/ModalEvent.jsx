@@ -29,6 +29,7 @@ import {
 
 import { useCards } from 'contexts/card/cards';
 import UserService from 'services/UserService';
+import CompanyService from 'services/CompanyService';
 
 const ModalEvent = ({
   open,
@@ -119,13 +120,13 @@ const ModalEvent = ({
       endDate: new Date(formValues.endDate),
       estimatedDelivery: newEstimatedDelivery.toISOString(),
       developmentHours: Number(formValues.developmentHours),
-      projectId: formValues.projectId,
+      companyId: formValues.companyId,
       isEditing: !!formValues.isEditing,
     };
 
     if (isEditing) {
-      updatedCards.projectId = null;
-
+      // updatedCards.companyId = null;
+      delete updatedCards.company;
       // TODO: Tirar essa gambiarra 
       updateCard(updatedCards).then(() => {
         if (assignedUser) {
@@ -160,6 +161,7 @@ const ModalEvent = ({
   };
 
   const [users, setUsers] = useState(null);
+  const [companies, setCompanies] = useState(null);
   useEffect(() => {
     if (!open) {
       setAssignedUser(false);
@@ -167,6 +169,10 @@ const ModalEvent = ({
     };
 
     setAssignedUser(currentEvent?.assignedUser?.id || false);
+
+    CompanyService.listCompanies().then((response) => {
+      setCompanies(response);
+    });
 
     UserService.getUsers().then((response) => {
       setUsers(response);
@@ -366,14 +372,16 @@ const ModalEvent = ({
           <InputLabel id="project-label">Projeto</InputLabel>
           <Select
             labelId="project-label"
-            name="project"
-            value={formValues.projectId}
-            onChange={(e) => setFormValues((prev) => ({ ...prev, projectId: e.target.value }))}
+            name="company"
+            value={formValues.companyId}
+            onChange={(e) => setFormValues((prev) => ({ ...prev, companyId: e.target.value }))}
             label="Projeto"
           >
-            <MenuItem value={1}>Costtano</MenuItem>
-            <MenuItem value={2}>House of Caju</MenuItem>
-            <MenuItem value={3}>Circense</MenuItem>
+            {companies && companies.map((company) => (
+              <MenuItem key={company.id} value={company.id}>
+                {company.name}
+              </MenuItem>
+            ))}
           </Select>
         </FormControl>
         {/* Comentários */}

@@ -48,7 +48,7 @@ function formatEstimatedDate(date) {
   return d.toLocaleString('pt-BR', {
     day: '2-digit',
     month: 'short',
-    year: 'numeric'
+    // year: 'numeric'
   });
 }
 
@@ -187,7 +187,14 @@ const CustomAppointmentAlternative = (props) => {
         </Box>
 
         <Typography variant="caption" noWrap sx={{ color: 'black' }}>
-          {getProjectName(data?.assignment?.project)}
+          {data?.company ? (
+            <Box display={'flex'} alignItems="center" gap={0.5}>
+              {/* <img src={data?.company.logoUrl} alt="Logo" style={{ width: 26, height: 26 }} /> */}
+              <Typography variant="caption" fontWeight={100} sx={{ color: 'black' }}>
+                {data?.company.name}
+              </Typography>
+            </Box>
+          ) :  'Sem Projeto'}
         </Typography>
 
         {data?.estimatedDelivery && (

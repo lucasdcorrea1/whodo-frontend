@@ -20,8 +20,10 @@ import {
 } from '@devexpress/dx-react-scheduler-material-ui';
 
 import {
+  IconButton,
   Tab,
-  Tabs
+  Tabs,
+  Typography
 } from '@mui/material';
 
 import { useCards } from 'contexts/card/cards';
@@ -30,6 +32,8 @@ import { toDatetimeLocalString } from './utils/calendarUtils';
 
 import CustomAppointmentAlternative from './_components/CustomAppointmentAlternative';
 import { toLocalISOString } from 'utils/dateUtils';
+import { Box } from '@mui/system';
+import { CloseCircleOutlined } from '@ant-design/icons';
 
 const CalendarScheduler = (props) => {
   const {
@@ -112,7 +116,6 @@ const CalendarScheduler = (props) => {
       const changedKeys = Object.keys(changed.changed);
       const card = data.find((ev) => ev.id === Number(changedKeys));
 
-
       const { startDate } = changed.changed[changedKeys];
 
       const start = new Date(card.startDate);
@@ -120,7 +123,6 @@ const CalendarScheduler = (props) => {
 
       const end = new Date(card.endDate);
       const endHours = end.getHours();
-
 
       const newStart = new Date(startDate);
       newStart.setHours(startHours, 0, 0, 0);
@@ -178,8 +180,9 @@ const CalendarScheduler = (props) => {
         textColor="primary"
         sx={{ mb: 2 }}
       >
-        <Tab label="Semanal" value="week" />
+        <Tab label="Diário" value="day" />
         <Tab label="3 Dias" value="3days" />
+        <Tab label="Semanal" value="week" />
         <Tab label="Mensal" value="month" />
       </Tabs>
       <Scheduler data={data} locale="pt-BR" >
@@ -218,6 +221,29 @@ const CalendarScheduler = (props) => {
             }
           }}
           appointmentMeta={tooltipData ? { target: tooltipData.target, data: tooltipData.data } : {}}
+          headerComponent={(headerProps) => (
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                p: 1,
+                bgcolor: 'primary.main',
+                color: '#fff',
+              }}
+              {...headerProps}
+            >
+              <Typography variant="h6" noWrap>
+                {tooltipData?.data?.title || 'Sem Título'}
+              </Typography>
+              <IconButton onClick={() => {
+                  setTooltipData({ ...tooltipData, visible: false })
+                }} sx={{ color: '#fff' }}
+              >
+                <CloseCircleOutlined />
+              </IconButton>
+            </Box>
+          )}
           contentComponent={(tooltipProps) => (
             <TooltipContent
               {...tooltipProps}
@@ -229,7 +255,7 @@ const CalendarScheduler = (props) => {
               schedulePartialEvent={handlePartialSchedule}
             />
           )}
-          
+
           commandButtonComponent={({ id, ...restProps }) => (
             <AppointmentTooltip.CommandButton id={id} {...restProps} />
           )}
