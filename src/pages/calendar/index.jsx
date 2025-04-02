@@ -14,6 +14,7 @@ import { useCards } from 'contexts/card/cards';
 import { toast } from 'react-toastify';
 import CustomToast from 'components/third-party/CustomToast/CustomToast';
 import { toDatetimeLocalString } from 'components/third-party/Calendar/utils/calendarUtils';
+import { useCompany } from 'contexts/company/CompanyContext';
 
 
 // --- Estrutura Inicial do Formulário com tracking ---
@@ -87,6 +88,7 @@ const formatUTCDate = (date) => {
 
 const CalendarDefault = () => {
   const { fetchCards, state, createCard, updateCard} = useCards();
+  const { currentCompany, setCurrentCompany } = useCompany();
   const { isLoading, cards } = state;
 
   const [data, setData] = useState([]);
@@ -235,7 +237,7 @@ const CalendarDefault = () => {
   };
 
   const handleGetCards = () => {
-    fetchCards('costtano');
+    fetchCards(currentCompany?.id);
   }
 
   useEffect(() => {
@@ -289,6 +291,9 @@ const CalendarDefault = () => {
     setData(cards);
   }, [cards]);
 
+  useEffect(() => {
+    fetchCards(currentCompany?.id);
+  }, [currentCompany])
 
   return (
     <>
