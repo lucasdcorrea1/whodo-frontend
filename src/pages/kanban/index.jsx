@@ -313,7 +313,12 @@ const KanbanDefault = () => {
     };
 
     await updateCard(updatedCard);
-    fetchCards();
+
+    if (currentCompany) {
+      fetchCards(currentCompany?.id);
+    } else {
+      fetchCards();
+    }
   };
 
   return (
