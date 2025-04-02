@@ -16,6 +16,7 @@ import CustomToast from 'components/third-party/CustomToast/CustomToast';
 import { toDatetimeLocalString } from 'components/third-party/Calendar/utils/calendarUtils';
 import { Box } from '@mui/system';
 import KanbanBoard from 'components/third-party/Kanban/KanbanBoard';
+import { useCompany } from 'contexts/company/CompanyContext';
 
 
 // --- Estrutura Inicial do Formulário com tracking ---
@@ -89,6 +90,8 @@ const formatUTCDate = (date) => {
 
 const KanbanDefault = () => {
   const { fetchCards, state, createCard, updateCard} = useCards();
+  const { currentCompany } = useCompany();
+
   const { isLoading, cards } = state;
 
   const [data, setData] = useState([]);

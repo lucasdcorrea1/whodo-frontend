@@ -58,7 +58,7 @@ export const CardsProvider = ({ children }) => {
   const fetchCards = async (companyId) => {
     dispatch({ type: 'FETCH_CARDS_START' });
     try {
-      const response = await api.get(`/api/v1/cards?companyId=${companyId}`);
+      const response = await api.get(`/api/v1/cards${companyId ? `?companyId=${companyId}` :  ''}`);
       const cards = response.data;
       dispatch({ type: 'FETCH_CARDS_SUCCESS', payload: cards });
     } catch (error) {

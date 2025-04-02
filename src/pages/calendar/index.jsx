@@ -292,7 +292,12 @@ const CalendarDefault = () => {
   }, [cards]);
 
   useEffect(() => {
-    fetchCards(currentCompany?.id);
+    if (currentCompany) {
+      fetchCards(currentCompany?.id);
+
+    } else {
+      fetchCards();
+    };
   }, [currentCompany])
 
   return (
