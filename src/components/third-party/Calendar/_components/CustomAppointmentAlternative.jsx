@@ -17,6 +17,7 @@ import { deepPurple } from '@mui/material/colors';
 import React, { useState, useEffect, useRef } from 'react';
 import { mockUsers } from 'pages/calendar';
 import { getInitials } from '../utils/profileUtils';
+import { useAuth } from 'contexts/auth-reducer/auth';
 
 const statusColors = {
   todo: '#f44336',
@@ -85,6 +86,9 @@ const CustomAppointmentAlternative = (props) => {
     onAppointmentClick
   } = props;
 
+  const { state } = useAuth();
+  const userId = state.user?.id;
+  
   const appointmentRef = useRef(null);
   const borderColor = statusColors[data?.status] || '#000';
 
@@ -129,8 +133,10 @@ const CustomAppointmentAlternative = (props) => {
     }
   };
 
-  const isTracking = !!data?.tracking?.trackingStartedAt;
-  const elapsedTime = msToHHMMSS(elapsed);
+  // Verifica se o usuário atual está trabalhando neste card
+  const isCurrentUserTracking = data?.tracking?.trackingStartedAt && data?.tracking?.userId === userId;
+  const isTracking = data?.tracking?.trackingStartedAt;
+  const [elapsedTime, setElapsedTime] = useState(msToHHMMSS(elapsed))
 
   const handleClick = (event) => {
     const appointmentElem = event.target.closest('.Appointment-appointment').closest('div');
@@ -140,6 +146,31 @@ const CustomAppointmentAlternative = (props) => {
       onAppointmentClick(data, parentDiv);
     }
   };
+
+  useEffect(() => {
+    let interval;
+    if (isTracking) {
+      interval = setInterval(() => {
+        const startTime = new Date(data.tracking.trackingStartedAt);
+        const now = new Date();
+        const diff = now - startTime;
+
+        const hours = Math.floor(diff / 3600000);
+        const minutes = Math.floor((diff % 3600000) / 60000);
+        const seconds = Math.floor((diff % 60000) / 1000);
+
+        setElapsedTime(
+          `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+        );
+      }, 1000);
+    }
+
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [isTracking, data.tracking?.trackingStartedAt]);
 
   return (
     
@@ -155,35 +186,38 @@ const CustomAppointmentAlternative = (props) => {
           {data?.title}
         </Typography>
 
-        {isTracking && (
+        {isCurrentUserTracking && (
           <Typography variant="caption" color="error" sx={{ fontStyle: 'italic' }}>
             Tempo decorrido: {elapsedTime}
           </Typography>
         )}
 
         <Box display="flex" alignItems="center" gap={1}>
-          <IconButton
-            onClick={handleToggleTracking}
-            size="small"
-            sx={{
-              animation: isTracking ? 'pulse 1.5s infinite' : 'none',
-              '@keyframes pulse': {
-                '0%': { transform: 'scale(1)' },
-                '50%': { transform: 'scale(1.2)' },
-                '100%': { transform: 'scale(1)' },
-              },
-              color: '#000',
-              border: '1px solid #000',
-              width: 28,
-              height: 28
-            }}
-          >
-            {isTracking ? (
-              <PauseIcon fontSize="small" />
-            ) : (
-              <PlayArrowIcon fontSize="small" />
-            )}
-          </IconButton>
+          {/* Mostra o botão de tracking apenas para o usuário que está trabalhando no card */}
+          {isCurrentUserTracking && (
+            <IconButton
+              onClick={handleToggleTracking}
+              size="small"
+              sx={{
+                animation: isTracking ? 'pulse 1.5s infinite' : 'none',
+                '@keyframes pulse': {
+                  '0%': { transform: 'scale(1)' },
+                  '50%': { transform: 'scale(1.2)' },
+                  '100%': { transform: 'scale(1)' },
+                },
+                color: '#000',
+                border: '1px solid #000',
+                width: 28,
+                height: 28
+              }}
+            >
+              {isTracking ? (
+                <PauseIcon fontSize="small" />
+              ) : (
+                <PlayArrowIcon fontSize="small" />
+              )}
+            </IconButton>
+          )}
         </Box>
 
         <Typography variant="caption" noWrap sx={{ color: 'black' }}>

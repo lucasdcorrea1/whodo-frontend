@@ -9,9 +9,11 @@ import {
   Grid,
   Paper,
   IconButton,
+  Tooltip,
 } from '@mui/material';
 import PriorityHighIcon from '@mui/icons-material/PriorityHigh';
 import CloseIcon from '@mui/icons-material/Close';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
 
 const formatDateTime = (dateStr) => {
   if (!dateStr) return 'N/A';
@@ -28,6 +30,7 @@ const TooltipContent = ({
   if (!appointmentData) return null;
 
   const {
+    id,
     title,
     customData,
     comments,
@@ -79,25 +82,6 @@ const TooltipContent = ({
 
   return (
     <Box>
-      {/* Cabeçalho com Título e Botão de Fechar */}
-      {/* <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          p: 1,
-          bgcolor: 'primary.main',
-          color: '#fff',
-        }}
-      >
-        <Typography variant="h6" noWrap>
-          {title || 'Sem Título'}
-        </Typography>
-        <IconButton onClick={closeTooltip} sx={{ color: '#fff' }}>
-          <CloseIcon />
-        </IconButton>
-      </Box> */}
-
       {/* Conteúdo do Tooltip */}
       <Box sx={{ p: 2 }}>
         {/* Status e Prioridade (minimalistas) */}
@@ -161,9 +145,13 @@ const TooltipContent = ({
           )}
         </Grid>
 
-        <Typography variant="body2" mb={1}>
-          <strong>Tracking:</strong> {formattedTracked}
-        </Typography>
+        {/* Tempo Total de Tracking com ícone */}
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, p: 1, bgcolor: 'rgba(0,0,0,0.03)', borderRadius: 1 }}>
+          <AccessTimeIcon sx={{ mr: 1, color: 'primary.main' }} />
+          <Typography variant="body2" fontWeight="medium">
+            <strong>Tempo Total:</strong> {formattedTracked}
+          </Typography>
+        </Box>
 
         {customData && customData.trim() !== '' && (
           <Typography variant="body2" mb={1}>

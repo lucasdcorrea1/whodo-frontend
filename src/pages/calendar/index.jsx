@@ -15,6 +15,8 @@ import { toast } from 'react-toastify';
 import CustomToast from 'components/third-party/CustomToast/CustomToast';
 import { toDatetimeLocalString } from 'components/third-party/Calendar/utils/calendarUtils';
 import { useCompany } from 'contexts/company/CompanyContext';
+import WebSocketService from '../../services/WebSocketService';
+import { useAuth } from 'contexts/auth-reducer/auth';
 
 
 // --- Estrutura Inicial do Formulário com tracking ---
@@ -241,45 +243,44 @@ const CalendarDefault = () => {
   }
 
   useEffect(() => {
-    const roles = AuthUserService.getRoleList();
-
-    const protocol = import.meta.env.VITE_APP_ENV === "production" ? "wss" : "ws";
-    const apiUrl = import.meta.env.VITE_APP_API_KANBAN.replace(/^https?:\/\//, '');
-    const url = `${protocol}://${apiUrl}ws?group=${roles}&role=user`;
-    const ws = new WebSocket(url);
-
-    ws.onopen = () => {
-      console.log('Conexão WebSocket aberta');
-    };
-
-    ws.onmessage = (event) => {
-      const card = JSON.parse(event.data);
-
+    // Função para lidar com notificações gerais
+    const handleGeneralNotification = (card) => {
       toast.info(<CustomToast card={card} />, {
         stacked: true,
         icon: false,
         autoClose: 5000,
       });
-
       handleGetCards();
     };
 
-    ws.onerror = (error) => {
-      console.error('Erro no WebSocket:', error);
+    // Função para lidar com notificações específicas do usuário
+    const handleUserNotification = (data) => {
+      toast.info(<CustomToast card={data} />, {
+        stacked: true,
+        icon: false,
+        autoClose: 5000,
+      });
+      handleGetCards();
     };
 
-    ws.onclose = () => {
-      // toast.error("Conexão perdida...", {
-      //   icon: false,
-      //   stacked: true,
-      //   autoClose: 30000
-      //   // autoClose: false,
-      // });
-      console.log('Conexão WebSocket fechada');
-    };
+    try {
+      // Conecta apenas ao WebSocket geral para o calendário
+      // Isso evita múltiplas conexões desnecessárias
+      WebSocketService.connect('general', {}, handleGeneralNotification);
+      
+      console.log('WebSocket para notificações do calendário conectado');
+    } catch (error) {
+      console.error('Erro ao conectar WebSockets:', error);
+      toast.error('Erro ao conectar aos serviços de notificação', {
+        icon: false,
+        stacked: true,
+        autoClose: 5000
+      });
+    }
 
     return () => {
-      ws.close();
+      // Desconecta apenas o WebSocket do calendário
+      WebSocketService.disconnect('general', {});
     };
   }, []);
 

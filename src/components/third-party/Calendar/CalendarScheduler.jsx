@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ViewState,
   EditingState,
@@ -23,10 +23,13 @@ import {
   IconButton,
   Tab,
   Tabs,
-  Typography
+  Typography,
+  Card,
+  CardContent
 } from '@mui/material';
 
 import { useCards } from 'contexts/card/cards';
+import { useAuth } from 'contexts/auth-reducer/auth';
 import { initialFormValues } from 'pages/calendar';
 import { toDatetimeLocalString } from './utils/calendarUtils';
 
@@ -34,6 +37,7 @@ import CustomAppointmentAlternative from './_components/CustomAppointmentAlterna
 import { toLocalISOString } from 'utils/dateUtils';
 import { Box } from '@mui/system';
 import { CloseCircleOutlined } from '@ant-design/icons';
+import KanbanService from 'services/KanbanService';
 
 const CalendarScheduler = (props) => {
   const {
@@ -48,6 +52,8 @@ const CalendarScheduler = (props) => {
   } = props;
 
   const { updateCard } = useCards();
+  const { state } = useAuth();
+  const userId = state.user?.id;
 
   const [currentView, setCurrentView] = useState('week');
 
@@ -64,51 +70,85 @@ const CalendarScheduler = (props) => {
     });
   };
 
-  const startTracking = (eventId) => {
-    setData((prevData) =>
-      prevData.map((ev) => {
-        if (ev.id === eventId) {
-          return {
-            ...ev,
-            tracking: {
-              ...ev.tracking,
-              trackingStartedAt: new Date().toISOString()
-            }
+  const [trackingStates, setTrackingStates] = useState({});
+
+  useEffect(() => {
+    const initialTrackingStates = {};
+
+    data.forEach(card => {
+      if (card.workSessions && Array.isArray(card.workSessions)) {
+
+        const activeSession = card.workSessions.find(session => 
+          session?.status === 'active' && session?.userId === userId
+        );
+        
+        if (activeSession && activeSession.startTime) {
+          initialTrackingStates[card.id] = {
+            trackingStartedAt: activeSession.startTime,
+            userId: activeSession.userId
           };
         }
-        return ev;
-      })
-    );
+      }
+    });
+    setTrackingStates(initialTrackingStates);
+  }, [data, userId]);
+
+
+  const preparedData = data.map(card => {
+    const trackingInfo = trackingStates[card.id] || {};
+    return {
+      ...card,
+      tracking: trackingInfo
+    };
+  });
+
+  const startTracking = async (eventId) => {
+    try {
+      await KanbanService.startTracking(eventId, userId);
+
+      if (data?.workSession?.startTime) {
+        setTrackingStates(prev => ({
+          ...prev,
+          [eventId]: {
+            trackingStartedAt: data.workSession.startTime,
+            userId: data.workSession.userId
+          }
+        }));
+        if (data.card) {
+          updateCard(data.card);
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao iniciar tracking:', error);
+    }
   };
 
-  const stopTracking = (eventId) => {
-    setData((prevData) =>
-      prevData.map((ev) => {
-        if (ev.id === eventId && ev.tracking?.trackingStartedAt) {
-          const start = ev.tracking.trackingStartedAt;
-          const end = new Date().toISOString();
-          const deltaMs = new Date(end) - new Date(start);
-          const newHistory = ev.tracking.trackingHistory
-            ? [...ev.tracking.trackingHistory, { start, end }]
-            : [{ start, end }];
-          const prevTotal = ev.tracking.trackingSummary?.totalTrackedTime || 0;
-          const prevCount = ev.tracking.trackingSummary?.toggleCount || 0;
-          return {
-            ...ev,
-            tracking: {
-              ...ev.tracking,
-              trackingStartedAt: null,
-              trackingHistory: newHistory,
-              trackingSummary: {
-                totalTrackedTime: prevTotal + deltaMs,
-                toggleCount: prevCount + 1
-              }
-            }
-          };
+  const stopTracking = async (eventId) => {
+    try {
+      await KanbanService.endTracking(eventId, userId);
+      setTrackingStates(prev => ({
+        ...prev,
+        [eventId]: {
+          ...prev[eventId],
+          trackingStartedAt: null
         }
-        return ev;
-      })
-    );
+      }));
+      
+      if (data?.card) {
+        updateCard(data.card);
+      }
+    } catch (error) {
+      console.error('Erro ao parar tracking:', error);
+    }
+  };
+
+  const handleToggleTracking = (eventId) => {
+    const currentState = trackingStates[eventId];
+    if (currentState?.trackingStartedAt) {
+      stopTracking(eventId);
+    } else {
+      startTracking(eventId);
+    }
   };
 
   function commitChangesCalendar(changed) {
@@ -185,86 +225,95 @@ const CalendarScheduler = (props) => {
         <Tab label="Semanal" value="week" />
         <Tab label="Mensal" value="month" />
       </Tabs>
-      <Scheduler data={data} locale="pt-BR" >
-        <ViewState defaultCurrentDate={new Date()} />
-        <EditingState onCommitChanges={currentView === 'week' || currentView === '3days' ? commitChanges : commitChangesCalendar} />
-        <IntegratedEditing />
-        <SchedulerViews currentView={currentView} handleCellClick={handleCellClick} />
-        <Appointments
-          appointmentComponent={(props) => (
-            <CustomAppointmentAlternative
-              {...props}
-              onAppointmentClick={handleAppointmentClick}
-              onStartTracking={startTracking}
-              onStopTracking={stopTracking}
+      <Card>
+        <CardContent>
+          <Scheduler
+            data={preparedData}
+            locale="pt-BR"
+            height={660}
+          >
+            <ViewState defaultCurrentDate={new Date()} />
+            <EditingState onCommitChanges={currentView === 'week' || currentView === '3days' ? commitChanges : commitChangesCalendar} />
+            <IntegratedEditing />
+            <SchedulerViews currentView={currentView} handleCellClick={handleCellClick} />
+
+            <Appointments
+              appointmentComponent={(props) => (
+                <CustomAppointmentAlternative
+                  {...props}
+                  onAppointmentClick={handleAppointmentClick}
+                  onStartTracking={startTracking}
+                  onStopTracking={stopTracking}
+                />
+              )}
             />
-          )}
-        />
-        <DragDropProvider onDragEnd={(e) => {console.log({e})}} />
-        <Toolbar />
-        <DateNavigator />
-        <TodayButton  />
+            <DragDropProvider onDragEnd={(e) => {console.log({e})}} />
+            <Toolbar />
+            <DateNavigator />
+            <TodayButton  />
 
-        <AppointmentTooltip
-          showCloseButton
-          visible={tooltipData ? tooltipData.visible : false}
-          target={tooltipData ? tooltipData.target : null}
-          onVisibilityChange={({ visible, target }) => {
-            if (!visible) {
-              setTooltipData({ ...tooltipData, visible: false, target });
+            <AppointmentTooltip
+              showCloseButton
+              visible={tooltipData ? tooltipData.visible : false}
+              target={tooltipData ? tooltipData.target : null}
+              onVisibilityChange={({ visible, target }) => {
+                if (!visible) {
+                  setTooltipData({ ...tooltipData, visible: false, target });
 
-              setTimeout(() => {
-                setTooltipData(null);
-              }, 200);
-            } else if (tooltipData) {
-              setTooltipData({ ...tooltipData, visible, target });
-            }
-          }}
-          appointmentMeta={tooltipData ? { target: tooltipData.target, data: tooltipData.data } : {}}
-          headerComponent={(headerProps) => (
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                p: 1,
-                bgcolor: 'primary.main',
-                color: '#fff',
+                  setTimeout(() => {
+                    setTooltipData(null);
+                  }, 200);
+                } else if (tooltipData) {
+                  setTooltipData({ ...tooltipData, visible, target });
+                }
               }}
-              {...headerProps}
-            >
-              <Typography variant="h6" noWrap>
-                {tooltipData?.data?.title || 'Sem Título'}
-              </Typography>
-              <IconButton onClick={() => {
-                  setTooltipData({ ...tooltipData, visible: false })
-                }} sx={{ color: '#fff' }}
-              >
-                <CloseCircleOutlined />
-              </IconButton>
-            </Box>
-          )}
-          contentComponent={(tooltipProps) => (
-            <TooltipContent
-              {...tooltipProps}
-              closeTooltip={() => {
-                setTooltipData({ ...tooltipData, visible: false })
-              }}
-              openEditModal={openEditModal}
-              duplicateEvent={duplicateEvent}
-              schedulePartialEvent={handlePartialSchedule}
+              appointmentMeta={tooltipData ? { target: tooltipData.target, data: tooltipData.data } : {}}
+              headerComponent={(headerProps) => (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    p: 1,
+                    bgcolor: 'primary.main',
+                    color: '#fff',
+                  }}
+                  {...headerProps}
+                >
+                  <Typography variant="h6" noWrap>
+                    {tooltipData?.data?.title || 'Sem Título'}
+                  </Typography>
+                  <IconButton onClick={() => {
+                      setTooltipData({ ...tooltipData, visible: false })
+                    }} sx={{ color: '#fff' }}
+                  >
+                    <CloseCircleOutlined />
+                  </IconButton>
+                </Box>
+              )}
+              contentComponent={(tooltipProps) => (
+                <TooltipContent
+                  {...tooltipProps}
+                  closeTooltip={() => {
+                    setTooltipData({ ...tooltipData, visible: false })
+                  }}
+                  openEditModal={openEditModal}
+                  duplicateEvent={duplicateEvent}
+                  schedulePartialEvent={handlePartialSchedule}
+                />
+              )}
+
+              commandButtonComponent={({ id, ...restProps }) => (
+                <AppointmentTooltip.CommandButton id={id} {...restProps} />
+              )}
             />
-          )}
-
-          commandButtonComponent={({ id, ...restProps }) => (
-            <AppointmentTooltip.CommandButton id={id} {...restProps} />
-          )}
-        />
-        <CurrentTimeIndicator
-          updateInterval={60000}
-          shadePreviousCells={true}
-        />
-      </Scheduler>
+            <CurrentTimeIndicator
+              updateInterval={60000}
+              shadePreviousCells={true}
+            />
+          </Scheduler>
+        </CardContent>
+      </Card>
     </>
   );
 };

@@ -141,6 +141,31 @@ const CustomAppointment = (props) => {
     }
   };
 
+  useEffect(() => {
+    let interval;
+    if (isTracking) {
+      interval = setInterval(() => {
+        const startTime = new Date(data.trackingStartedAt);
+        const now = new Date();
+        const diff = now - startTime;
+
+        const hours = Math.floor(diff / 3600000);
+        const minutes = Math.floor((diff % 3600000) / 60000);
+        const seconds = Math.floor((diff % 60000) / 1000);
+
+        setElapsedTime(
+          `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+        );
+      }, 1000);
+    }
+
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [isTracking, data.trackingStartedAt]);
+
   // Mapeamento de status para textos modernos
   const statusText = {
     todo: 'A Fazer',
