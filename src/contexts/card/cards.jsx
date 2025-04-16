@@ -81,15 +81,16 @@ export const CardsProvider = ({ children }) => {
   };
 
 
-  const updateCardAssigment = async (cardAssignment) => {
+  const updateCardAssignment = async (cardAssignment) => {
     dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_START' });
     try {
-
-      const response = await api.post(`/api/v1/cards/users` , cardAssignment);
+      const response = await api.post(`/api/v1/cards/users`, cardAssignment);
       const cards = response.data;
-      dispatch({ type: 'UPDATE_CARDS__ASSIGNMENT_SUCCESS', payload: cards });
+      dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_SUCCESS', payload: cards });
+      return cards;
     } catch (error) {
-      dispatch({ type: 'UPDATE_CARDS__ASSIGNMENT_FAIL', payload: error.message });
+      dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_FAIL', payload: error.message });
+      throw error;
     }
   };
 
@@ -97,18 +98,19 @@ export const CardsProvider = ({ children }) => {
   const updateCardCompany = async (cardAssignment) => {
     dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_START' });
     try {
-
-      const response = await api.post(`/api/v1/cards/users` , cardAssignment);
+      const response = await api.post(`/api/v1/cards/users`, cardAssignment);
       const cards = response.data;
-      dispatch({ type: 'UPDATE_CARDS__ASSIGNMENT_SUCCESS', payload: cards });
+      dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_SUCCESS', payload: cards });
+      return cards;
     } catch (error) {
-      dispatch({ type: 'UPDATE_CARDS__ASSIGNMENT_FAIL', payload: error.message });
+      dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_FAIL', payload: error.message });
+      throw error;
     }
   };
 
 
   return (
-    <CardsContext.Provider value={{ state, fetchCards, updateCard, createCard, updateCardAssigment }}>
+    <CardsContext.Provider value={{ state, fetchCards, updateCard, createCard, updateCardAssignment }}>
       {children}
     </CardsContext.Provider>
   );

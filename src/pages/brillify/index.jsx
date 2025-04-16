@@ -16,19 +16,14 @@ export default function BrillifyDefault() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Substitua estas variáveis pelos IDs reais
-  const companyId = 1; // ID da empresa
-  const themeId = 1;   // ID do template
+  const companyId = 1;
+  const themeId = 1; 
 
-  // Função para exibir/ocultar loading
   const showLoading = () => setLoading(true);
   const hideLoading = () => setLoading(false);
 
-  // Função para exibir notificações (implemente conforme seu contexto)
   const showNotification = (message, type) => {
-    // Exemplo simples: console.log (substitua por sua lógica de notificação)
     toast[type](message); 
-    console.log(`[${type}] ${message}`);
   };
 
   const handleSave = async () => {
@@ -59,7 +54,6 @@ export default function BrillifyDefault() {
       if (!themeId) {
         throw new Error("ID do template não fornecido.");
       }
-      // Busca os dados da company
       const companyData = await CompanyService.getCompanyById(companyId);
       if (!companyData || !companyData.template) {
         throw new Error("Empresa não encontrada ou template não definido.");
@@ -97,7 +91,6 @@ export default function BrillifyDefault() {
         </Grid>
       </Grid>
 
-      {/* Botão flutuante para salvar */}
       <Fab
         color="primary"
         aria-label="save"

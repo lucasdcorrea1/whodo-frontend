@@ -7,7 +7,6 @@ import {
 } from '@mui/material';
 
 import ModalEvent from 'components/third-party/Calendar/_components/ModalEvent';
-import CalendarScheduler from 'components/third-party/Calendar/CalendarScheduler';
 
 import AuthUserService from 'services/AuthUserService';
 import { useCards } from 'contexts/card/cards';
@@ -19,7 +18,6 @@ import KanbanBoard from 'components/third-party/Kanban/KanbanBoard';
 import { useCompany } from 'contexts/company/CompanyContext';
 
 
-// --- Estrutura Inicial do Formulário com tracking ---
 const defaultCardInfo = {
   id: null,
   title: '',
@@ -31,30 +29,9 @@ const defaultCardInfo = {
 
 const defaultDateInfo = {
   estimatedDelivery: '',
-  developmentHours: '',
+  developmentHours: '1',
 };
 
-const defaultAssignment = {
-  assignedUsers: [],
-  project: 0, // exemplo: projects[0].id
-};
-
-const defaultRecurrence = {
-  isRecurring: false,
-  recurrenceType: 'daily',
-  syncRecurrence: false,
-  recurrenceId: null,
-};
-
-// Novos dados para tracking: registra cada toggle e agrega os dados para análise
-const defaultTracking = {
-  trackingStartedAt: null,
-  trackingHistory: [],
-  trackingSummary: {
-    totalTrackedTime: 0,
-    toggleCount: 0,
-  }
-};
 
 
 export const initialFormValues = {
@@ -62,16 +39,10 @@ export const initialFormValues = {
   startDate: '',
   endDate: '',
   isEditing: false,
-  ...defaultCardInfo,
-  ...defaultDateInfo,
-  // assignment: defaultAssignment,
-  // recurrence: defaultRecurrence, // modulo
-  // tracking: defaultTracking,    // modulo
   taskId: '',
   scheduled: false,
 };
 
-// Usuários mock para exibição (como no seu CustomAppointment)
 export const mockUsers = [
   { id: 1, name: 'Alice' },
   { id: 2, name: 'Bob' },
@@ -80,19 +51,12 @@ export const mockUsers = [
   { id: 5, name: 'Edward' }
 ];
 
-const formatUTCDate = (date) => {
-  if (!(date instanceof Date)) return '';
-  // O toISOString() retorna algo como "2025-11-01T08:00:00.000Z"
-  // Removemos os milissegundos para obter "2025-11-01T08:00:00Z"
-  return date.toISOString().replace(/\.\d{3}/, '');
-};
-
-
 const KanbanDefault = () => {
-  const { fetchCards, state, createCard, updateCard} = useCards();
+  const { fetchCards, state, createCard, updateCard, updateCardAssignment } = useCards();
   const { currentCompany } = useCompany();
+  const [viewMode, setViewMode] = useState('kanban'); // 'kanban' ou 'list'
 
-  const { isLoading, cards } = state;
+  const {  cards } = state;
 
   const [data, setData] = useState([]);
   const [open, setOpen] = useState(false);
@@ -105,7 +69,6 @@ const KanbanDefault = () => {
       const start = new Date(formValues.startDate);
       const end = new Date(formValues.endDate);
       const diffHours = (end - start) / (1000 * 60 * 60);
-      // Se o valor calculado for diferente, atualiza
       if (diffHours !== formValues.developmentHours) {
         setFormValues((prev) => ({ ...prev, dateInfo: {
           ...prev.dateInfo,
@@ -115,48 +78,73 @@ const KanbanDefault = () => {
     }
   }, [formValues.startDate, formValues.endDate]);
 
-  const handleSave = () => {
-    const start = new Date(formValues.startDate);
-    let end = new Date(formValues.endDate);
-    const diffHours = (end - start) / (1000 * 60 * 60);
-    const developmentHoursEstimate = Number(formValues.developmentHours);
+  const handleSave = async () => {
+    const { isEditing } = formValues;
 
-    if (formValues.isEditing && diffHours !== developmentHoursEstimate) {
-      end = new Date(start.getTime() + developmentHoursEstimate * 60 * 60 * 1000);
-    }
+    const originalDate = new Date(formValues.estimatedDelivery);
+    const newEstimatedDelivery = new Date(formValues.estimatedDelivery);
 
-    const updatedEvent = {
+    newEstimatedDelivery.setHours(
+      originalDate.getHours(),
+      originalDate.getMinutes(),
+      originalDate.getSeconds(),
+      originalDate.getMilliseconds()
+    );
+
+    const updatedCards = {
+      ...currentEvent,
       ...formValues,
-      startDate: formatUTCDate(start),
-      endDate: formatUTCDate(end),
-      estimatedDelivery: formatUTCDate(new Date(formValues.estimatedDelivery)),
-      isEditing: true,
+      startDate: new Date(formValues.startDate),
+      endDate: new Date(formValues.endDate),
+      estimatedDelivery: newEstimatedDelivery.toISOString(),
+      developmentHours: Number(formValues.developmentHours),
+      companyId: formValues.companyId,
+      isEditing: !!formValues.isEditing,
+      userId: assignedUser || null
     };
 
-    if (currentEvent) {
-      const mergedCard = {
-        ...currentEvent,
-        ...updatedEvent,
-        taskId: currentEvent.taskId || currentEvent.id,
-      };
-      updateCard(mergedCard);
-    } else {
-      const newId = Date.now();
-      const newEvent = {
-        ...updatedEvent,
-        id: newId,
-        taskId: String(newId),
-        isEditing: false,
-      };
-      createCard(newEvent);
+    try {
+      if (isEditing) {
+        delete updatedCards.company;
+        await updateCard(updatedCards);
+        
+        if (assignedUser) {
+          await updateCardAssignment({
+            card_id: updatedCards.id,
+            user_id: assignedUser
+          });
+        }
+        onClose();
+      } else {
+        delete updatedCards.id;
+        const res = await createCard(updatedCards);
+        
+        if (assignedUser) {
+          await updateCardAssignment({
+            card_id: res.card.id,
+            user_id: assignedUser
+          });
+        }
+        onClose();
+      }
+    } catch (error) {
+      console.error('Erro ao salvar card:', error);
     }
 
-    setCurrentEvent(null);
-    setOpen(false);
+    setAssignedUser(false);
   };
 
   const handleCreate = () => {
-    setFormValues({ ...initialFormValues });
+    const now = new Date();
+    const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
+    
+    setFormValues({ 
+      ...initialFormValues,
+      startDate: toDatetimeLocalString(now),
+      endDate: toDatetimeLocalString(oneHourLater),
+      estimatedDelivery: toDatetimeLocalString(oneHourLater),
+      developmentHours: '1'
+    });
     setCurrentEvent(null);
     setOpen(true);
   };
@@ -167,12 +155,16 @@ const KanbanDefault = () => {
   };
 
   const openCreateModal = (appointmentData) => {
+    const now = new Date();
+    const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
+    
     setCurrentEvent(appointmentData);
     setFormValues({
       ...appointmentData,
-      startDate: toDatetimeLocalString(new Date(appointmentData.startDate)),
-      endDate: toDatetimeLocalString(new Date(appointmentData.endDate)),
-      estimatedDelivery: toDatetimeLocalString(new Date(appointmentData.estimatedDelivery)),
+      startDate: toDatetimeLocalString(now),
+      endDate: toDatetimeLocalString(oneHourLater),
+      estimatedDelivery: toDatetimeLocalString(oneHourLater),
+      developmentHours: '1',
       isEditing: false,
     });
     setOpen(true);
@@ -209,11 +201,10 @@ const KanbanDefault = () => {
       taskId: appointmentData.taskId || appointmentData.id,
     };
   
-    // Cria a parte 2 como um novo evento
     const partialEvent = {
       ...appointmentData,
-      id: Date.now(), // novo id
-      taskId: appointmentData.taskId || appointmentData.id, // mantém o mesmo taskId
+      id: Date.now(),
+      taskId: appointmentData.taskId || appointmentData.id, 
       startDate: part1End.toISOString(),
       endDate: part2End.toISOString(),
       dateInfo: {
@@ -233,7 +224,7 @@ const KanbanDefault = () => {
   };
 
   const handleGetCards = () => {
-    fetchCards('costtano');
+    fetchCards();
   }
 
   useEffect(() => {
@@ -262,12 +253,7 @@ const KanbanDefault = () => {
     };
 
     ws.onclose = () => {
-      // toast.error("Conexão perdida...", {
-      //   icon: false,
-      //   stacked: true,
-      //   autoClose: 30000
-      //   // autoClose: false,
-      // });
+
       console.log('Conexão WebSocket fechada');
     };
 
@@ -321,37 +307,56 @@ const KanbanDefault = () => {
     }
   };
 
+  const handleViewModeChange = (event, newValue) => {
+    setViewMode(newValue);
+  };
+
   return (
     <>
       <Paper sx={{ p: 2}}>
-        <Button
-          variant="contained"
-          onClick={handleCreate}
-          sx={{ mb: 2 }}
-        >
-          Criar Evento
-        </Button>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+          <Button
+            variant="contained"
+            onClick={handleCreate}
+          >
+            Criar Evento
+          </Button>
+          {/* <Tabs
+            value={viewMode}
+            onChange={handleViewModeChange}
+            sx={{ borderBottom: 1, borderColor: 'divider' }}
+          >
+            <Tab label="Kanban" value="kanban" />
+            <Tab label="Lista" value="list" />
+          </Tabs> */}
+        </Box>
 
-        <Paper sx={{ p: 2, mb: 3 }}>
-          <Box sx={{ height: '800px', overflowX: 'auto' }}>
-            <KanbanBoard
-              events={data}
-              onDragEnd={() => {}}
-              filterStart={filterStart.toISOString()}
-              filterEnd={filterEnd.toISOString()}
-              onWeeklyUpdate={onWeeklyUpdate}
-              openEditModal={openEditModal}
-              openCreateModal={openCreateModal}
-            />
-          </Box>
-        </Paper>
-
+          <Paper sx={{ p: 2, mb: 3 }}>
+            <Box sx={{ height: '800px', overflowX: 'auto' }}>
+              <KanbanBoard
+                events={data}
+                onDragEnd={() => {}}
+                filterStart={filterStart.toISOString()}
+                filterEnd={filterEnd.toISOString()}
+                onWeeklyUpdate={onWeeklyUpdate}
+                openEditModal={openEditModal}
+                openCreateModal={openCreateModal}
+              />
+            </Box>
+          </Paper>
+        {/* {viewMode === 'kanban' ? (
+        ) : (
+          <TaskList
+            tasks={data}
+            onEditTask={openEditModal}
+            onTrackTask={() => {}}
+          />
+        )} */}
       </Paper>
 
       <ModalEvent
         currentEvent={currentEvent}
         mockUsers={mockUsers}
-        // projects={['costtano', 'house']}
         open={open}
         onClose={handleClose}
         formValues={formValues}

@@ -5,7 +5,6 @@ import {
   Typography,
   styled,
   Tooltip,
-  Button,
 } from '@mui/material';
 import { Add, Delete } from '@mui/icons-material';
 import CDNService from 'services/CDNService';
@@ -44,12 +43,10 @@ function ImagesEditor({ onChange, initialImages = [], images }) {
     return slots.length > 0 ? [...slots, { file: null, url: '', alt_text: '' }] : [{ file: null, url: '', alt_text: '' }];
   });
 
-  // Sempre que os slots forem atualizados, envia apenas os slots preenchidos para o componente pai.
   useEffect(() => {
     onChange(localSlots.filter((slot) => slot.url));
   }, [localSlots, onChange]);
 
-  // Função para disparar o input de arquivo para um slot específico
   const handleSelectFile = (index) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -63,7 +60,6 @@ function ImagesEditor({ onChange, initialImages = [], images }) {
     input.click();
   };
 
-  // Faz upload do arquivo e atualiza o slot
   const handleFileChange = async (file, index) => {
     if (!file) return;
 
@@ -81,11 +77,9 @@ function ImagesEditor({ onChange, initialImages = [], images }) {
           url: uploadedURL,
           alt_text: file.name || "",
         };
-        // Se o slot preenchido for o último, adiciona um novo slot vazio
         if (index === prevSlots.length - 1) {
           updatedSlots.push({ file: null, url: "", alt_text: "" });
         }
-        console.log("Slots atualizados:", updatedSlots);
         return updatedSlots;
       });
     } catch (error) {
@@ -93,7 +87,6 @@ function ImagesEditor({ onChange, initialImages = [], images }) {
     }
   };
 
-  // Remove a imagem do slot e limpa-o (mantendo o slot, para não quebrar a sequência)
   const handleRemoveImage = (index) => {
     setLocalSlots((prevSlots) => {
       const updatedSlots = [...prevSlots];

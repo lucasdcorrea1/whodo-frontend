@@ -1,9 +1,22 @@
-// CalendarScheduler.jsx
 import React, { useEffect, useState } from 'react';
 
 import {
   Paper,
   Button,
+  Box,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Typography,
+  TableContainer,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  Alert,
+  CircularProgress,
+  Chip,
 } from '@mui/material';
 
 import ModalEvent from 'components/third-party/Calendar/_components/ModalEvent';
@@ -17,9 +30,10 @@ import { toDatetimeLocalString } from 'components/third-party/Calendar/utils/cal
 import { useCompany } from 'contexts/company/CompanyContext';
 import WebSocketService from '../../services/WebSocketService';
 import { useAuth } from 'contexts/auth-reducer/auth';
+import UserService from 'services/UserService';
+import KanbanService from 'services/KanbanService';
 
 
-// --- Estrutura Inicial do Formulário com tracking ---
 const defaultCardInfo = {
   id: null,
   title: '',
@@ -34,29 +48,6 @@ const defaultDateInfo = {
   developmentHours: '',
 };
 
-const defaultAssignment = {
-  assignedUsers: [],
-  project: 0, // exemplo: projects[0].id
-};
-
-const defaultRecurrence = {
-  isRecurring: false,
-  recurrenceType: 'daily',
-  syncRecurrence: false,
-  recurrenceId: null,
-};
-
-// Novos dados para tracking: registra cada toggle e agrega os dados para análise
-const defaultTracking = {
-  trackingStartedAt: null,
-  trackingHistory: [],
-  trackingSummary: {
-    totalTrackedTime: 0,
-    toggleCount: 0,
-  }
-};
-
-
 export const initialFormValues = {
   id: '',
   startDate: '',
@@ -64,14 +55,10 @@ export const initialFormValues = {
   isEditing: false,
   ...defaultCardInfo,
   ...defaultDateInfo,
-  // assignment: defaultAssignment,
-  // recurrence: defaultRecurrence, // modulo
-  // tracking: defaultTracking,    // modulo
   taskId: '',
   scheduled: false,
 };
 
-// Usuários mock para exibição (como no seu CustomAppointment)
 export const mockUsers = [
   { id: 1, name: 'Alice' },
   { id: 2, name: 'Bob' },
@@ -82,31 +69,34 @@ export const mockUsers = [
 
 const formatUTCDate = (date) => {
   if (!(date instanceof Date)) return '';
-  // O toISOString() retorna algo como "2025-11-01T08:00:00.000Z"
-  // Removemos os milissegundos para obter "2025-11-01T08:00:00Z"
   return date.toISOString().replace(/\.\d{3}/, '');
 };
 
 
 const CalendarDefault = () => {
+  const { isAdmin }= useAuth();
   const { fetchCards, state, createCard, updateCard} = useCards();
   const { currentCompany, setCurrentCompany } = useCompany();
   const { isLoading, cards } = state;
+  const { state: authState } = useAuth();
+  const userId = authState.user?.id;
 
   const [data, setData] = useState([]);
   const [open, setOpen] = useState(false);
   const [currentEvent, setCurrentEvent] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [users, setUsers] = useState([]);
 
   const [selectedProjects, setSelectedProjects] = useState([]);
   const [formValues, setFormValues] = useState(initialFormValues);
 
-  const tempo = 12;
   useEffect(() => {
     if (formValues.startDate && formValues.endDate) {
       const start = new Date(formValues.startDate);
       const end = new Date(formValues.endDate);
       const diffHours = (end - start) / (1000 * 60 * 60);
-      // Se o valor calculado for diferente, atualiza
       if (diffHours !== formValues.developmentHours) {
         setFormValues((prev) => ({ ...prev, dateInfo: {
           ...prev.dateInfo,
@@ -116,19 +106,63 @@ const CalendarDefault = () => {
     }
   }, [formValues.startDate, formValues.endDate]);
 
+  const fetchHistory = async (userId = null) => {
+    setLoadingHistory(true);
+
+    try {
+      const res = await KanbanService.fetchAllTrackingHistory(userId);
+    
+      if (!res.ok) {
+        throw new Error('Erro ao buscar histórico');
+      }
+      
+      setHistory(res);
+    } catch (error) {
+      console.error('Erro ao buscar histórico:', error);
+      toast.error('Erro ao buscar histórico de tracking', {
+        icon: false,
+        stacked: true,
+        autoClose: 5000
+      });
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const fetchUsers = async () => {
+    try {
+      console.log('Fetching users...');
+      
+      const res = await UserService.getUsers();
+
+      setUsers(res);
+    } catch (error) {
+      console.error('Erro ao buscar usuários:', error);
+    }
+  };
+
+  const handleUserChange = (event) => {
+    const userId = event.target.value;
+    setSelectedUser(userId);
+    fetchHistory(userId);
+  };
+
+  const handleFetchAll = () => {
+    setSelectedUser(null);
+    fetchHistory();
+  };
+
   const handleSave = () => {
-    // Converte as datas fornecidas para objetos Date
+
     const start = new Date(formValues.startDate);
     let end = new Date(formValues.endDate);
     const diffHours = (end - start) / (1000 * 60 * 60);
     const developmentHoursEstimate = Number(formValues.developmentHours);
   
-    // Se estiver em modo de edição e a duração calculada for diferente da estimada, ajusta endDate
     if (formValues.isEditing && diffHours !== developmentHoursEstimate) {
       end = new Date(start.getTime() + developmentHoursEstimate * 60 * 60 * 1000);
     }
   
-    // Monta o objeto atualizado com as datas convertidas para string UTC com o formato correto
     const updatedEvent = {
       ...formValues,
       startDate: formatUTCDate(start),
@@ -136,8 +170,6 @@ const CalendarDefault = () => {
       estimatedDelivery: formatUTCDate(new Date(formValues.estimatedDelivery)),
       isEditing: true,
     };
-  
-    const taskId = currentEvent?.taskId || (currentEvent ? currentEvent.id : updatedEvent.id);
   
     if (currentEvent) {
       const mergedCard = {
@@ -215,11 +247,10 @@ const CalendarDefault = () => {
       taskId: appointmentData.taskId || appointmentData.id,
     };
   
-    // Cria a parte 2 como um novo evento
     const partialEvent = {
       ...appointmentData,
-      id: Date.now(), // novo id
-      taskId: appointmentData.taskId || appointmentData.id, // mantém o mesmo taskId
+      id: Date.now(),
+      taskId: appointmentData.taskId || appointmentData.id,
       startDate: part1End.toISOString(),
       endDate: part2End.toISOString(),
       dateInfo: {
@@ -243,7 +274,6 @@ const CalendarDefault = () => {
   }
 
   useEffect(() => {
-    // Função para lidar com notificações gerais
     const handleGeneralNotification = (card) => {
       toast.info(<CustomToast card={card} />, {
         stacked: true,
@@ -253,21 +283,17 @@ const CalendarDefault = () => {
       handleGetCards();
     };
 
-    // Função para lidar com notificações específicas do usuário
-    const handleUserNotification = (data) => {
-      toast.info(<CustomToast card={data} />, {
-        stacked: true,
-        icon: false,
-        autoClose: 5000,
-      });
-      handleGetCards();
-    };
 
     try {
-      // Conecta apenas ao WebSocket geral para o calendário
-      // Isso evita múltiplas conexões desnecessárias
-      WebSocketService.connect('general', {}, handleGeneralNotification);
-      
+      if (isAdmin) {
+        WebSocketService.connect('geral', {
+          role: 'calendar'
+        }, handleGetCards);
+      } else {
+        WebSocketService.connect('geral-user', {
+          role: 'calendar'
+        }, handleGeneralNotification);
+      }
       console.log('WebSocket para notificações do calendário conectado');
     } catch (error) {
       console.error('Erro ao conectar WebSockets:', error);
@@ -279,8 +305,8 @@ const CalendarDefault = () => {
     }
 
     return () => {
-      // Desconecta apenas o WebSocket do calendário
-      WebSocketService.disconnect('general', {});
+      WebSocketService.disconnect('geral', {role: 'calendar'});
+      WebSocketService.disconnect('geral-user', {role: 'calendar'});
     };
   }, []);
 
@@ -301,16 +327,51 @@ const CalendarDefault = () => {
     };
   }, [currentCompany])
 
+  useEffect(() => {
+    fetchUsers();
+    fetchHistory();
+  }, []);
+
   return (
     <>
       <Paper sx={{ p: 2}}>
-        <Button
-          variant="contained"
-          onClick={handleCreate}
-          sx={{ mb: 2 }}
-        >
-          Criar Evento
-        </Button>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+          <Button
+            variant="contained"
+            onClick={handleCreate}
+          >
+            Criar Evento
+          </Button>
+          
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <FormControl sx={{ minWidth: 200 }}>
+              <InputLabel id="user-select-label">Filtrar por Usuário</InputLabel>
+              <Select
+                labelId="user-select-label"
+                value={selectedUser || ''}
+                onChange={handleUserChange}
+                label="Filtrar por Usuário"
+              >
+                <MenuItem value="">
+                  <em>Todos os usuários</em>
+                </MenuItem>
+                {users.map((user) => (
+                  <MenuItem key={user.id} value={user.id}>
+                    {user.username}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            
+            <Button 
+              variant="outlined" 
+              onClick={handleFetchAll}
+              disabled={loadingHistory}
+            >
+              Buscar Todos
+            </Button>
+          </Box>
+        </Box>
 
         <CalendarScheduler
           data={data}
@@ -326,12 +387,55 @@ const CalendarDefault = () => {
           handlePartialSchedule={handlePartialSchedule}
         />
 
+        <Box sx={{ mt: 4 }}>
+          <Typography variant="h6" sx={{ mb: 2 }}>
+            Histórico de Tracking
+          </Typography>
+          
+          {loadingHistory ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+              <CircularProgress />
+            </Box>
+          ) : history.length === 0 ? (
+            <Alert severity="info">Nenhum registro de tracking encontrado</Alert>
+          ) : (
+            <TableContainer component={Paper}>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Usuário</TableCell>
+                    <TableCell>Início</TableCell>
+                    <TableCell>Fim</TableCell>
+                    <TableCell>Duração</TableCell>
+                    <TableCell>Status</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {history.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell>{item.user?.username || 'N/A'}</TableCell>
+                      <TableCell>{new Date(item.startTime).toLocaleString()}</TableCell>
+                      <TableCell>{item.endTime ? new Date(item.endTime).toLocaleString() : 'Em andamento'}</TableCell>
+                      <TableCell>{Math.floor(item.totalTimeMinutes / 60)}h {Math.round(item.totalTimeMinutes % 60)}m</TableCell>
+                      <TableCell>
+                        <Chip 
+                          label={item.status === 'active' ? 'Em andamento' : 'Concluído'} 
+                          color={item.status === 'active' ? 'primary' : 'default'}
+                          size="small"
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Box>
       </Paper>
 
       <ModalEvent
         currentEvent={currentEvent}
         mockUsers={mockUsers}
-        // projects={['costtano', 'house']}
         open={open}
         onClose={handleClose}
         formValues={formValues}

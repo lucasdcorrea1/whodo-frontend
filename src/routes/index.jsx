@@ -19,6 +19,8 @@ import UsersDefault from 'pages/users';
 import CalendarDefault from 'pages/calendar';
 import KanbanDefault from 'pages/kanban';
 import IndexDefault from 'pages/index';
+import TrackingCalendar from 'pages/tracking-calendar';
+import TaskListPage from 'pages/task-list';
 
 
 const router = createBrowserRouter(
@@ -30,6 +32,8 @@ const router = createBrowserRouter(
       <Route path="/console" element={<PrivateRoute />}>
         <Route path="calendar" element={<CalendarDefault />} />
         <Route path="kanban" element={<KanbanDefault />} />
+        <Route path="tracking-calendar" element={<TrackingCalendar />} />
+        <Route path="task-list" element={<TaskListPage />} />
         <Route path="stock" element={<StockGroupDefault />} />
         <Route path="orders" element={<OrdersDefault />} />
         <Route path="products" element={<ProductsDefault />} />

@@ -3,7 +3,6 @@ import { LOGIN, LOGOUT } from './actions';
 import api from 'utils/api_kanban';
 import apiAuth from 'utils/api_auth';
 
-// Estado inicial
 const initialState = {
   isLoggedIn: false,
   user: null,
@@ -11,7 +10,6 @@ const initialState = {
   isInitialized: false
 };
 
-// Função inicializadora (lazy initializer)
 const init = (initialState) => {
   const storedToken = localStorage.getItem('authToken');
 
@@ -29,10 +27,8 @@ const init = (initialState) => {
   return { ...initialState, isInitialized: true };
 };
 
-// Cria o contexto
 const AuthContext = createContext();
 
-// Reducer para atualizar o estado
 const authReducer = (state, action) => {
   switch (action.type) {
     case LOGIN: {
@@ -61,12 +57,9 @@ const authReducer = (state, action) => {
   }
 };
 
-// Fornece o contexto de autenticação
 export const AuthProvider = ({ children }) => {
-  // Usa o lazy initializer para que o estado seja criado com os dados do localStorage, se houver
   const [state, dispatch] = useReducer(authReducer, initialState, init);
 
-  // Função de login
   const login = async (email, password) => {
     try {
       const response = await apiAuth.post('/api/v1/auth/login', { email, password });
@@ -82,7 +75,8 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Função de logout
+  const isAdmin = state.user?.roles?.some(role => role.name === 'admin')
+
   const logout = () => {
     localStorage.removeItem('authToken');
     localStorage.removeItem('user');
@@ -91,7 +85,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ state, login, logout }}>
+    <AuthContext.Provider value={{ state, login, logout, isAdmin }}>
       {children}
     </AuthContext.Provider>
   );

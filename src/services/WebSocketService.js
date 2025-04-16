@@ -1,5 +1,4 @@
 import { toast } from 'react-toastify';
-import AuthUserService from './AuthUserService';
 
 class WebSocketService {
   constructor() {
@@ -10,8 +9,8 @@ class WebSocketService {
     this.reconnectTimeouts = new Map();
     this.messageHandlers = new Map();
     this.processedMessages = new Set();
-    this.messageTimeout = 5000; // 5 segundos para considerar uma mensagem como "processada"
-    this.connectionStatus = new Map(); // Para rastrear o status de cada conexão
+    this.messageTimeout = 5000;
+    this.connectionStatus = new Map();
     this.userRoles = null;
     this.userId = null;
     this.initializeUserData();
@@ -34,17 +33,12 @@ class WebSocketService {
     const apiUrl = import.meta.env.VITE_APP_API_KANBAN.replace(/^https?:\/\//, '');
     const baseUrl = `${protocol}://${apiUrl}ws`;
 
+    const roles = this.userRoles ? this.userRoles.join(',') : '';
     switch (type) {
-      case 'general':
-        // Conecta com base nos roles do usuário
-        const roles = this.userRoles ? this.userRoles.join(',') : '';
-        return `${baseUrl}?group=${roles}&role=user`;
-      case 'user':
-        // Conecta com base no ID do usuário
-        return `${baseUrl}?user=${this.userId}`;
-      case 'custom':
-        // Conecta com parâmetros personalizados
-        return `${baseUrl}?${new URLSearchParams(params).toString()}`;
+      case 'geral':
+        return `${baseUrl}?group=admin&${new URLSearchParams(params).toString()}`;
+      case 'geral-user':
+        return `${baseUrl}?group=${roles}&user=${this.userId}&${new URLSearchParams(params).toString()}`;
       default:
         throw new Error('Tipo de WebSocket inválido');
     }
@@ -64,31 +58,25 @@ class WebSocketService {
   }
 
   connect(type, params = {}, messageHandler) {
-    // Atualiza os dados do usuário antes de conectar
     this.initializeUserData();
     
     const connectionId = this.getConnectionId(type, params);
     
-    // Se já está conectando, não tenta conectar novamente
     if (this.isConnecting(connectionId)) {
       console.log(`Já está tentando conectar ao WebSocket ${type}`);
       return null;
     }
     
-    // Se já está conectado, apenas atualiza o handler
     if (this.isConnected(connectionId)) {
       console.log(`WebSocket ${type} já está conectado, atualizando handler`);
       this.messageHandlers.set(connectionId, messageHandler);
       return this.connections.get(connectionId);
     }
     
-    // Armazena o handler para esta conexão
     this.messageHandlers.set(connectionId, messageHandler);
     
-    // Marca como conectando
     this.connectionStatus.set(connectionId, 'connecting');
     
-    // Limpa qualquer timeout de reconexão pendente
     if (this.reconnectTimeouts.has(connectionId)) {
       clearTimeout(this.reconnectTimeouts.get(connectionId));
       this.reconnectTimeouts.delete(connectionId);
@@ -135,24 +123,19 @@ class WebSocketService {
   }
 
   handleMessage(connectionId, data) {
-    // Cria uma chave única para a mensagem
     const messageKey = `${connectionId}-${JSON.stringify(data)}`;
     
-    // Verifica se a mensagem já foi processada recentemente
     if (this.processedMessages.has(messageKey)) {
       console.log('Mensagem duplicada ignorada:', messageKey);
       return;
     }
     
-    // Marca a mensagem como processada
     this.processedMessages.add(messageKey);
     
-    // Remove a mensagem do conjunto após um tempo
     setTimeout(() => {
       this.processedMessages.delete(messageKey);
     }, this.messageTimeout);
     
-    // Processa a mensagem
     const handler = this.messageHandlers.get(connectionId);
     if (handler) {
       handler(data);
@@ -160,7 +143,6 @@ class WebSocketService {
   }
 
   handleReconnect(connectionId, type, params) {
-    // Se já está tentando reconectar, não faz nada
     if (this.isConnecting(connectionId)) {
       return;
     }
@@ -168,12 +150,10 @@ class WebSocketService {
     const attempts = this.reconnectAttempts.get(connectionId) || 0;
     
     if (attempts < this.maxReconnectAttempts) {
-      // Limpa qualquer timeout anterior
       if (this.reconnectTimeouts.has(connectionId)) {
         clearTimeout(this.reconnectTimeouts.get(connectionId));
       }
 
-      // Agenda a próxima tentativa
       const timeout = setTimeout(() => {
         console.log(`Tentando reconectar WebSocket ${type} (tentativa ${attempts + 1})`);
         this.reconnectAttempts.set(connectionId, attempts + 1);
@@ -201,7 +181,6 @@ class WebSocketService {
       this.messageHandlers.delete(connectionId);
       this.connectionStatus.delete(connectionId);
       
-      // Limpa o timeout de reconexão se existir
       if (this.reconnectTimeouts.has(connectionId)) {
         clearTimeout(this.reconnectTimeouts.get(connectionId));
         this.reconnectTimeouts.delete(connectionId);
@@ -216,7 +195,6 @@ class WebSocketService {
     this.messageHandlers.clear();
     this.connectionStatus.clear();
     
-    // Limpa todos os timeouts de reconexão
     this.reconnectTimeouts.forEach(timeout => clearTimeout(timeout));
     this.reconnectTimeouts.clear();
   }

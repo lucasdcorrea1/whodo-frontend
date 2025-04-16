@@ -41,11 +41,9 @@ const TrackingHistory = ({ cardId }) => {
   const [error, setError] = useState(null);
   const [isTracking, setIsTracking] = useState(false);
   const [trackingStartedAt, setTrackingStartedAt] = useState(null);
-  const { state } = useAuth();
+  const { state, isAdmin } = useAuth();
   const userId = state.user?.id;
-  const isAdmin = state.user?.permissions?.includes('admin');
 
-  // Função para buscar o histórico de tracking
   const fetchTrackingHistory = async () => {
     try {
       setLoading(true);
@@ -69,7 +67,13 @@ const TrackingHistory = ({ cardId }) => {
 
   const startTracking = async () => {
     try {
-      const data = await KanbanService.startTracking(cardId, userId);
+      const card = await KanbanService.getCards().then(cards => cards.find(c => c.id === cardId));
+      const userIdToUse = isAdmin ? card?.assignedUser?.id : userId;
+      if (!userIdToUse) {
+        setError('Não é possível iniciar o tracking: usuário responsável não definido');
+        return;
+      }
+      const data = await KanbanService.startTracking(cardId, userIdToUse);
       setIsTracking(true);
       setTrackingStartedAt(data.workSession.startTime);
       fetchTrackingHistory();
@@ -80,7 +84,15 @@ const TrackingHistory = ({ cardId }) => {
 
   const stopTracking = async () => {
     try {
-      await KanbanService.endTracking(cardId, userId);
+      const card = await KanbanService.getCards().then(cards => cards.find(c => c.id === cardId));
+      
+      const userIdToUse = isAdmin ? card?.assignedUser?.id : userId;
+      if (!userIdToUse) {
+        setError('Não é possível parar o tracking: usuário responsável não definido');
+        return;
+      }
+      
+      await KanbanService.endTracking(cardId, userIdToUse);
       setIsTracking(false);
       setTrackingStartedAt(null);
       fetchTrackingHistory();

@@ -48,11 +48,10 @@ const CalendarScheduler = (props) => {
     setCurrentEvent,
     openEditModal,
     handlePartialSchedule,
-    openCreateModal
   } = props;
 
   const { updateCard } = useCards();
-  const { state } = useAuth();
+  const { state, isAdmin } = useAuth();
   const userId = state.user?.id;
 
   const [currentView, setCurrentView] = useState('week');
@@ -104,14 +103,22 @@ const CalendarScheduler = (props) => {
 
   const startTracking = async (eventId) => {
     try {
-      await KanbanService.startTracking(eventId, userId);
+      const card = data.find(c => c.id === eventId);
+
+      const userIdToUse = isAdmin ? card?.assignedUser?.id : userId;
+
+      if (!userIdToUse) {
+        return;
+      }
+
+      await KanbanService.startTracking(eventId, userIdToUse);
 
       if (data?.workSession?.startTime) {
         setTrackingStates(prev => ({
           ...prev,
           [eventId]: {
             trackingStartedAt: data.workSession.startTime,
-            userId: data.workSession.userId
+            userId: userIdToUse
           }
         }));
         if (data.card) {
@@ -125,7 +132,15 @@ const CalendarScheduler = (props) => {
 
   const stopTracking = async (eventId) => {
     try {
-      await KanbanService.endTracking(eventId, userId);
+      const card = data.find(c => c.id === eventId);
+
+      const userIdToUse = isAdmin ? card?.assignedUser?.id : userId;
+
+      if (!userIdToUse) {
+        return;
+      }
+
+      await KanbanService.endTracking(eventId, userIdToUse);
       setTrackingStates(prev => ({
         ...prev,
         [eventId]: {

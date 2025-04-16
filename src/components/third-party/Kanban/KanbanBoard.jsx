@@ -2,36 +2,27 @@ import React, { useMemo } from 'react';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import CustomAppointmentAlternativeKanban from '../Calendar/_components/CustomAppointmentAlternativeKanban';
 import { Button } from '@mui/material';
-import { PlusOutlined } from '@ant-design/icons';
 
-/**
- * parseUTCDateToLocal – Converte uma string de data (em formato UTC)
- * para um objeto Date utilizando apenas os componentes de data (ano, mês, dia)
- * para forçar a interpretação como data local.
- */
+
 const parseUTCDateToLocal = (dateStr) => {
   if (!dateStr) return null;
   const [year, month, day] = dateStr.split('T')[0].split('-');
   return new Date(Number(year), Number(month) - 1, Number(day));
 };
 
-// Retorna a data da segunda-feira da semana da data fornecida (usando data local)
 const getWeekStart = (dateInput) => {
-  // Se for string, converte para data local usando parseUTCDateToLocal;
-  // caso contrário, usa apenas os componentes da data.
   const d =
     typeof dateInput === 'string'
       ? parseUTCDateToLocal(dateInput)
       : new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate());
   const day = d.getDay();
-  const adjustedDay = day === 0 ? 7 : day; // Trata domingo como 7
+  const adjustedDay = day === 0 ? 7 : day;
   const diff = d.getDate() - adjustedDay + 1;
   const monday = new Date(d.getFullYear(), d.getMonth(), diff);
   monday.setHours(0, 0, 0, 0);
   return monday;
 };
 
-// Retorna a data do domingo da semana da data fornecida
 const getWeekEnd = (dateInput) => {
   const monday = getWeekStart(dateInput);
   const sunday = new Date(monday);
@@ -40,7 +31,6 @@ const getWeekEnd = (dateInput) => {
   return sunday;
 };
 
-// Calcula o número da semana (ISO) com base na data de início (segunda-feira)
 const getWeekNumber = (dateInput) => {
   const d = new Date(Date.UTC(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate()));
   d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
@@ -49,18 +39,14 @@ const getWeekNumber = (dateInput) => {
   return weekNo;
 };
 
-// Retorna a chave da semana com base na data de início (segunda-feira)
 const getWeekKey = (dateInput) => {
   const monday = getWeekStart(dateInput);
   return monday.toISOString().split('T')[0];
 };
 
-// Gera as colunas de semanas entre filterStart e filterEnd ajustando para semanas completas
 const generateWeekColumns = (filterStart, filterEnd) => {
   const columns = {};
-  // Ajusta o início para a segunda-feira da semana de filterStart
   const start = getWeekStart(filterStart);
-  // Ajusta o final para o domingo da semana de filterEnd
   const end = getWeekEnd(filterEnd);
   let current = new Date(start);
   while (current <= end) {
@@ -71,18 +57,13 @@ const generateWeekColumns = (filterStart, filterEnd) => {
   return columns;
 };
 
-// Agrupa os eventos por semana com base no campo estimatedDelivery,
-// usando parseUTCDateToLocal para forçar a interpretação local da data.
 const groupByWeek = (events, filterStart, filterEnd) => {
   const columns = generateWeekColumns(new Date(filterStart), new Date(filterEnd));
   events.forEach((event) => {
     if (event.estimatedDelivery) {
-      // Converte a data de entrega para um objeto Date local, ignorando offset
       const deliveryDate = parseUTCDateToLocal(event.estimatedDelivery);
       if (deliveryDate) {
-        // Verifica se deliveryDate cai no intervalo
         if (deliveryDate >= new Date(filterStart) && deliveryDate <= new Date(filterEnd)) {
-          // Usa a data convertida para calcular a chave da semana
           const weekKey = getWeekKey(deliveryDate);
           if (columns[weekKey] !== undefined) {
             columns[weekKey].push(event);
@@ -94,7 +75,6 @@ const groupByWeek = (events, filterStart, filterEnd) => {
   return columns;
 };
 
-// Função auxiliar para converter uma data para o formato "YYYY-MM-DDTHH:mm" (usado em inputs datetime-local)
 const toDatetimeLocalString = (date) => {
   const pad = (n) => (n < 10 ? '0' + n : n);
   return (
@@ -111,14 +91,11 @@ const toDatetimeLocalString = (date) => {
 };
 
 const KanbanBoard = ({ events, onDragEnd, filterStart, filterEnd, onWeeklyUpdate, openEditModal, openCreateModal }) => {
-  // Agrupa os cards com base em estimatedDelivery interpretada localmente
-  const today = new Date();
   const firstDayOfThisWeek = getWeekStart(filterStart);
 
   const columns = useMemo(() => groupByWeek(events, firstDayOfThisWeek, filterEnd), [events, filterStart, filterEnd]);
   const columnOrder = Object.keys(columns).sort();
 
-  // Função de drag end: se o card for movido para outra coluna, chama onWeeklyUpdate
   const handleDragEnd = (result) => {
     onDragEnd(result);
     if (result.destination && result.destination.droppableId !== result.source.droppableId) {
@@ -129,30 +106,23 @@ const KanbanBoard = ({ events, onDragEnd, filterStart, filterEnd, onWeeklyUpdate
     }
   };
 
-  // Função para criar um novo card a partir da semana
   const handleNewCard = (weekKey) => {
-    // Obtém a data de início da semana a partir da chave
     const weekStartDate = getWeekStart(weekKey);
-    // Se a data for exatamente meia-noite, ajusta para 09:00
     if (weekStartDate.getHours() === 0 && weekStartDate.getMinutes() === 0) {
       weekStartDate.setHours(9, 0, 0, 0);
     }
-    // Define o término como 1 hora depois do início
     const newEnd = new Date(weekStartDate.getTime() + 60 * 60 * 1000);
 
-    // Cria um objeto com os valores iniciais para o novo card
     const initialCardValues = {
-      // Esses valores devem estar no formato "YYYY-MM-DDTHH:mm" para inputs do tipo datetime-local
       isEditing: false,
       startDate: toDatetimeLocalString(weekStartDate),
       endDate: toDatetimeLocalString(newEnd),
       estimatedDelivery: toDatetimeLocalString(newEnd),
-      // Outros valores iniciais, como title vazio, podem ser adicionados aqui
       title: '',
       customData: '',
       comments: '',
       status: 'todo',
-      priority: 2, // valor padrão, por exemplo
+      priority: 2,
       developmentHours: 1,
       companyId: null,
       isRecurring: false,
@@ -172,7 +142,6 @@ const KanbanBoard = ({ events, onDragEnd, filterStart, filterEnd, onWeeklyUpdate
     <DragDropContext onDragEnd={handleDragEnd}>
       <div style={{ display: 'flex', gap: '16px', overflowX: 'auto' }}>
         {columnOrder.map((weekKey) => {
-          // Converte a chave da semana para data local usando getWeekStart
           const weekStartDate = getWeekStart(weekKey);
           const weekNumber = getWeekNumber(weekStartDate);
           const weekEndDate = getWeekEnd(weekStartDate);
@@ -198,7 +167,6 @@ const KanbanBoard = ({ events, onDragEnd, filterStart, filterEnd, onWeeklyUpdate
                       {weekEndDate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                     </span>
                   </h3>
-                  {/* Botão para criar um novo card para essa semana */}
                   <Button
                     variant="contained"
                     size="small"

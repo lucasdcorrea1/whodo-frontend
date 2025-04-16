@@ -74,7 +74,6 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
   }, [isAdmin]);
 
   useEffect(() => {
-    // Atualiza o status de tracking para cada usuário
     const trackingStatus = {};
     const activeSessions = {};
     history.forEach(session => {
@@ -89,7 +88,6 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
     setUserTrackingStatus(trackingStatus);
     setActiveSessionsTime(activeSessions);
 
-    // Atualiza o status do usuário atual
     const activeSession = history?.find(session => session.status === 'active' && session.userId === userId);
     if (activeSession) {
       setIsTracking(true);
@@ -100,7 +98,6 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
     }
   }, [history, userId]);
 
-  // Efeito para atualizar o tempo das sessões ativas
   useEffect(() => {
     const intervalId = setInterval(() => {
       const updatedTimes = {};
@@ -138,13 +135,15 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
   const startTracking = async () => {
     try {
       setLoading(true);
-      const data = await KanbanService.startTracking(cardId, selectedUserId || userId);
+      await KanbanService.startTracking(cardId, selectedUserId || userId);
       setIsTracking(true);
-      onHistoryUpdate(cardId);
+
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
+      await new Promise(resolve => setTimeout(resolve, 200));
+      onHistoryUpdate(cardId);
     }
   };
 
@@ -154,11 +153,13 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
       await KanbanService.endTracking(cardId, selectedUserId || userId);
       setIsTracking(false);
       setTrackingStartedAt(null);
-      onHistoryUpdate(cardId);
+
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
+      await new Promise(resolve => setTimeout(resolve, 200));
+      onHistoryUpdate(cardId);
     }
   };
 
@@ -171,22 +172,6 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
       hour: '2-digit',
       minute: '2-digit'
     });
-  };
-
-  const formatDuration = (minutes) => {
-    if (!minutes && minutes !== 0) return 'N/A';
-    const hours = Math.floor(minutes / 60);
-    const remainingMinutes = minutes % 60;
-    return `${hours}h${remainingMinutes ? ` ${remainingMinutes}m` : ''}`;
-  };
-
-  const formatElapsedTime = (minutes) => {
-    const hours = Math.floor(minutes / 60);
-    const remainingMinutes = minutes % 60;
-    if (hours > 0) {
-      return `${hours}h ${remainingMinutes}m`;
-    }
-    return `${remainingMinutes}m`;
   };
 
   const formatElapsedSeconds = (seconds) => {
@@ -273,9 +258,6 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
                 <> • Usuário: {users.find(u => u.id === selectedUserId)?.username}</>
               )}
             </Typography>
-            <Typography variant="body2" fontWeight="medium">
-              Tempo decorrido: {formatElapsedSeconds(elapsedSeconds)}
-            </Typography>
           </Box>
         </Alert>
       )}
@@ -301,18 +283,13 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
                   ...(item.status === 'active' && {
                     backgroundColor: 'rgba(25, 118, 210, 0.08)',
                     borderRadius: 1,
-                    animation: 'pulse 2s infinite',
+                    transform: 'scale(1.00)!important',
                     '@keyframes pulse': {
-                      '0%': {
-                        backgroundColor: 'rgba(25, 118, 210, 0.08)',
-                      },
-                      '50%': {
-                        backgroundColor: 'rgba(25, 118, 210, 0.15)',
-                      },
-                      '100%': {
-                        backgroundColor: 'rgba(25, 118, 210, 0.08)',
-                      },
+                      '0%': { backgroundColor: 'rgba(25, 118, 210, 0.08)' },
+                      '50%': { backgroundColor: 'rgba(25, 118, 210, 0.15)' },
+                      '100%': { backgroundColor: 'rgba(25, 118, 210, 0.08)' }
                     },
+                    animation: 'pulse 2s infinite'
                   }),
                 }}
               >
@@ -368,7 +345,7 @@ const ModalEvent = ({
   formValues,
   setFormValues,
 }) => {
-  const { updateCard, createCard, updateCardAssigment } = useCards();
+  const { updateCard, createCard, updateCardAssignment } = useCards();
   const isScheduled = formValues.scheduled || false;
   const [assignedUser, setAssignedUser] = useState("");
   const [activeTab, setActiveTab] = useState(0);
@@ -376,7 +353,6 @@ const ModalEvent = ({
   const [history, setHistory] = useState([]);
 
   const handleFetchTrackingHistory = () => {
-    console.log('fetching tracking history');
     KanbanService.fetchTrackingHistory(currentEvent.id).then((response) => {
     
       setHistory(response);
@@ -473,39 +449,35 @@ const ModalEvent = ({
       developmentHours: Number(formValues.developmentHours),
       companyId: formValues.companyId,
       isEditing: !!formValues.isEditing,
+      userId: assignedUser || null
     };
 
-    if (isEditing) {
-      // updatedCards.companyId = null;
-      delete updatedCards.company;
-      // TODO: Tirar essa gambiarra 
-      updateCard(updatedCards).then(() => {
+    try {
+      if (isEditing) {
+        delete updatedCards.company;
+        await updateCard(updatedCards);
+        
         if (assignedUser) {
-          updateCardAssigment({
+          await updateCardAssignment({
             card_id: updatedCards.id,
             user_id: assignedUser
-          }).then(() => {
-            onClose();
           });
-        } else {
-          onClose();
         }
-      });
-    } else {
-      delete updatedCards.id;
-      createCard(updatedCards).then((res) => {
-
+        onClose();
+      } else {
+        delete updatedCards.id;
+        const res = await createCard(updatedCards);
+        
         if (assignedUser) {
-          updateCardAssigment({
-            card_id: res.card.id,
+          await updateCardAssignment({
+            card_id: res.id,
             user_id: assignedUser
-          }).then(() => {
-            onClose();
           });
-        } else {
-          onClose();
         }
-      });
+        onClose();
+      }
+    } catch (error) {
+      console.error('Erro ao salvar card:', error);
     }
 
     setAssignedUser(false);
@@ -545,7 +517,6 @@ const ModalEvent = ({
 
         {activeTab === 0 && (
           <>
-            {/* Seção de Informações Básicas */}
             <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
               <Typography variant="h6" sx={{ fontWeight: 600 }}>
                 Informações Básicas
@@ -664,7 +635,7 @@ const ModalEvent = ({
             <TextField
               margin="dense"
               name="estimatedDelivery"
-              label="Estimativa de Entrega"
+              label="Data de Entrega"
               type="datetime-local"
               fullWidth
               variant="outlined"

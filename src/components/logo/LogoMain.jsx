@@ -16,8 +16,6 @@ const Logo = () => {
   const theme = useTheme();
   const{ currentCompany } = useCompany();
   
-  console.log({currentCompany});
-  
   const img = currentCompany?.logoUrl || 'https://whodo-bucket-s3.s3.amazonaws.com/images/1743202208147726719_brillify.png';
   return (
     /**
