@@ -550,14 +550,14 @@ const ModalEvent = ({
     const newStart = e.target.value;
     setFormValues((prev) => {
       const currentDevHours = Number(prev.developmentHours) || 0;
-      const newEstimated =
-        newStart && currentDevHours
-          ? toLocalISOString(new Date(new Date(newStart).getTime() + currentDevHours * 60 * 60 * 1000))
-          : '';
+      // const newEstimated =
+      //   newStart && currentDevHours
+      //     ? toLocalISOString(new Date(new Date(newStart).getTime() + currentDevHours * 60 * 60 * 1000))
+      //     : '';
       return {
         ...prev,
         startDate: newStart,
-        endDate: newEstimated,
+        // endDate: newEstimated,
       };
     });
   };

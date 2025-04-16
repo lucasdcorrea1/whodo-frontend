@@ -245,7 +245,7 @@ const CalendarScheduler = (props) => {
           <Scheduler
             data={preparedData}
             locale="pt-BR"
-            height={660}
+            // height={660}
           >
             <ViewState defaultCurrentDate={new Date()} />
             <EditingState onCommitChanges={currentView === 'week' || currentView === '3days' ? commitChanges : commitChangesCalendar} />

@@ -334,7 +334,7 @@ const CalendarDefault = () => {
 
   return (
     <>
-      <Paper sx={{ p: 2}}>
+      {/* <Paper sx={{ p: 2}}> */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
           <Button
             variant="contained"
@@ -387,9 +387,9 @@ const CalendarDefault = () => {
           handlePartialSchedule={handlePartialSchedule}
         />
 
-        <Box sx={{ mt: 4 }}>
+        {/* <Box sx={{ mt: 4 }}>
           <Typography variant="h6" sx={{ mb: 2 }}>
-            Histórico de Rastrieo
+            Histórico de Rastreio
           </Typography>
           
           {loadingHistory ? (
@@ -430,8 +430,8 @@ const CalendarDefault = () => {
               </Table>
             </TableContainer>
           )}
-        </Box>
-      </Paper>
+        </Box> */}
+      {/* </Paper> */}
 
       <ModalEvent
         currentEvent={currentEvent}
