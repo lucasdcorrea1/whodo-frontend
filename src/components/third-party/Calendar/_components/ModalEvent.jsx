@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import {
   Dialog,
@@ -48,6 +48,7 @@ import { useAuth } from 'contexts/auth-reducer/auth';
 import UserService from 'services/UserService';
 import CompanyService from 'services/CompanyService';
 import KanbanService from 'services/KanbanService';
+import CommentService from 'services/CommentService';
 
 const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
   const [loading, setLoading] = useState(false);
@@ -332,6 +333,133 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
               {index < history.length - 1 && <Divider component="li" />}
             </React.Fragment>
           ))}
+        </List>
+      )}
+    </Paper>
+  );
+};
+
+const CommentsSection = ({ cardId }) => {
+  const [comments, setComments] = useState([]);
+  const [newComment, setNewComment] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const loadComments = async () => {
+    try {
+      setLoading(true);
+      const response = await CommentService.getCardComments(cardId);
+      setComments(response);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (cardId) {
+      loadComments();
+    }
+  }, [cardId]);
+
+  const handleAddComment = async () => {
+    if (!newComment.trim()) return;
+
+    try {
+      setLoading(true);
+      const { comment } = await CommentService.createComment(newComment);
+
+      await CommentService.linkCommentToCard(comment.id, cardId);
+
+      await loadComments();
+
+      setNewComment('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  return (
+    <Paper elevation={0} sx={{ p: 2, mt: 2, border: '1px solid #e0e0e0' }}>
+      <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 2 }}>
+        Comentários
+      </Typography>
+
+      <Box sx={{ mb: 2 }}>
+        <TextField
+          fullWidth
+          multiline
+          rows={2}
+          variant="outlined"
+          placeholder="Digite seu comentário..."
+          value={newComment}
+          onChange={(e) => setNewComment(e.target.value)}
+          sx={{ mb: 1 }}
+        />
+        <Button
+          variant="contained"
+          onClick={handleAddComment}
+          disabled={loading || !newComment.trim()}
+          size="small"
+        >
+          Adicionar Comentário
+        </Button>
+      </Box>
+
+      {loading && !comments.length ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+          <CircularProgress size={24} />
+        </Box>
+      ) : error ? (
+        <Alert severity="error">{error}</Alert>
+      ) : comments.length === 0 ? (
+        <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
+          Nenhum comentário encontrado
+        </Typography>
+      ) : (
+        <List>
+          {comments.map((comment) => {
+            const { user } = comment;
+            return (
+              <React.Fragment key={comment.id}>
+              <ListItem alignItems="flex-start">
+                <ListItemIcon>
+                  <Avatar sx={{ bgcolor: 'primary.main' }}>
+                    <PersonIcon />
+                  </Avatar>
+                </ListItemIcon>
+                <ListItemText
+                  sx={{ marginLeft: 2 }}
+                  primary={
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Typography variant="subtitle2">
+                        {user.username}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {formatDate(comment.created_at)}
+                      </Typography>
+                    </Box>
+                  }
+                  secondary={comment.content}
+                />
+              </ListItem>
+              <Divider component="li" />
+            </React.Fragment>
+            )
+          })}
         </List>
       )}
     </Paper>
@@ -690,6 +818,13 @@ const ModalEvent = ({
                 ))}
               </Select>
             </FormControl>
+
+            {currentEvent && (
+              <Box sx={{ mt: 4 }}>
+                <Divider sx={{ my: 2 }} />
+                <CommentsSection cardId={currentEvent.id} />
+              </Box>
+            )}
           </>
         )}
 
