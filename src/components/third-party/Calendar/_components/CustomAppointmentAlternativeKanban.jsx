@@ -252,6 +252,8 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick }) => {
     done: 'Concluído'
   }[data?.status] || '';
 
+  const hasImage = !!data?.imageUrl;
+
   return (
     <Card
       onClick={handleClick}
@@ -267,6 +269,10 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick }) => {
           transform: 'translateY(-2px)',
           transition: 'all 0.2s ease-in-out'
         },
+        height: hasImage ? '280px' : 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden'
       }}
     >
       {isTracking && (
@@ -287,6 +293,31 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick }) => {
           }}
         />
       )}
+      
+      {hasImage && (
+        <Box
+          sx={{
+            height: '120px',
+            width: '100%',
+            position: 'relative',
+            overflow: 'hidden',
+            backgroundImage: `url(${data.imageUrl})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            '&::after': {
+              content: '""',
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: '40px',
+              background: 'linear-gradient(to top, rgba(255,255,255,1) 0%, rgba(255,255,255,0) 100%)',
+              pointerEvents: 'none'
+            }
+          }}
+        />
+      )}
+      
       <CardHeader
         avatar={
           <Tooltip title={getPriorityLabel(data?.priority)}>
@@ -342,7 +373,8 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick }) => {
           }
         }}
       />
-      <CardContent sx={{ padding: 1 }}>
+      
+      <CardContent sx={{ padding: 1, flexGrow: 1 }}>
         <Box display="flex" alignItems="center" justifyContent="space-between" mb={1}>
           <Tooltip title={data?.company?.name || getProjectName(data?.companyId)}>
             <Typography 

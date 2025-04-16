@@ -7,13 +7,13 @@ const icons = {
 
 const tracking = {
   id: 'tracking',
-  title: 'Tracking',
+  title: 'Registro de horas',
   type: 'group',
   icon: icons.ClockCircleOutlined,
   children: [
     {
       id: 'tracking-calendar',
-      title: 'Calendário de Tracking',
+      title: 'Horas Trabalhadas',
       type: 'item',
       url: '/console/tracking-calendar',
       icon: icons.ClockCircleOutlined,

@@ -366,8 +366,8 @@ const TaskListPage = () => {
           <TaskList
             tasks={sortedTasks}
             onEditTask={handleEditTask}
-            // onTrackTask={handleTrackTask}
             onFetchTasks={fetchTasks}
+            isAdmin={isAdmin}
           />
         )}
       </Box>

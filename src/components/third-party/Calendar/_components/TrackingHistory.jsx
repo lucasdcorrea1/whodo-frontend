@@ -140,7 +140,7 @@ const TrackingHistory = ({ cardId }) => {
       >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Typography variant="subtitle1" fontWeight="bold">
-            Histórico de Tracking
+            Histórico de Rastreio
           </Typography>
           <Button
             variant="contained"
@@ -167,7 +167,7 @@ const TrackingHistory = ({ cardId }) => {
           <Alert severity="error">{error}</Alert>
         ) : history.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
-            Nenhum histórico de tracking encontrado
+            Nenhum histórico de rastreio encontrado
           </Typography>
         ) : (
           <List dense>
@@ -222,7 +222,7 @@ const TrackingHistory = ({ cardId }) => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
         <Typography variant="subtitle1" fontWeight="bold">
-          Histórico de Tracking
+          Histórico de Rastreio
         </Typography>
         <Button
           variant="contained"
@@ -249,7 +249,7 @@ const TrackingHistory = ({ cardId }) => {
         <Alert severity="error">{error}</Alert>
       ) : history.length === 0 ? (
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
-          Nenhum histórico de tracking encontrado
+          Nenhum histórico de rastreio encontrado
         </Typography>
       ) : (
         <List dense>

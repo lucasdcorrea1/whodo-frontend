@@ -89,7 +89,11 @@ const TaskList = ({ tasks, onEditTask, onFetchTasks }) => {
     tasks.forEach(card => {
       if (card.workSessions && Array.isArray(card.workSessions)) {
         const activeSession = card.workSessions.find(session => 
-          session?.status === 'active' && session?.userId === userId
+          session?.status === 'active' && (
+            !isAdmin && session?.userId === userId
+          ) || (
+            isAdmin && card.workSessions?.some(ws => ws.status === 'active')
+          )
         );
         if (activeSession && activeSession.startTime) {
           initialTrackingStates[card.id] = {

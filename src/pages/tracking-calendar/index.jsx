@@ -600,23 +600,26 @@ const TrackingCalendar = () => {
     const startDate = new Date(data.startDate);
     const endDate = new Date(data.endDate);
     const durationMinutes = (endDate - startDate) / (1000 * 60);
-    
-    // Calcula a altura proporcional à duração real do evento
-    // 1 hora = 100px (altura padrão do slot)
-    const height = `${(durationMinutes / 60) * 100}%`;
-    
+
+    const PIXELS_PER_30_MIN = 47.99;
+    const heightPx = Math.max((durationMinutes / 30) * PIXELS_PER_30_MIN, 4); // altura mínima de 4px
+
+    const isTiny = heightPx < 24;
+
     const cardStyle = {
       ...restProps.style,
       backgroundColor: data.status === 'active' ? '#e3f2fd' : '#f5f5f5',
       borderRadius: 8,
-      padding: '8px',
+      padding: isTiny ? '0px' : '8px',
       position: 'relative',
       boxShadow: '0px 4px 4px rgba(0, 0, 0, 0.1)',
-      borderRight: '1px solid #e0e0e0',
-      borderBottom: '1px solid #e0e0e0',
-      borderTop: '1px solid #e0e0e0',
-      height: height,
-      minHeight: '20px'
+      borderRight: isTiny ? 'none' : '1px solid #e0e0e0',
+      borderBottom: isTiny ? 'none' : '1px solid #e0e0e0',
+      borderTop: isTiny ? 'none' : '1px solid #e0e0e0',
+      height: `${heightPx}px`,
+      minHeight: '4px',
+      overflow: 'hidden',
+      zIndex: 1
     };
 
     return (
@@ -624,20 +627,22 @@ const TrackingCalendar = () => {
         {...restProps}
         style={cardStyle}
       >
-        <Box display="flex" flexDirection="column" gap={0.5}>
-          <Typography variant="subtitle2" noWrap sx={{ fontWeight: 600 }}>
-            {data.username}
-          </Typography>
-          <Typography variant="caption" noWrap>
-            {data.title}
-          </Typography>
-          <Box display="flex" alignItems="center" gap={0.5}>
-            <AccessTimeIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
-            <Typography variant="caption">
-              {Math.floor(data.totalTimeMinutes / 60)}h {Math.round(data.totalTimeMinutes % 60)}m
+        {!isTiny && (
+          <Box display="flex" flexDirection="column" gap={0.5}>
+            <Typography variant="subtitle2" noWrap sx={{ fontWeight: 600 }}>
+              {data.username}
             </Typography>
+            <Typography variant="caption" noWrap>
+              {data.title}
+            </Typography>
+            <Box display="flex" alignItems="center" gap={0.5}>
+              <AccessTimeIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+              <Typography variant="caption">
+                {Math.floor(data.totalTimeMinutes / 60)}h {Math.round(data.totalTimeMinutes % 60)}m
+              </Typography>
+            </Box>
           </Box>
-        </Box>
+        )}
       </Appointments.Appointment>
     );
   };
@@ -646,34 +651,47 @@ const TrackingCalendar = () => {
     if (!appointmentData) return null;
 
     const formatDateTime = (date) => {
-      return date.toLocaleString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      if (!date) return '-';
+      try {
+        return new Date(date).toLocaleString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch {
+        return '-';
+      }
     };
 
+    const statusLabel = appointmentData.status === 'active' ? 'Em andamento' : 'Concluído';
+    const username = appointmentData.username || (appointmentData.title ? appointmentData.title.split(' - ')[0] : 'Usuário');
+    const cardId = appointmentData.cardId || (appointmentData.title ? appointmentData.title.split(' - ')[1] : '-');
+    const start = appointmentData.startDate || appointmentData.startTime;
+    const end = appointmentData.endDate || appointmentData.endTime;
+    const totalTime = appointmentData.totalTimeMinutes;
+
     return (
-      <Box sx={{ p: 2 }}>
+      <Box sx={{ p: 2, minWidth: 220 }}>
         <Typography variant="subtitle1" fontWeight="bold">
-          {appointmentData.username}
+          {username}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          {appointmentData.title}
+          <strong>Card:</strong> {cardId}
         </Typography>
-        <Box sx={{ mt: 1 }}>
-          <Typography variant="body2">
-            <strong>Início:</strong> {formatDateTime(appointmentData.startDate)}
-          </Typography>
-          <Typography variant="body2">
-            <strong>Fim:</strong> {formatDateTime(appointmentData.endDate)}
-          </Typography>
-          <Typography variant="body2">
-            <strong>Tempo Total:</strong> {Math.floor(appointmentData.totalTimeMinutes / 60)}h {Math.round(appointmentData.totalTimeMinutes % 60)}m
-          </Typography>
-        </Box>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          <strong>Status:</strong> {statusLabel}
+        </Typography>
+        <Typography variant="body2">
+          <strong>Início:</strong> {formatDateTime(start)}
+        </Typography>
+        <Typography variant="body2">
+          <strong>Fim:</strong> {formatDateTime(end)}
+        </Typography>
+        <Typography variant="body2">
+          <strong>Duração:</strong> {totalTime ? `${Math.floor(totalTime / 60)}h ${Math.round(totalTime % 60)}m` : '-'}
+        </Typography>
       </Box>
     );
   };
@@ -685,7 +703,7 @@ const TrackingCalendar = () => {
     <Box sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h4">
-          Calendário de Tracking
+          Horas Trabalhadas
         </Typography>
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Tooltip title="Atualizar dados">
@@ -820,7 +838,7 @@ const TrackingCalendar = () => {
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
             <DateRangeIcon sx={{ mr: 1, color: 'primary.main' }} />
             <Typography variant="h6">
-              Histórico de Tracking
+              Histórico de Rastreio
             </Typography>
           </Box>
           

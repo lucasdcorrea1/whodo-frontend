@@ -155,16 +155,18 @@ const KanbanDefault = () => {
   };
 
   const openCreateModal = (appointmentData) => {
+    const hasDates = appointmentData.startDate && appointmentData.endDate && appointmentData.estimatedDelivery;
+    
     const now = new Date();
     const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
     
     setCurrentEvent(appointmentData);
     setFormValues({
       ...appointmentData,
-      startDate: toDatetimeLocalString(now),
-      endDate: toDatetimeLocalString(oneHourLater),
-      estimatedDelivery: toDatetimeLocalString(oneHourLater),
-      developmentHours: '1',
+      startDate: hasDates ? appointmentData.startDate : toDatetimeLocalString(now),
+      endDate: hasDates ? appointmentData.endDate : toDatetimeLocalString(oneHourLater),
+      estimatedDelivery: hasDates ? appointmentData.estimatedDelivery : toDatetimeLocalString(oneHourLater),
+      developmentHours: appointmentData.developmentHours || '1',
       isEditing: false,
     });
     setOpen(true);

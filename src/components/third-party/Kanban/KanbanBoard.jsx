@@ -107,15 +107,16 @@ const KanbanBoard = ({ events, onDragEnd, filterStart, filterEnd, onWeeklyUpdate
   };
 
   const handleNewCard = (weekKey) => {
-    const weekStartDate = getWeekStart(weekKey);
-    if (weekStartDate.getHours() === 0 && weekStartDate.getMinutes() === 0) {
-      weekStartDate.setHours(9, 0, 0, 0);
+    const selectedWeekStartDate = getWeekStart(weekKey);
+    
+    if (selectedWeekStartDate.getHours() === 0 && selectedWeekStartDate.getMinutes() === 0) {
+      selectedWeekStartDate.setHours(9, 0, 0, 0);
     }
-    const newEnd = new Date(weekStartDate.getTime() + 60 * 60 * 1000);
+    const newEnd = new Date(selectedWeekStartDate.getTime() + 60 * 60 * 1000);
 
     const initialCardValues = {
       isEditing: false,
-      startDate: toDatetimeLocalString(weekStartDate),
+      startDate: toDatetimeLocalString(selectedWeekStartDate),
       endDate: toDatetimeLocalString(newEnd),
       estimatedDelivery: toDatetimeLocalString(newEnd),
       title: '',

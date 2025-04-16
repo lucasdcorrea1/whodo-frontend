@@ -27,7 +27,8 @@ import {
   Alert,
   Tabs,
   Tab,
-  Avatar
+  Avatar,
+  Grid
 } from '@mui/material';
 
 import PriorityHighIcon from '@mui/icons-material/PriorityHigh';
@@ -49,8 +50,164 @@ import UserService from 'services/UserService';
 import CompanyService from 'services/CompanyService';
 import KanbanService from 'services/KanbanService';
 import CommentService from 'services/CommentService';
+import CDNService from 'services/CDNService';
 
-const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
+const TrackerActiveSession = ({
+  isTracking,
+  loading,
+  elapsedSeconds,
+  onStart,
+  onStop,
+  userTrackingStatus,
+  selectedUserId,
+  users,
+  isAdmin,
+  setSelectedUserId
+}) => {
+  const trackingUserId = isAdmin && selectedUserId ? selectedUserId : null;
+  const trackingActive = trackingUserId
+    ? userTrackingStatus[trackingUserId]?.isTracking
+    : isTracking;
+  const trackingElapsed = trackingUserId
+    ? userTrackingStatus[trackingUserId]?.startTime
+      ? Math.floor((Date.now() - new Date(userTrackingStatus[trackingUserId].startTime).getTime()) / 1000)
+      : 0
+    : elapsedSeconds;
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+      {isAdmin && (
+        <FormControl size="small" sx={{ minWidth: 160, mb: 1 }}>
+          <InputLabel id="user-select-label">Usuário</InputLabel>
+          <Select
+            labelId="user-select-label"
+            value={selectedUserId || ''}
+            onChange={(e) => setSelectedUserId(e.target.value)}
+            label="Usuário"
+            sx={{ fontSize: 13 }}
+          >
+            {users.map((user) => (
+              <MenuItem key={user.id} value={user.id} sx={{ fontSize: 13 }}>
+                {user.username}
+                {userTrackingStatus[user.id]?.isTracking && ' (Em andamento)'}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      )}
+      <Typography variant="subtitle2" sx={{ mb: 0.5, fontSize: 15 }}>Registrar trabalho</Typography>
+      <Box sx={{
+        fontSize: 24,
+        fontWeight: 'bold',
+        letterSpacing: 1,
+        bgcolor: '#f5f5f5',
+        borderRadius: 2,
+        px: 2,
+        py: 1,
+        mb: 1,
+        minWidth: 100,
+        textAlign: 'center',
+        border: '1px solid #e0e0e0',
+        fontFamily: 'monospace'
+      }}>
+        {new Date(trackingElapsed * 1000).toISOString().substr(11, 8)}
+      </Box>
+      <Button
+        variant="contained"
+        color={trackingActive ? 'error' : 'success'}
+        startIcon={trackingActive ? <PauseIcon /> : <PlayArrowIcon />}
+        onClick={trackingActive ? onStop : onStart}
+        size="small"
+        disabled={loading || (isAdmin && !selectedUserId && users.length > 0)}
+        sx={{ minWidth: 120, fontSize: 13, py: 0.5 }}
+      >
+        {trackingActive ? 'Parar' : 'Iniciar'}
+      </Button>
+    </Box>
+  );
+};
+
+const TrackerHistoryList = ({
+  history,
+  users,
+  userTrackingStatus,
+  isAdmin,
+  selectedUserId,
+  setSelectedUserId
+}) => {
+  const formatDateTime = (dateStr) => {
+    if (!dateStr) return 'N/A';
+    return new Date(dateStr).toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+  return (
+    <Box>
+      {isAdmin && (
+        <FormControl size="small" sx={{ minWidth: 220, mb: 2 }}>
+          <InputLabel id="user-select-label">Usuário</InputLabel>
+          <Select
+            labelId="user-select-label"
+            value={selectedUserId || ''}
+            onChange={(e) => setSelectedUserId(e.target.value)}
+            label="Usuário"
+          >
+            {users.map((user) => (
+              <MenuItem key={user.id} value={user.id}>
+                {user.username}
+                {userTrackingStatus[user.id]?.isTracking && ' (Em andamento)'}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      )}
+      <Typography variant="h6" sx={{ mb: 2 }}>Histórico de Horas</Typography>
+      <Paper elevation={0} sx={{ p: 2, border: '1px solid #e0e0e0', bgcolor: '#fafafa' }}>
+        {history.length === 0 ? (
+          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
+            Nenhum histórico de rastreio encontrado
+          </Typography>
+        ) : (
+          <List dense>
+            {history.map((item, index) => (
+              <React.Fragment key={item.id}>
+                <ListItem alignItems="center" sx={{ py: 1 }}>
+                  <ListItemIcon sx={{ minWidth: 45 }}>
+                    <Avatar sx={{ width: 32, height: 32, bgcolor: 'secondary.main' }}>
+                      <PersonIcon />
+                    </Avatar>
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Typography variant="subtitle2">{item.user?.username || 'Usuário'}</Typography>
+                        <Typography variant="caption" color="text.secondary">{formatDateTime(item.startTime)}</Typography>
+                      </Box>
+                    }
+                    secondary={
+                      <Typography variant="caption" color="text.secondary">
+                        {item.status === 'active'
+                          ? 'Em andamento'
+                          : `Concluído • Duração: ${Math.floor(item.totalTimeMinutes / 60)}h ${Math.round(item.totalTimeMinutes % 60)}m`}
+                      </Typography>
+                    }
+                  />
+                </ListItem>
+                {index < history.length - 1 && <Divider component="li" />}
+              </React.Fragment>
+            ))}
+          </List>
+        )}
+      </Paper>
+    </Box>
+  );
+};
+
+const TrackingHistorySection = ({ cardId, history, onHistoryUpdate, mode = 'tracker' }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [isTracking, setIsTracking] = useState(false);
@@ -188,154 +345,31 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate }) => {
     return `${remainingSeconds}s`;
   };
 
+  if (mode === 'tracker') {
+    return (
+      <TrackerActiveSession
+        isTracking={isTracking}
+        loading={loading}
+        elapsedSeconds={elapsedSeconds}
+        onStart={startTracking}
+        onStop={stopTracking}
+        userTrackingStatus={userTrackingStatus}
+        selectedUserId={selectedUserId}
+        users={users}
+        isAdmin={isAdmin}
+        setSelectedUserId={setSelectedUserId}
+      />
+    );
+  }
   return (
-    <Paper elevation={0} sx={{ p: 2, mt: 2, border: '1px solid #e0e0e0' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold">
-          Histórico de Tracking
-        </Typography>
-        {isAdmin ? (
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-            <FormControl size="small" sx={{ minWidth: 200 }}>
-              <InputLabel id="user-select-label">Usuário</InputLabel>
-              <Select
-                labelId="user-select-label"
-                value={selectedUserId || ''}
-                onChange={(e) => setSelectedUserId(e.target.value)}
-                label="Usuário"
-              >
-                {users.map((user) => (
-                  <MenuItem 
-                    key={user.id} 
-                    value={user.id}
-                  >
-                    {user.username}
-                    {userTrackingStatus[user.id]?.isTracking && ' (Em andamento)'}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            {selectedUserId && (
-              <Button
-                variant="contained"
-                color={userTrackingStatus[selectedUserId]?.isTracking ? "error" : "success"}
-                startIcon={userTrackingStatus[selectedUserId]?.isTracking ? <PauseIcon /> : <PlayArrowIcon />}
-                onClick={userTrackingStatus[selectedUserId]?.isTracking ? stopTracking : startTracking}
-                size="small"
-                disabled={loading}
-              >
-                {userTrackingStatus[selectedUserId]?.isTracking ? "Parar" : "Iniciar"}
-              </Button>
-            )}
-          </Box>
-        ) : (
-          <Button
-            variant="contained"
-            color={isTracking ? "error" : "success"}
-            startIcon={isTracking ? <PauseIcon /> : <PlayArrowIcon />}
-            onClick={isTracking ? stopTracking : startTracking}
-            size="small"
-            disabled={loading}
-          >
-            {isTracking ? "Parar" : "Iniciar"}
-          </Button>
-        )}
-      </Box>
-
-      {isTracking && (
-        <Alert 
-          severity="info" 
-          sx={{ 
-            mb: 2,
-            '& .MuiAlert-message': {
-              width: '100%'
-            }
-          }}
-        >
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            <Typography variant="body2">
-              Tracking em andamento desde {formatDateTime(trackingStartedAt)}
-              {isAdmin && selectedUserId && (
-                <> • Usuário: {users.find(u => u.id === selectedUserId)?.username}</>
-              )}
-            </Typography>
-          </Box>
-        </Alert>
-      )}
-
-      {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-          <CircularProgress size={24} />
-        </Box>
-      ) : error ? (
-        <Alert severity="error">{error}</Alert>
-      ) : history.length === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
-          Nenhum histórico de tracking encontrado
-        </Typography>
-      ) : (
-        <List dense>
-          {history.map((item, index) => (
-            <React.Fragment key={item.id}>
-              <ListItem 
-                alignItems="center" 
-                sx={{ 
-                  py: 1,
-                  ...(item.status === 'active' && {
-                    backgroundColor: 'rgba(25, 118, 210, 0.08)',
-                    borderRadius: 1,
-                    transform: 'scale(1.00)!important',
-                    '@keyframes pulse': {
-                      '0%': { backgroundColor: 'rgba(25, 118, 210, 0.08)' },
-                      '50%': { backgroundColor: 'rgba(25, 118, 210, 0.15)' },
-                      '100%': { backgroundColor: 'rgba(25, 118, 210, 0.08)' }
-                    },
-                    animation: 'pulse 2s infinite'
-                  }),
-                }}
-              >
-                <ListItemIcon sx={{ minWidth: 45 }}>
-                  <Avatar 
-                    alt={item.user?.username || 'Usuário'} 
-                    src={item.user?.profile?.image_profile || ''}
-                    sx={{ width: 32, height: 32, bgcolor: 'primary.main' }}
-                  >
-                    {!item.user?.profile?.image_profile && <PersonIcon />}
-                  </Avatar>
-                </ListItemIcon>
-                <ListItemText
-                  primary={
-                    <Stack spacing={0.5}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography variant="subtitle2">
-                          {item.user?.username || 'Usuário'}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {formatDateTime(item.startTime)}
-                        </Typography>
-                      </Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <Typography 
-                          variant="caption" 
-                          color={item.status === 'active' ? 'primary' : 'text.secondary'}
-                          fontWeight={item.status === 'active' ? 'medium' : 'regular'}
-                        >
-                          {item.status === 'active' 
-                            ? `Em andamento • Tempo decorrido: ${formatElapsedSeconds(activeSessionsTime[item.userId] || 0)}`
-                            : `Concluído • Duração: ${Math.floor(item.totalTimeMinutes / 60)}h ${Math.round(item.totalTimeMinutes % 60)}m`
-                          }
-                        </Typography>
-                      </Box>
-                    </Stack>
-                  }
-                />
-              </ListItem>
-              {index < history.length - 1 && <Divider component="li" />}
-            </React.Fragment>
-          ))}
-        </List>
-      )}
-    </Paper>
+    <TrackerHistoryList
+      history={history}
+      users={users}
+      userTrackingStatus={userTrackingStatus}
+      isAdmin={isAdmin}
+      selectedUserId={selectedUserId}
+      setSelectedUserId={setSelectedUserId}
+    />
   );
 };
 
@@ -479,6 +513,9 @@ const ModalEvent = ({
   const [activeTab, setActiveTab] = useState(0);
   const [totalTrackedTime, setTotalTrackedTime] = useState(0);
   const [history, setHistory] = useState([]);
+  const [trackingTab, setTrackingTab] = useState(0);
+  const [imageUrl, setImageUrl] = useState(formValues.image || '');
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const handleFetchTrackingHistory = () => {
     KanbanService.fetchTrackingHistory(currentEvent.id).then((response) => {
@@ -499,6 +536,12 @@ const ModalEvent = ({
       handleFetchTrackingHistory();
     }
   }, [open, currentEvent?.id]);
+
+  useEffect(() => {
+    if (open) {
+      setImageUrl(currentEvent?.imageUrl || '');
+    }
+  }, [open, currentEvent]);
 
   const currentPriority = formValues.priority || 0;
   const priorityObj = priorityOptions.find((p) => p.value === Number(currentPriority));
@@ -555,6 +598,26 @@ const ModalEvent = ({
     setFormValues((prev) => ({ ...prev, scheduled: checked }));
   };
 
+  const handleImageChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const result = await CDNService.uploadImage(file);
+      setImageUrl(result.objectURL);
+      setFormValues((prev) => ({ ...prev, image: result.objectURL }));
+    } catch (err) {
+      alert('Erro ao fazer upload da imagem.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setImageUrl('');
+    setFormValues((prev) => ({ ...prev, image: '' }));
+  };
+
   const onSave = async () => {
     const { isEditing } = formValues;
 
@@ -577,7 +640,8 @@ const ModalEvent = ({
       developmentHours: Number(formValues.developmentHours),
       companyId: formValues.companyId,
       isEditing: !!formValues.isEditing,
-      userId: assignedUser || null
+      userId: assignedUser || null,
+      imageUrl: imageUrl || '',
     };
 
     try {
@@ -635,20 +699,195 @@ const ModalEvent = ({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{currentEvent ? 'Editar Evento' : 'Criar Evento'}</DialogTitle>
-      <DialogContent>
-        <Tabs value={activeTab} onChange={handleTabChange} sx={{ mb: 2 }}>
-          <Tab label="Detalhes" />
-          {currentEvent && <Tab label="Tracking" />}
-        </Tabs>
-
-        {activeTab === 0 && (
-          <>
-            <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                Informações Básicas
-              </Typography>
+    <Dialog 
+      open={open} 
+      onClose={onClose} 
+      maxWidth="md" 
+      fullWidth
+      PaperProps={{
+        sx: {
+          minHeight: '80vh',
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column'
+        }
+      }}
+    >
+      {/* Cabeçalho estilo Jira */}
+      <DialogTitle sx={{ borderBottom: '1px solid #e0e0e0', bgcolor: 'background.paper', px: 3, py: 2 }}>
+        <Box display="flex" alignItems="center" gap={2}>
+          <Chip
+            label={formValues.status === 'done' ? 'Concluído' : formValues.status === 'in-progress' ? 'Em Progresso' : 'A Fazer'}
+            color={formValues.status === 'done' ? 'success' : formValues.status === 'in-progress' ? 'primary' : 'default'}
+            size="small"
+            sx={{ fontWeight: 'bold', fontSize: 14 }}
+          />
+          <TextField
+            value={formValues.title || ''}
+            onChange={(e) => setFormValues(prev => ({ ...prev, title: e.target.value }))}
+            variant="standard"
+            placeholder="Novo Evento"
+            fullWidth
+            sx={{ fontSize: '1.5rem', fontWeight: 600 }}
+          />
+        </Box>
+      </DialogTitle>
+      <DialogContent sx={{ p: 3, flex: 1, overflow: 'auto' }}>
+        <Grid container spacing={3}>
+          {/* Coluna Esquerda */}
+          <Grid item xs={12} md={8} mt={2}>
+            <TextField
+              multiline
+              minRows={7}
+              label="Descrição"
+              value={formValues.comments || ''}
+              onChange={e => setFormValues(prev => ({ ...prev, comments: e.target.value }))}
+              fullWidth
+              sx={{ mb: 3 }}
+            />
+            <CommentsSection cardId={currentEvent?.id} />
+          </Grid>
+          {/* Coluna Direita */}
+          <Grid item xs={12} md={4} mt={2}>
+            <Paper sx={{ p: 2, mb: 2 }}>
+              <Box display="flex" alignItems="center" gap={1} mb={2}>
+                <Avatar sx={{ bgcolor: 'primary.main', width: 32, height: 32 }}>
+                  <PersonIcon />
+                </Avatar>
+                <Typography>{users?.find(u => u.id === assignedUser)?.username || 'Sem responsável'}</Typography>
+              </Box>
+              <Divider sx={{ my: 1 }} />
+              <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+                <InputLabel id="status-label">Status</InputLabel>
+                <Select
+                  labelId="status-label"
+                  name="status"
+                  value={formValues.status}
+                  onChange={e => setFormValues(prev => ({ ...prev, status: e.target.value }))}
+                  label="Status"
+                >
+                  <MenuItem value="todo">A Fazer</MenuItem>
+                  <MenuItem value="in-progress">Em Andamento</MenuItem>
+                  <MenuItem value="done">Concluído</MenuItem>
+                </Select>
+              </FormControl>
+              <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+                <InputLabel id="priority-label">Prioridade</InputLabel>
+                <Select
+                  labelId="priority-label"
+                  name="priority"
+                  value={formValues.priority}
+                  onChange={e => setFormValues(prev => ({ ...prev, priority: e.target.value }))}
+                  label="Prioridade"
+                >
+                  {priorityOptions.map((p) => (
+                    <MenuItem key={p.value} value={p.value}>{p.label}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+                <InputLabel id="project-label">Projeto</InputLabel>
+                <Select
+                  labelId="project-label"
+                  name="company"
+                  value={formValues.companyId}
+                  onChange={e => setFormValues(prev => ({ ...prev, companyId: e.target.value }))}
+                  label="Projeto"
+                >
+                  {companies && companies.map((company) => (
+                    <MenuItem key={company.id} value={company.id}>{company.name}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+                <InputLabel id="assigned-user-label">Responsável</InputLabel>
+                <Select
+                  labelId="assigned-user-label"
+                  name="assignedUser"
+                  value={assignedUser}
+                  onChange={e => setAssignedUser(e.target.value)}
+                  label="Responsável"
+                >
+                  {users && users.map((user) => (
+                    <MenuItem key={user.id} value={user.id}>{user.username}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              {/* Upload de Imagem */}
+              <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Button
+                  variant="outlined"
+                  component="label"
+                  size="small"
+                  disabled={uploadingImage}
+                  sx={{ minWidth: 0, p: 0.5 }}
+                >
+                  {uploadingImage ? 'Enviando...' : 'Anexar Imagem'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={handleImageChange}
+                  />
+                </Button>
+                {imageUrl && (
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ width: 36, height: 36, borderRadius: 1, overflow: 'hidden', border: '1px solid #eee', ml: 1 }}>
+                      <img src={imageUrl} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    </Box>
+                    <Button size="small" onClick={handleRemoveImage} color="error">Remover</Button>
+                  </Box>
+                )}
+              </Box>
+              <Divider sx={{ my: 2 }} />
+              <TextField
+                size="small"
+                name="startDate"
+                label="Início"
+                type="datetime-local"
+                variant="outlined"
+                value={formValues.startDate}
+                onChange={handleStartDateChange}
+                InputLabelProps={{ shrink: true }}
+                fullWidth
+                sx={{ mb: 2 }}
+              />
+              <TextField
+                size="small"
+                name="endDate"
+                label="Término"
+                type="datetime-local"
+                variant="outlined"
+                value={formValues.endDate}
+                onChange={handleEndDateChange}
+                InputLabelProps={{ shrink: true }}
+                fullWidth
+                sx={{ mb: 2 }}
+              />
+              <TextField
+                size="small"
+                name="estimatedDelivery"
+                label="Entrega"
+                type="datetime-local"
+                variant="outlined"
+                value={formValues.estimatedDelivery}
+                onChange={e => setFormValues(prev => ({ ...prev, estimatedDelivery: e.target.value }))}
+                InputLabelProps={{ shrink: true }}
+                fullWidth
+                sx={{ mb: 2 }}
+              />
+              <TextField
+                size="small"
+                name="developmentHours"
+                label="Horas Previstas"
+                type="number"
+                variant="outlined"
+                value={formValues.developmentHours}
+                onChange={handleDevelopmentHoursChange}
+                InputLabelProps={{ shrink: true }}
+                fullWidth
+                sx={{ mb: 2 }}
+              />
               <FormControlLabel
                 control={
                   <Switch
@@ -661,211 +900,45 @@ const ModalEvent = ({
                 label={
                   <Box display="flex" alignItems="center" gap={0.5}>
                     <EventAvailableIcon sx={{ fontSize: 20 }} />
-                    <Typography variant="body2">Agendado</Typography>
+                    <Typography variant="body2">Evento Agendado</Typography>
                   </Box>
                 }
+                sx={{ mt: 1 }}
               />
-            </Stack>
-            <TextField
-              autoFocus
-              margin="dense"
-              name="title"
-              label="Título"
-              fullWidth
-              variant="outlined"
-              value={formValues.title}
-              onChange={(e) => setFormValues((prev) => ({ ...prev, title: e.target.value }))}
-            />
-            {/* Datas: Início e Fim */}
-            <Stack direction="row" spacing={2} mt={2}>
-              <TextField
-                fullWidth
-                margin="dense"
-                name="startDate"
-                label="Início"
-                type="datetime-local"
-                variant="outlined"
-                value={formValues.startDate}
-                onChange={handleStartDateChange}
-                InputLabelProps={{ shrink: true }}
-              />
-              <TextField
-                fullWidth
-                margin="dense"
-                name="endDate"
-                label="Fim"
-                type="datetime-local"
-                variant="outlined"
-                value={formValues.endDate}
-                onChange={handleEndDateChange}
-                InputLabelProps={{ shrink: true }}
-              />
-            </Stack>
-            <TextField
-              margin="dense"
-              name="customData"
-              label="Local / Dados Customizados"
-              fullWidth
-              variant="outlined"
-              value={formValues.customData}
-              onChange={(e) => setFormValues((prev) => ({ ...prev, customData: e.target.value }))}
-              sx={{ mt: 2 }}
-            />
-            {/* Prioridade */}
-            <Stack direction="row" spacing={2} mt={2} alignItems="center">
-              <Box flexGrow={1}>
-                <TextField
-                  margin="dense"
-                  name="priority"
-                  label="Prioridade"
-                  select
-                  fullWidth
-                  variant="outlined"
-                  value={formValues.priority}
-                  onChange={(e) => setFormValues((prev) => ({ ...prev, priority: e.target.value }))}
-                >
-                  {priorityOptions.map((p) => (
-                    <MenuItem key={p.value} value={p.value}>
-                      {p.label}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Box>
-              {priorityObj && (
-                <Chip
-                  label={priorityObj.label}
-                  icon={<PriorityHighIcon />}
-                  sx={{
-                    backgroundColor: priorityObj.color,
-                    color: '#fff',
-                    fontWeight: 'bold',
-                    '& .MuiChip-icon': { color: '#fff' }
-                  }}
-                />
-              )}
-            </Stack>
-            {/* Status */}
-            <FormControl fullWidth variant="outlined" sx={{ mt: 2 }}>
-              <InputLabel id="status-label">Status</InputLabel>
-              <Select
-                labelId="status-label"
-                name="status"
-                value={formValues.status}
-                onChange={(e) => setFormValues((prev) => ({ ...prev, status: e.target.value }))}
-                label="Status"
-              >
-                <MenuItem value="todo">A Fazer</MenuItem>
-                <MenuItem value="in-progress">Em Andamento</MenuItem>
-                <MenuItem value="done">Concluído</MenuItem>
-              </Select>
-            </FormControl>
-            {/* Estimativa de Entrega */}
-            <TextField
-              margin="dense"
-              name="estimatedDelivery"
-              label="Data de Entrega"
-              type="datetime-local"
-              fullWidth
-              variant="outlined"
-              value={formValues.estimatedDelivery}
-              onChange={(e) => setFormValues((prev) => ({ ...prev, estimatedDelivery: e.target.value }))}
-              InputLabelProps={{ shrink: true }}
-              sx={{ mt: 2 }}
-            />
-            {/* Horas de Desenvolvimento */}
-            <TextField
-              margin="dense"
-              name="developmentHours"
-              label="Horas de Desenvolvimento"
-              type="number"
-              fullWidth
-              variant="outlined"
-              value={formValues.developmentHours}
-              onChange={handleDevelopmentHoursChange}
-              InputLabelProps={{ shrink: true }}
-              sx={{ mt: 2 }}
-            />
-            <FormControl fullWidth variant="outlined" sx={{ mt: 2 }}>
-              <InputLabel id="assigned-user-label">Atribuir Usuário</InputLabel>
-              <Select
-                labelId="assigned-user-label"
-                name="assignedUser"
-                value={assignedUser}
-                onChange={(e) => setAssignedUser(e.target.value)}
-                label="Atribuir Usuário"
-              >
-                {users && users.map((user) => (
-                  <MenuItem key={user.id} value={user.id}>
-                    {user.username}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            {/* Projeto */}
-            <FormControl fullWidth variant="outlined" sx={{ mt: 2 }}>
-              <InputLabel id="project-label">Projeto</InputLabel>
-              <Select
-                labelId="project-label"
-                name="company"
-                value={formValues.companyId}
-                onChange={(e) => setFormValues((prev) => ({ ...prev, companyId: e.target.value }))}
-                label="Projeto"
-              >
-                {companies && companies.map((company) => (
-                  <MenuItem key={company.id} value={company.id}>
-                    {company.name}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            {currentEvent && (
-              <Box sx={{ mt: 4 }}>
-                <Divider sx={{ my: 2 }} />
-                <CommentsSection cardId={currentEvent.id} />
-              </Box>
-            )}
-          </>
-        )}
-
-        {activeTab === 1 && currentEvent && (
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-              Histórico de Tracking
-            </Typography>
-            
-            {/* Resumo de Tempo */}
-            <Paper elevation={0} sx={{ p: 2, mb: 2, border: '1px solid #e0e0e0', bgcolor: 'rgba(0,0,0,0.02)' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                <AccessTimeIcon sx={{ mr: 1, color: 'primary.main' }} />
-                <Typography variant="subtitle1" fontWeight="medium">
-                  Tempo Gasto
-                </Typography>
-              </Box>
-              
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography variant="h4" fontWeight="bold" color="primary">
-                  {Math.floor(totalTrackedTime / 60)}h {(totalTrackedTime % 60).toFixed(0)}m
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  <CalendarTodayIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                  <Typography variant="body2" color="text.secondary">
-                    {history?.filter(item => item.status === 'completed')?.length || 0} sessões
-                  </Typography>
-                </Box>
-              </Box>
             </Paper>
-            
-            {/* Histórico Detalhado */}
-            <TrackingHistorySection 
-              cardId={currentEvent.id} 
-              history={history || []}
-              onHistoryUpdate={handleFetchTrackingHistory}
-            />
-          </Box>
-        )}
+            {/* Tracking destacado abaixo dos detalhes */}
+            {currentEvent?.id && (
+              <Paper sx={{ p: 2, mb: 2, bgcolor: 'background.default', border: '1px solid #e0e0e0' }}>
+                <Tabs value={trackingTab} onChange={(_, v) => setTrackingTab(v)} aria-label="tracking tabs" sx={{ mb: 2 }}>
+                  <Tab label="Rastreio" />
+                  <Tab label="Histórico" />
+                </Tabs>
+                {trackingTab === 0 && (
+                  <Box>
+                    <TrackingHistorySection 
+                      cardId={currentEvent?.id} 
+                      history={history || []}
+                      onHistoryUpdate={handleFetchTrackingHistory}
+                      mode="tracker"
+                    />
+                  </Box>
+                )}
+                {trackingTab === 1 && (
+                  <Box>
+                    <TrackingHistorySection 
+                      cardId={currentEvent?.id} 
+                      history={history || []}
+                      onHistoryUpdate={handleFetchTrackingHistory}
+                      mode="history"
+                    />
+                  </Box>
+                )}
+              </Paper>
+            )}
+          </Grid>
+        </Grid>
       </DialogContent>
-      <DialogActions sx={{ p: 2 }}>
+      <DialogActions sx={{ p: 2, borderTop: '1px solid #e0e0e0', bgcolor: 'background.paper' }}>
         <Button onClick={onClose}>Cancelar</Button>
         <Button onClick={onSave} variant="contained" color="primary">
           Salvar

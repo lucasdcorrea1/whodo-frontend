@@ -119,7 +119,7 @@ const CalendarDefault = () => {
       setHistory(res);
     } catch (error) {
       console.error('Erro ao buscar histórico:', error);
-      toast.error('Erro ao buscar histórico de tracking', {
+      toast.error('Erro ao buscar histórico de rastreio', {
         icon: false,
         stacked: true,
         autoClose: 5000
@@ -389,7 +389,7 @@ const CalendarDefault = () => {
 
         <Box sx={{ mt: 4 }}>
           <Typography variant="h6" sx={{ mb: 2 }}>
-            Histórico de Tracking
+            Histórico de Rastrieo
           </Typography>
           
           {loadingHistory ? (
@@ -397,7 +397,7 @@ const CalendarDefault = () => {
               <CircularProgress />
             </Box>
           ) : history.length === 0 ? (
-            <Alert severity="info">Nenhum registro de tracking encontrado</Alert>
+            <Alert severity="info">Nenhum registro de rastreio encontrado</Alert>
           ) : (
             <TableContainer component={Paper}>
               <Table>
