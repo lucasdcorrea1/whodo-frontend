@@ -23,16 +23,12 @@ export default function Palette(mode, presetColor) {
 
   colors.grey = [...greyPrimary, ...greyAscent, ...greyConstant];
 
-  // Se desejar, pode forçar presetColor para 'red'
-  // presetColor = 'red';
-
   const paletteColor = ThemeOption(colors, presetColor, mode);
 
-  // Sobrescreve a paleta primary para vermelho
   paletteColor.primary = {
-    main: '#7b1fa2',   // vermelho
-    lighter: '#eddbf2',  // versão lighter
-    dark: '#ba000d',   // versão dark
+    main: '#7b1fa2', 
+    lighter: '#eddbf2',
+    dark: '#ba000d',
     contrastText: '#fff'
   };
 
