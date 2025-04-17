@@ -9,6 +9,7 @@ import DashboardDefault from 'pages/calendar';
 import OrdersDefault from 'pages/orders';
 import ProductsDefault from 'pages/products';
 import StockGroupDefault from 'pages/stock_group';
+import CheckoutPage from 'pages/checkout';
 
 import LoginPage from 'pages/authentication/login';
 import IndexRedirect from './IndexRedirect';
@@ -27,6 +28,7 @@ const router = createBrowserRouter(
   createRoutesFromElements(
     <Route path="/">
       <Route index element={<IndexDefault />} />
+      <Route path="checkout" element={<CheckoutPage />} />
       {/* <Route index element={<IndexRedirect />} /> */}
 
       <Route path="/console" element={<PrivateRoute />}>
