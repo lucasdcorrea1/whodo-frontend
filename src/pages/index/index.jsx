@@ -39,7 +39,7 @@ const plans = [
     description: 'Para quem vai começar a vender online',
     features: [
       'Sem limites de produtos',
-      'Integração com Correios e Jadlog via Nuvem Envio',
+      'Integração com Correios e Jadlog via API',
       'Acesso gratuito à maior escola de e-commerce do Brasil'
     ],
     buttonText: 'Criar loja grátis',
@@ -52,8 +52,8 @@ const plans = [
     features: [
       'Tudo do plano Começo',
       'Atendimento online + email',
-      'Nuvem Envio e +30 opções',
-      'Todos os pagamentos integrados, sem tarifas* com o Nuvem Pago'
+      'Envio e +30 opções',
+      'Todos os pagamentos integrados, sem tarifas* com o Whodo Pay'
     ],
     buttonText: 'Testar 7 dias grátis',
   },
