@@ -37,6 +37,14 @@ const pages = {
           url: '/console/stock',
           icon: icons.CreditCardOutlined,
           // target: true
+        },
+        {
+          id: 'purchaseOrder',
+          title: 'Ordem de Compra',
+          type: 'item',
+          url: '/console/purchaseOrder',
+          icon: icons.CreditCardOutlined,
+          // target: true
         }
       ]
       // target: true

@@ -21,6 +21,7 @@ import KanbanDefault from 'pages/kanban';
 import IndexDefault from 'pages/index';
 import TrackingCalendar from 'pages/tracking-calendar';
 import TaskListPage from 'pages/task-list';
+import PurchaseOrder from 'pages/PurchaseOrder';
 
 
 const router = createBrowserRouter(
@@ -39,7 +40,8 @@ const router = createBrowserRouter(
         <Route path="products" element={<ProductsDefault />} />
         <Route path="customers" element={<CustomerDefault />} />
         <Route path="brillify" element={<BrillifyDefault />} />
-        
+        <Route path="PurchaseOrder" element={<PurchaseOrder />} />
+
         <Route path="companies" element={<CompaniesDefault />} />
         {/* <Route path="sectors" element={<SectorsDefault />} /> */}
 
