@@ -7,6 +7,7 @@ import { AuthProvider } from 'contexts/auth-reducer/auth';
 import { CardsProvider } from 'contexts/card/cards';
 import { ToastContainer } from 'react-toastify';
 import { CompanyProvider } from 'contexts/company/CompanyContext';
+import { MenuProvider } from 'contexts/menu/MenuContext';
 
 // ==============================|| APP - THEME, ROUTER, LOCAL ||============================== //
 
@@ -14,25 +15,27 @@ export default function App() {
   return (
     <ThemeCustomization>
       <CompanyProvider>
-        <ToastContainer
-          position="top-right"
-          autoClose={3000}
-          newestOnTop
-          closeOnClick
-          rtl={false}
-          pauseOnFocusLoss={false}
-          pauseOnHover={false}
-          draggable
-          progressStyle={{
-            background: 'linear-gradient(90deg, pink, yellow, blue)'
-          }}
-          />
         <AuthProvider>
-          <CardsProvider>
-            <ScrollTop>
-              <RouterProvider router={router} />
-            </ScrollTop>
-          </CardsProvider>
+          <MenuProvider>
+            <CardsProvider>
+              <ToastContainer
+                position="top-right"
+                autoClose={3000}
+                newestOnTop
+                closeOnClick
+                rtl={false}
+                pauseOnFocusLoss={false}
+                pauseOnHover={false}
+                draggable
+                progressStyle={{
+                  background: 'linear-gradient(90deg, pink, yellow, blue)'
+                }}
+              />
+              <ScrollTop>
+                <RouterProvider router={router} />
+              </ScrollTop>
+            </CardsProvider>
+          </MenuProvider>
         </AuthProvider>
       </CompanyProvider>
     </ThemeCustomization>

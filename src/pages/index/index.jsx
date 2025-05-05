@@ -12,12 +12,6 @@ import {
   useMediaQuery,
   useTheme,
   Tooltip,
-  Paper,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  Divider,
   Stack,
 } from '@mui/material';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
@@ -26,7 +20,6 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import PeopleIcon from '@mui/icons-material/People';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import BarChartIcon from '@mui/icons-material/BarChart';
-import CheckIcon from '@mui/icons-material/Check';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import FeaturesCarousel from './_components/FeaturedCarousel/FeaturesCarousel';
@@ -89,7 +82,6 @@ const plans = [
 export default function IndexDefault() {
   const theme = useTheme();
   const navigate = useNavigate();
-  const isMdUp = useMediaQuery(theme.breakpoints.up('md'));
 
   const features = [
     {
@@ -137,7 +129,6 @@ export default function IndexDefault() {
 
   return (
     <>
-      {/* Navbar */}
       <AppBar
         position="static"
         color="inherit"
@@ -175,7 +166,6 @@ export default function IndexDefault() {
         </Toolbar>
       </AppBar>
 
-      {/* Hero Section */}
       <Box
         sx={{
           width: '100%',
@@ -199,7 +189,6 @@ export default function IndexDefault() {
         />
         <Container maxWidth="xl">
           <Grid container alignItems="center">
-            {/* Texto de Apresentação */}
             <Grid item xs={12} md={6}>
               <Typography variant="h3" fontWeight="bold" sx={{ mb: 2, color: '#fff', position: 'relative', zIndex: 2 }}>
                 O Sistema Multipropósito para sua Empresa
@@ -234,7 +223,6 @@ export default function IndexDefault() {
                 Acessar Painel
               </Button>
             </Grid>
-            {/* Imagem de Apresentação */}
             <Grid
               item
               xs={12}
@@ -263,7 +251,6 @@ export default function IndexDefault() {
         <FeaturesCarousel />
       </Box>
 
-      {/* Seção de Funcionalidades */}
       <Box sx={{ backgroundColor: '#fafafa', py: 6 }}>
         <Container maxWidth="lg">
           <Typography variant="h4" align="center" fontWeight="bold" sx={{ mb: 2 }}>
@@ -311,10 +298,8 @@ export default function IndexDefault() {
         </Container>
       </Box>
 
-      {/* Seção de Planos */}
       <Box sx={{ bgcolor: '#fff', minHeight: '100vh' }}>
         <Container maxWidth="xl" sx={{ py: 8 }}>
-          {/* Toggle Mensal/Anual */}
           <Box sx={{ display: 'flex', justifyContent: 'center', mb: 6 }}>
             <Box
               sx={{
@@ -476,7 +461,6 @@ export default function IndexDefault() {
         </Container>
       </Box>
 
-      {/* Footer */}
       <Box sx={{ py: 4, backgroundColor: '#fff', borderTop: '1px solid #e0e0e0' }}>
         <Container maxWidth="lg">
           <Typography variant="body2" color="text.secondary" align="center">

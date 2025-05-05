@@ -19,12 +19,15 @@ import {
   Stack,
   Autocomplete,
   Checkbox,
+  Select,
+  MenuItem,
 } from "@mui/material";
-import { CloseCircleFilled, EditOutlined, SearchOutlined } from "@ant-design/icons";
+import { CloseCircleFilled, EditOutlined, SearchOutlined, DeleteFilled } from "@ant-design/icons";
 import UserEditDialog from "./_components/UserEditDialog"; // Modal para criar/editar usuário
 import UserService from "services/UserService";
+import ConfirmDialog from "components/common/ConfirmDialog";
+import { useAuth } from "contexts/auth-reducer/auth";
 
-// Função utilitária para extrair valores distintos (caso seja necessário para filtros)
 function distinctValues(array, fieldPath) {
   const set = new Set();
   array.forEach((item) => {
@@ -39,12 +42,13 @@ function distinctValues(array, fieldPath) {
 }
 
 // Cabeçalho da Tabela para usuários
-function TableHeader({ order, orderBy, numSelected, rowCount, onSelectAllClick, onRequestSort, allSelected }) {
+function TableHeader({ order, orderBy, numSelected, rowCount, onSelectAllClick, onRequestSort, allSelected, isSuperAdmin }) {
   const headCells = [
-    { id: "id", label: "ID", align: "left", disablePadding: false },
+    // { id: "id", label: "ID", align: "left", disablePadding: false },
     { id: "profileImage", label: "Imagem", align: "center", disablePadding: false },
-    { id: "username", label: "Username", align: "left", disablePadding: false },
+    { id: "username", label: "Nome de usuário", align: "left", disablePadding: false },
     { id: "email", label: "Email", align: "left", disablePadding: false },
+    ...(isSuperAdmin ? [{ id: "company", label: "Empresa", align: "left", disablePadding: false }] : []),
     { id: "active", label: "Ativo", align: "center", disablePadding: false },
     { id: "profile", label: "Perfil", align: "left", disablePadding: false },
     { id: "created_at", label: "Criado Em", align: "center", disablePadding: false },
@@ -58,7 +62,7 @@ function TableHeader({ order, orderBy, numSelected, rowCount, onSelectAllClick, 
   return (
     <TableHead>
       <TableRow>
-        <TableCell padding="checkbox">
+        {/* <TableCell padding="checkbox">
           <Checkbox
             color="primary"
             indeterminate={numSelected > 0 && numSelected < rowCount}
@@ -66,7 +70,7 @@ function TableHeader({ order, orderBy, numSelected, rowCount, onSelectAllClick, 
             onChange={onSelectAllClick}
             inputProps={{ "aria-label": "selecionar todos os usuários" }}
           />
-        </TableCell>
+        </TableCell> */}
         {headCells.map((cell) => (
           <TableCell
             key={cell.id}
@@ -96,6 +100,7 @@ TableHeader.propTypes = {
   orderBy: PropTypes.string.isRequired,
   onRequestSort: PropTypes.func.isRequired,
   allSelected: PropTypes.bool.isRequired,
+  isSuperAdmin: PropTypes.bool.isRequired,
 };
 
 export default function UsersList() {
@@ -107,14 +112,21 @@ export default function UsersList() {
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-
+  const { state, isSuperAdmin } = useAuth();  
   // Estados para filtros
   const [searchQuery, setSearchQuery] = useState("");
   const [appliedFilters, setAppliedFilters] = useState({});
 
+  const userAccount = state.user;
+  
   // Estado para modal de edição/criação
   const [modalOpen, setModalOpen] = useState(false);
   const [editUser, setEditUser] = useState(null);
+  const [editStatusId, setEditStatusId] = useState(null);
+
+  // Estado para diálogo de confirmação de deleção
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState(null);
 
   // Busca usuários do backend
   const fetchUsers = async () => {
@@ -201,6 +213,10 @@ export default function UsersList() {
         setModalOpen(false);
       } else {
         const { id } = editUser;
+        delete updatedUser.company_id;
+        if (updatedUser.password === "") {
+          delete updatedUser.password;
+        }
         await UserService.updateUser(id, updatedUser);
         setModalOpen(false);
         setEditUser(null);
@@ -209,6 +225,38 @@ export default function UsersList() {
     } catch (error) {
       console.error("Erro ao salvar usuário:", error);
     }
+  };
+
+  const handleUserStatusChange = async (userId, newStatus) => {
+    try {
+      await UserService.updateUserStatus(userId, newStatus ? 'enable' : 'disable');
+      fetchUsers();
+    } catch (error) {
+      console.error("Erro ao alterar status do usuário:", error);
+    }
+  };
+
+  const handleDeleteClick = (user) => {
+    setUserToDelete(user);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (userToDelete) {
+      try {
+        await UserService.deleteUser(userToDelete.id);
+        fetchUsers();
+      } catch (error) {
+        console.error("Erro ao deletar usuário:", error);
+      }
+    }
+    setDeleteDialogOpen(false);
+    setUserToDelete(null);
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+    setUserToDelete(null);
   };
 
   return (
@@ -247,9 +295,10 @@ export default function UsersList() {
             orderBy={orderBy}
             numSelected={selected.length}
             rowCount={paginatedUsers.length}
-            onSelectAllClick={handleSelectAllClick}
+            // onSelectAllClick={handleSelectAllClick}
             onRequestSort={handleRequestSort}
-            allSelected={allSelectedCurrentPage}
+            // allSelected={allSelectedCurrentPage}
+            isSuperAdmin={isSuperAdmin}
           />
           <TableBody>
             {paginatedUsers.map((user, index) => {
@@ -260,13 +309,13 @@ export default function UsersList() {
                 <TableRow
                   hover
                   key={user.id}
-                  role="checkbox"
-                  aria-checked={isItemSelected}
-                  selected={isItemSelected}
-                  onClick={(e) => handleClick(e, user.id)}
+                  // role="checkbox"
+                  // aria-checked={isItemSelected}
+                  // selected={isItemSelected}
+                  // onClick={(e) => handleClick(e, user.id)}
                   sx={{ cursor: "pointer" }}
                 >
-                  <TableCell padding="checkbox">
+                  {/* <TableCell padding="checkbox">
                     <Checkbox
                       color="primary"
                       checked={isItemSelected}
@@ -276,10 +325,10 @@ export default function UsersList() {
                         handleClick(e, user.id);
                       }}
                     />
-                  </TableCell>
-                  <TableCell component="th" id={labelId} scope="row">
+                  </TableCell> */}
+                  {/* <TableCell component="th" id={labelId} scope="row">
                     <Typography>{user.id}</Typography>
-                  </TableCell>
+                  </TableCell> */}
                   <TableCell align="center">
                     {user.profile?.image_profile ? (
                       <Box component="img" src={user.profile.image_profile} alt={user.profile.fullname} sx={{ width: 50, height: 50, objectFit: "cover" }} />
@@ -295,8 +344,39 @@ export default function UsersList() {
                   <TableCell>
                     <Typography noWrap>{user.email}</Typography>
                   </TableCell>
+                  {isSuperAdmin && (
+                    <TableCell>
+                      <Typography variant="caption">{user.company?.name || "Sem empresa"}</Typography>
+                    </TableCell>
+                  )}
                   <TableCell align="center">
-                    <Chip label={user.active ? "Ativo" : "Inativo"} color={user.active ? "success" : "error"} size="small" />
+                    {editStatusId === user.id ? (
+                      <Select
+                        value={user.active}
+                        onChange={(e) => {
+                          handleUserStatusChange(user.id, e.target.value);
+                          setEditStatusId(null);
+                        }}
+                        onBlur={() => setEditStatusId(null)}
+                        autoFocus
+                        size="small"
+                        sx={{ minWidth: 100, '& .MuiSelect-select': { py: 0.5 } }}
+                      >
+                        <MenuItem value={true}>Ativo</MenuItem>
+                        <MenuItem value={false}>Inativo</MenuItem>
+                      </Select>
+                    ) : (
+                      <Chip
+                        label={user.active ? "Ativo" : "Inativo"}
+                        color={user.active ? "success" : "error"}
+                        size="small"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditStatusId(user.id);
+                        }}
+                        sx={{ cursor: 'pointer' }}
+                      />
+                    )}
                   </TableCell>
                   <TableCell>
                     <Typography variant="caption">{fullName}</Typography>
@@ -317,6 +397,18 @@ export default function UsersList() {
                     >
                       <EditOutlined fontSize="small" />
                     </IconButton>
+                    {user.profile?.role !== "admin" && user.profile?.role !== "super.admin" && userAccount.id !== user.id && (
+                      <IconButton
+                        size="small"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteClick(user);
+                        }}
+                        sx={{ color: "red" }}
+                      >
+                        <DeleteFilled fontSize="small" />
+                      </IconButton>
+                    )}
                   </TableCell>
                 </TableRow>
               );
@@ -344,6 +436,18 @@ export default function UsersList() {
           onSave={handleUserSave}
         />
       )}
+
+      {/* Diálogo de confirmação de deleção */}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        title="Confirmar Deleção"
+        message={`Tem certeza que deseja deletar o usuário ${userToDelete?.username}? Esta ação não pode ser desfeita.`}
+        onConfirm={handleDeleteConfirm}
+        onCancel={handleDeleteCancel}
+        confirmText="Deletar"
+        cancelText="Cancelar"
+        confirmColor="error"
+      />
     </Box>
   );
 }

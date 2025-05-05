@@ -14,6 +14,7 @@ import {
   FormControlLabel,
   Radio,
   Typography,
+  MenuItem,
 } from "@mui/material";
 import "react-mde/lib/styles/css/react-mde-all.css";
 import LogoUploader from "./LogoUploader";
@@ -21,6 +22,7 @@ import SectorsList from "components/third-party/SectorsList/SectorsList";
 import { useCompany } from "contexts/company/CompanyContext";
 import ThemeService from "services/ThemeService";
 import { Box } from "@mui/system";
+import AccountService from "services/AccountService";
 
 function CompanyEditDialog({ open, company, onClose, onSave }) {
   const { fetchCompanies } = useCompany();
@@ -31,6 +33,10 @@ function CompanyEditDialog({ open, company, onClose, onSave }) {
     themeMode: "light",
     primaryColor: "#000000",
     sectors: [],
+    admin_email: "",
+    admin_password: "",
+    admin_username: "",
+    plan_id: "",
   };
 
   const [editedCompany, setEditedCompany] = useState(company || defaultCompany);
@@ -46,6 +52,9 @@ function CompanyEditDialog({ open, company, onClose, onSave }) {
         })()
       : defaultCompany.primaryColor
   );
+  const [plans, setPlans] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [currentPlan, setCurrentPlan] = useState(null);
 
   useEffect(() => {
     const updatedCompany = company || defaultCompany;
@@ -58,10 +67,13 @@ function CompanyEditDialog({ open, company, onClose, onSave }) {
         console.error("Erro ao fazer parse do tema:", err);
       }
     }
+    if (company?.company_plan) {
+      setCurrentPlan(company.company_plan.plan_id);
+      updatedCompany.plan_id = company.company_plan.plan_id;
+    }
     setEditedCompany(updatedCompany);
     setLocalPrimaryColor(updatedCompany.primaryColor || defaultCompany.primaryColor);
   }, [company]);
-
 
   useEffect(() => {
     async function ensureThemeExists() {
@@ -129,6 +141,18 @@ function CompanyEditDialog({ open, company, onClose, onSave }) {
     }
     ensureThemeExists();
   }, [company]);
+
+  useEffect(() => {
+    const fetchPlans = async () => {
+      try {
+        const response = await AccountService.getPlans();
+        setPlans(response);
+      } catch (error) {
+        console.error("Erro ao buscar planos:", error);
+      }
+    };
+    fetchPlans();
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -213,16 +237,40 @@ function CompanyEditDialog({ open, company, onClose, onSave }) {
     return JSON.stringify(themeJSON);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      if (!company) {
+        // Criar nova conta
+        const accountPayload = {
+          company_name: editedCompany.name,
+          plan_id: editedCompany.plan_id,
+          admin_email: editedCompany.admin_email,
+          admin_password: editedCompany.admin_password,
+          admin_username: editedCompany.admin_username
+        };
 
-    // const updatedThemeConfig = updateThemeConfigJSON();
+        await AccountService.createAccount(accountPayload);
+      } else {
+        // Atualizar empresa existente
+        const updatedCompany = {
+          ...editedCompany,
+          sectors: null
+        };
 
-    editedCompany.sectors = null;
+        // Se o plano foi alterado, atualiza o plano da empresa
+        if (currentPlan !== editedCompany.plan_id) {
+          await AccountService.updateCompanyPlan(company.id, editedCompany.plan_id);
+        }
 
-    const updatedCompany = {
-      ...editedCompany,
-    };
-    onSave(updatedCompany);
+        onSave(updatedCompany);
+      }
+      setLoading(false);
+      onClose();
+    } catch (error) {
+      console.error("Erro ao salvar:", error);
+      setLoading(false);
+    }
   };
 
   return (
@@ -265,9 +313,63 @@ function CompanyEditDialog({ open, company, onClose, onSave }) {
             </Grid>
           </Grid>
 
-          {/* Descrição */}
-        
-          
+          {/* Dados do Admin e Plano */}
+          <Divider>{!company ? "Dados do Administrador" : "Plano"}</Divider>
+          <Grid container spacing={2}>
+            {!company ? (
+              <>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    label="Nome do Admin"
+                    name="admin_username"
+                    value={editedCompany.admin_username || ""}
+                    onChange={handleChange}
+                    fullWidth
+                    size="small"
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    label="Email do Admin"
+                    name="admin_email"
+                    type="email"
+                    value={editedCompany.admin_email || ""}
+                    onChange={handleChange}
+                    fullWidth
+                    size="small"
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    label="Senha do Admin"
+                    name="admin_password"
+                    type="password"
+                    value={editedCompany.admin_password || ""}
+                    onChange={handleChange}
+                    fullWidth
+                    size="small"
+                  />
+                </Grid>
+              </>
+            ) : null}
+            <Grid item xs={12} sm={6}>
+              <TextField
+                select
+                label="Plano"
+                name="plan_id"
+                value={editedCompany.plan_id || ""}
+                onChange={handleChange}
+                fullWidth
+                size="small"
+              >
+                {plans.map((plan) => (
+                  <MenuItem key={plan.id} value={plan.id}>
+                    {plan.name}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+          </Grid>
 
           {/* Configuração de Tema */}
           {/* <Divider>Configuração de Tema</Divider>
@@ -325,8 +427,12 @@ function CompanyEditDialog({ open, company, onClose, onSave }) {
         <Button onClick={onClose} variant="outlined">
           Cancelar
         </Button>
-        <Button onClick={handleSave} variant="contained">
-          Salvar
+        <Button 
+          onClick={handleSave} 
+          variant="contained"
+          disabled={loading}
+        >
+          {loading ? "Salvando..." : "Salvar"}
         </Button>
       </DialogActions>
     </Dialog>

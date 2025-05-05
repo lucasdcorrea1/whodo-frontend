@@ -9,7 +9,7 @@ const icons = {
 
 // ==============================|| MENU ITEMS - EXTRA PAGES ||============================== //
 
-const pages = {
+const companies = {
   id: 'companies',
   title: 'Gerenciar Empresas',
   type: 'group',
@@ -25,4 +25,4 @@ const pages = {
   ]
 };
 
-export default pages;
+export default companies;

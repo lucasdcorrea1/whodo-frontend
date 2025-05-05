@@ -9,7 +9,7 @@ const icons = {
 
 // ==============================|| MENU ITEMS - EXTRA PAGES ||============================== //
 
-const pages = {
+const orders = {
   id: 'authentication',
   title: 'Pedidos',
   type: 'group',
@@ -33,4 +33,4 @@ const pages = {
   ]
 };
 
-export default pages;
+export default orders;

@@ -67,15 +67,9 @@ const TrackingHistory = ({ cardId }) => {
 
   const startTracking = async () => {
     try {
-      const card = await KanbanService.getCards().then(cards => cards.find(c => c.id === cardId));
-      const userIdToUse = isAdmin ? card?.assignedUser?.id : userId;
-      if (!userIdToUse) {
-        setError('Não é possível iniciar o tracking: usuário responsável não definido');
-        return;
-      }
-      const data = await KanbanService.startTracking(cardId, userIdToUse);
+      const data = await KanbanService.startTracking(cardId, userId);
       setIsTracking(true);
-      setTrackingStartedAt(data.workSession.startTime);
+      setTrackingStartedAt(data.startTime);
       fetchTrackingHistory();
     } catch (err) {
       setError(err.message);
@@ -84,15 +78,7 @@ const TrackingHistory = ({ cardId }) => {
 
   const stopTracking = async () => {
     try {
-      const card = await KanbanService.getCards().then(cards => cards.find(c => c.id === cardId));
-      
-      const userIdToUse = isAdmin ? card?.assignedUser?.id : userId;
-      if (!userIdToUse) {
-        setError('Não é possível parar o tracking: usuário responsável não definido');
-        return;
-      }
-      
-      await KanbanService.endTracking(cardId, userIdToUse);
+      await KanbanService.endTracking(cardId, userId);
       setIsTracking(false);
       setTrackingStartedAt(null);
       fetchTrackingHistory();
@@ -105,7 +91,7 @@ const TrackingHistory = ({ cardId }) => {
     fetchTrackingHistory();
   }, [cardId]);
 
-  return !isAdmin ? (
+  return (
     <Box 
       sx={{ 
         position: 'relative',
@@ -199,87 +185,6 @@ const TrackingHistory = ({ cardId }) => {
         )}
       </Paper>
     </Box>
-  ) : (
-    <Paper 
-      elevation={0} 
-      sx={{ 
-        p: 2, 
-        mt: 2, 
-        border: '1px solid #e0e0e0',
-        transform: 'none',
-        touchAction: 'manipulation',
-        WebkitTouchCallout: 'none',
-        WebkitUserSelect: 'none',
-        userSelect: 'none',
-        maxHeight: '80vh',
-        overflowY: 'auto',
-        position: 'relative',
-        zIndex: 'auto',
-        '& *': {
-          touchAction: 'manipulation'
-        }
-      }}
-    >
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold">
-          Histórico de Rastreio
-        </Typography>
-        <Button
-          variant="contained"
-          color={isTracking ? "error" : "success"}
-          startIcon={isTracking ? <PauseIcon /> : <PlayArrowIcon />}
-          onClick={isTracking ? stopTracking : startTracking}
-          size="small"
-        >
-          {isTracking ? "Parar" : "Iniciar"}
-        </Button>
-      </Box>
-
-      {isTracking && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Tracking em andamento desde {formatDateTime(trackingStartedAt)}
-        </Alert>
-      )}
-
-      {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-          <CircularProgress size={24} />
-        </Box>
-      ) : error ? (
-        <Alert severity="error">{error}</Alert>
-      ) : history.length === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
-          Nenhum histórico de rastreio encontrado
-        </Typography>
-      ) : (
-        <List dense>
-          {history.map((item, index) => (
-            <React.Fragment key={item.id}>
-              <ListItem>
-                <ListItemText
-                  primary={
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <AccessTimeIcon fontSize="small" color="action" />
-                      <Typography variant="body2">
-                        {item.status === 'active' ? 'Em andamento' : 'Concluído'} - {formatDateTime(item.startTime)}
-                      </Typography>
-                    </Box>
-                  }
-                  secondary={
-                    item.endTime && (
-                      <Typography variant="caption" color="text.secondary">
-                        Duração: {formatDuration(item.totalTimeMinutes / 60)}
-                      </Typography>
-                    )
-                  }
-                />
-              </ListItem>
-              {index < history.length - 1 && <Divider component="li" />}
-            </React.Fragment>
-          ))}
-        </List>
-      )}
-    </Paper>
   );
 };
 

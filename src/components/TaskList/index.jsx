@@ -87,50 +87,47 @@ const TaskList = ({ tasks, onEditTask, onFetchTasks }) => {
   useEffect(() => {
     const initialTrackingStates = {};
     tasks.forEach(card => {
-      if (card.workSessions && Array.isArray(card.workSessions)) {
-        const activeSession = card.workSessions.find(session => 
-          session?.status === 'active' && (
-            !isAdmin && session?.userId === userId
-          ) || (
-            isAdmin && card.workSessions?.some(ws => ws.status === 'active')
-          )
-        );
-        if (activeSession && activeSession.startTime) {
+      if (card.trackingReference) {
+        const activeSession = card.trackingReference.status === 'active';
+        if (activeSession) {
           initialTrackingStates[card.id] = {
-            trackingStartedAt: activeSession.startTime,
-            userId: activeSession.userId
+            trackingStartedAt: card.trackingReference.startTime,
+            userId: card.trackingReference.userId
           };
         }
       }
     });
     setTrackingStates(initialTrackingStates);
-  }, [tasks, userId]);
+  }, [tasks]);
 
   const handleStartTracking = async (card) => {
     try {
+      setLoadingCards(prev => ({ ...prev, [card.id]: true }));
       await KanbanService.startTracking(card.id, userId);
+      onFetchTasks();
     } catch (error) {
       console.error('Erro ao iniciar tracking:', error);
     } finally {
-      onFetchTasks();
+      setLoadingCards(prev => ({ ...prev, [card.id]: false }));
     }
   };
 
   const handleEndTracking = async (card) => {
     try {
+      setLoadingCards(prev => ({ ...prev, [card.id]: true }));
       await KanbanService.endTracking(card.id, userId);
+      onFetchTasks();
     } catch (error) {
       console.error('Erro ao parar tracking:', error);
     } finally {
-
-      onFetchTasks();
+      setLoadingCards(prev => ({ ...prev, [card.id]: false }));
     }
   };
 
   const handleMenuOpen = (event, task) => {
     setAnchorEl(event.currentTarget);
     setSelectedTaskId(task.id);
-    setActiveSessions(task.workSessions?.filter(ws => ws.status === 'active') || []);
+    setActiveSessions(task.trackingReference?.status === 'active' ? [task.trackingReference] : []);
   };
 
   const handleMenuClose = () => {
@@ -160,7 +157,7 @@ const TaskList = ({ tasks, onEditTask, onFetchTasks }) => {
   };
 
   return (
-    <Paper sx={{ p: 2 }}>
+    <Paper elevation={0} sx={{ p: 2, bgcolor: 'background.default', border: '1px solid #e0e0e0' }}>
       <List>
         {tasks.map((card, index) => (
           <React.Fragment key={card.id}>
@@ -169,157 +166,115 @@ const TaskList = ({ tasks, onEditTask, onFetchTasks }) => {
                 bgcolor: 'background.paper',
                 mb: 1,
                 borderRadius: 1,
-                border: '1px solid',
-                borderColor: 'divider',
-                alignItems: 'flex-start'
+                '&:hover': {
+                  bgcolor: 'action.hover'
+                }
               }}
             >
               <ListItemText
                 primary={
-                  <Box display="flex" alignItems="center" gap={1}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                      {card.title}
-                    </Typography>
-                    <Chip
-                      label={card.status === 'todo' ? 'A Fazer' : card.status === 'in_progress' ? 'Em Andamento' : 'Concluído'}
-                      size="small"
-                      sx={{
-                        backgroundColor: statusColors[card.status] || '#ccc',
-                        color: '#fff'
-                      }}
-                    />
-                  </Box>
+                  <Typography variant="subtitle1" component="div">
+                    {card.title}
+                  </Typography>
                 }
                 secondary={
-                  <Box display="flex" flexDirection="column" gap={0.5} mt={1}>
-                    <Box display="flex" alignItems="center" gap={2}>
-                      <Box display="flex" alignItems="center" gap={0.5}>
-                        <PriorityHighIcon sx={{ fontSize: 16, color: priorityColors[card.priority] }} />
-                        <Typography variant="caption">
-                          {priorityLabels[card.priority]}
+                  <Box sx={{ mt: 1 }}>
+                    <Typography variant="body2" color="text.secondary">
+                      {card.description}
+                    </Typography>
+                    {card.assignedUser && (
+                      <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
+                        <Avatar
+                          alt={card.assignedUser.username}
+                          src={card.assignedUser.profile?.image_profile || ''}
+                          sx={{ width: 24, height: 24, mr: 1 }}
+                        >
+                          {!card.assignedUser.profile?.image_profile && <PersonIcon fontSize="small" />}
+                        </Avatar>
+                        <Typography variant="body2" color="text.secondary">
+                          {card.assignedUser.username}
                         </Typography>
                       </Box>
-                      <Box display="flex" alignItems="center" gap={0.5}>
-                        <AccessTimeIcon sx={{ fontSize: 16 }} />
-                        <Typography variant="caption">
-                          {formatDuration(card.developmentHours)}
-                        </Typography>
-                      </Box>
-                      <Box display="flex" alignItems="center" gap={0.5}>
-                        <CalendarIcon sx={{ fontSize: 16 }} />
-                        <Typography variant="caption">
-                          {formatDateTime(card.estimatedDelivery)}
-                        </Typography>
-                      </Box>
-                    </Box>
-                    {trackingStates[card.id]?.trackingStartedAt && (
-                      <Typography variant="caption" color="error" sx={{ fontStyle: 'italic' }}>
-                        Em andamento
-                      </Typography>
-                    )}
-                    {card.comments && (
-                      <Typography variant="caption" color="text.secondary">
-                        {card.comments}
-                      </Typography>
                     )}
                   </Box>
                 }
               />
               <ListItemSecondaryAction>
-                <Box display="flex" alignItems="center" gap={1}>
-                  {card.assignedUser && (
-                    <AvatarGroup max={3} spacing="small">
-                      <Avatar
-                        src={card.assignedUser.profile?.image_profile || undefined}
-                        sx={{
-                          width: 32,
-                          height: 32,
-                          fontSize: '0.75rem',
-                          bgcolor: card.assignedUser.profile?.image_profile ? 'transparent' : deepPurple[500]
-                        }}
-                      >
-                        {!card.assignedUser.profile?.image_profile && getInitials(card.assignedUser.username)}
-                      </Avatar>
-                    </AvatarGroup>
-                  )}
-                  {!isAdmin && (
-                    <Tooltip title={trackingStates[card.id]?.trackingStartedAt ? 'Parar tracking' : 'Iniciar tracking'}>
-                      <IconButton
-                        onClick={async (e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          const activeSession = await handleGetUserTrackingActive(card.id, userId);
-                          console.log({activeSession});
-                          if (activeSession) {
-                            await handleEndTracking(card);
-                          } else {
-                            await handleStartTracking(card);
-                          }
-                        }}
-                        disabled={loadingCards[card.id]}
-                        sx={{
-                          color: trackingStates[card.id]?.trackingStartedAt ? 'error.main' : 'primary.main'
-                        }}
-                      >
-                        {trackingStates[card.id]?.trackingStartedAt ? <PauseIcon /> : <PlayIcon />}
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                  <Tooltip title="Editar tarefa">
+                {!isAdmin && (
+                  <Tooltip title={trackingStates[card.id]?.trackingStartedAt ? 'Parar tracking' : 'Iniciar tracking'}>
                     <IconButton
-                      variant="outlined"
-                      size="small"
-                      onClick={() => onEditTask(card)}
+                      onClick={async (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (trackingStates[card.id]?.trackingStartedAt) {
+                          await handleEndTracking(card);
+                        } else {
+                          await handleStartTracking(card);
+                        }
+                      }}
+                      disabled={loadingCards[card.id]}
+                      sx={{
+                        color: trackingStates[card.id]?.trackingStartedAt ? 'error.main' : 'primary.main'
+                      }}
                     >
-                      <EditIcon />
+                      {trackingStates[card.id]?.trackingStartedAt ? <PauseIcon /> : <PlayIcon />}
                     </IconButton>
                   </Tooltip>
-                  {isAdmin && card.workSessions?.some(ws => ws.status === 'active') && (
-                    <>
-                      <Tooltip title="Gerenciar sessões ativas">
-                        <IconButton
-                          color="primary"
-                          onClick={e => handleMenuOpen(e, card)}
-                        >
-                          <MoreVertIcon />
-                        </IconButton>
-                      </Tooltip>
-                      <Menu
-                        anchorEl={anchorEl}
-                        open={Boolean(anchorEl) && selectedTaskId === card.id}
-                        onClose={handleMenuClose}
+                )}
+                <Tooltip title="Editar tarefa">
+                  <IconButton
+                    variant="outlined"
+                    size="small"
+                    onClick={() => onEditTask(card)}
+                  >
+                    <EditIcon />
+                  </IconButton>
+                </Tooltip>
+                {isAdmin && card.workSessions?.some(ws => ws.status === 'active') && (
+                  <>
+                    <Tooltip title="Gerenciar sessões ativas">
+                      <IconButton
+                        color="primary"
+                        onClick={e => handleMenuOpen(e, card)}
                       >
-                        {activeSessions.map((session) => (
-                          <MenuItem key={session.id} onClick={() => handleStopUserTracking(card.id, session.userId)}>
-                            <ListItemAvatar>
-                              <Avatar
-                                src={session.user?.profile?.image_profile}
-                                alt={session.user?.username || 'Usuário'}
-                                sx={{ width: 24, height: 24 }}
-                              >
-                                <PersonIcon fontSize="small" />
-                              </Avatar>
-                            </ListItemAvatar>
-                            <ListItemText
-                              primary={session.user?.username || 'Usuário'}
-                              secondary={`Iniciado em: ${formatDateTime(session.startTime)}`}
-                            />
-                          </MenuItem>
-                        ))}
-                      </Menu>
-                    </>
-                  )}
-                </Box>
-                {trackingStates[card.id]?.trackingStartedAt && (
-                  <Box sx={{ mt: 1 }}>
-                    <Typography variant="caption" color="text.secondary">
-                      Tracking iniciado em: {formatDateTime(trackingStates[card.id]?.trackingStartedAt)}
-                    </Typography>
-                    <LinearProgress sx={{ mt: 0.5 }} color="primary" variant="indeterminate" />
-                  </Box>
+                        <MoreVertIcon />
+                      </IconButton>
+                    </Tooltip>
+                    <Menu
+                      anchorEl={anchorEl}
+                      open={Boolean(anchorEl) && selectedTaskId === card.id}
+                      onClose={handleMenuClose}
+                    >
+                      {activeSessions.map((session) => (
+                        <MenuItem key={session.id} onClick={() => handleStopUserTracking(card.id, session.userId)}>
+                          <ListItemAvatar>
+                            <Avatar
+                              src={session.user?.profile?.image_profile}
+                              alt={session.user?.username || 'Usuário'}
+                              sx={{ width: 24, height: 24 }}
+                            >
+                              <PersonIcon fontSize="small" />
+                            </Avatar>
+                          </ListItemAvatar>
+                          <ListItemText
+                            primary={session.user?.username || 'Usuário'}
+                            secondary={`Iniciado em: ${formatDateTime(session.startTime)}`}
+                          />
+                        </MenuItem>
+                      ))}
+                    </Menu>
+                  </>
                 )}
               </ListItemSecondaryAction>
             </ListItem>
+            {trackingStates[card.id]?.trackingStartedAt && (
+              <Box sx={{ mt: 1 }}>
+                <Typography variant="caption" color="text.secondary">
+                  Tracking iniciado em: {formatDateTime(trackingStates[card.id]?.trackingStartedAt)}
+                </Typography>
+                <LinearProgress sx={{ mt: 0.5 }} color="primary" variant="indeterminate" />
+              </Box>
+            )}
             {index < tasks.length - 1 && <Divider />}
           </React.Fragment>
         ))}

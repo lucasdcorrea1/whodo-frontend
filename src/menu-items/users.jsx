@@ -9,8 +9,8 @@ const icons = {
 
 // ==============================|| MENU ITEMS - EXTRA PAGES ||============================== //
 
-const pages = {
-  id: 'users',
+const users = {
+  id: 'group_users',
   title: 'Usuários',
   type: 'group',
   children: [
@@ -25,4 +25,4 @@ const pages = {
   ]
 };
 
-export default pages;
+export default users;
