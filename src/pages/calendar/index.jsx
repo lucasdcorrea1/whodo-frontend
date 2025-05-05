@@ -334,7 +334,6 @@ const CalendarDefault = () => {
 
   return (
     <>
-      {/* <Paper sx={{ p: 2}}> */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
           <Button
             variant="contained"

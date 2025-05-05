@@ -1,5 +1,5 @@
 import api from "utils/api_kanban";
-
+import apiTracking from "utils/api_tracking";
 const KanbanService = {
   getCards: async () => {
     const response = await api.get('/api/v1/cards');
@@ -12,7 +12,7 @@ const KanbanService = {
   },
 
   fetchAllTrackingHistory: async (userId, startDate = null, endDate = null) => {
-    let url = `/api/v1/cards/tracking/history/all`;
+    let url = `/api/v1/tracking/card/${userId}/history`;
     const params = new URLSearchParams();
 
     if (userId) {
@@ -32,7 +32,7 @@ const KanbanService = {
       url += `?${queryString}`;
     }
 
-    const response = await api.get(url);
+    const response = await apiTracking.get(url);
 
     if (response.status !== 200) {
       throw new Error('Erro ao buscar histórico de tracking');
@@ -41,13 +41,8 @@ const KanbanService = {
     return response.data;
   },
   
-  fetchTrackingHistory: async (cardId, userId = null) => {
-    let url = `/api/v1/cards/${cardId}/tracking/history`;
-    if (userId) {
-      url += `?userId=${userId}`;
-    }
-    
-    const response = await api.get(url);
+  fetchTrackingHistory: async (cardId) => {
+    const response = await apiTracking.get(`/api/v1/tracking/card/${cardId}/history`);
     
     if (response.status !== 200) {
       throw new Error('Erro ao buscar histórico de tracking');
@@ -58,7 +53,7 @@ const KanbanService = {
 
   startTracking: async (cardId, userId = null) => {
     try {
-      const response = await api.post(`/api/v1/cards/${cardId}/tracking/start`, { userId });
+      const response = await apiTracking.post(`/api/v1/tracking/card/${cardId}/start`, { userId });
       return response.data;
     } catch (error) {
       console.error('Erro ao iniciar tracking:', error);
@@ -68,7 +63,7 @@ const KanbanService = {
 
   endTracking: async (cardId, userId = null) => {
     try {
-      const response = await api.post(`/api/v1/cards/${cardId}/tracking/end`, { userId });
+      const response = await api.post(`/api/v1/tracking/card/${cardId}/end`, { userId });
       return response.data;
     } catch (error) {
       console.error('Erro ao finalizar tracking:', error);

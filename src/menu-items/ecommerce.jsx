@@ -9,7 +9,7 @@ const icons = {
 
 // ==============================|| MENU ITEMS - EXTRA PAGES ||============================== //
 
-const pages = {
+const ecommerce = {
   id: 'ecommerce',
   title: 'Ecommerce',
   type: 'group',
@@ -41,4 +41,4 @@ const pages = {
   ]
 };
 
-export default pages;
+export default ecommerce;
