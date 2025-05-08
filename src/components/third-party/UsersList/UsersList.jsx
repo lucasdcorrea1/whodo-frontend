@@ -27,6 +27,10 @@ import UserEditDialog from "./_components/UserEditDialog"; // Modal para criar/e
 import UserService from "services/UserService";
 import ConfirmDialog from "components/common/ConfirmDialog";
 import { useAuth } from "contexts/auth-reducer/auth";
+import StarIcon from '@mui/icons-material/Star';
+import SecurityIcon from '@mui/icons-material/Security';
+import PersonIcon from '@mui/icons-material/Person';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 
 function distinctValues(array, fieldPath) {
   const set = new Set();
@@ -50,7 +54,7 @@ function TableHeader({ order, orderBy, numSelected, rowCount, onSelectAllClick, 
     { id: "email", label: "Email", align: "left", disablePadding: false },
     ...(isSuperAdmin ? [{ id: "company", label: "Empresa", align: "left", disablePadding: false }] : []),
     { id: "active", label: "Ativo", align: "center", disablePadding: false },
-    { id: "profile", label: "Perfil", align: "left", disablePadding: false },
+    { id: "role", label: "Perfil", align: "left", disablePadding: false },
     { id: "created_at", label: "Criado Em", align: "center", disablePadding: false },
     { id: "actions", label: "Ações", align: "center", disablePadding: false },
   ];
@@ -259,6 +263,74 @@ export default function UsersList() {
     setUserToDelete(null);
   };
 
+  const getUserRole = (user) => {
+    const role = user.roles[0].name;
+    if (!role) return { name: "Sem perfil", type: "default" };
+    
+    const roleMap = {
+      "super.admin": { name: "Super Admin", type: "super" },
+      "admin": { name: "Administrador", type: "admin" },
+      "user": { name: "Usuário", type: "user" }
+    };
+
+    return roleMap[role] || { name: role, type: "default" };
+  }
+
+  const RoleChip = ({ role }) => {
+    const config = {
+      super: {
+        label: role.name,
+        icon: <StarIcon sx={{ color: '#FFD700' }} />, // Dourado
+        sx: {
+          background: 'linear-gradient(90deg, #FFD700 0%, #FFF8DC 100%)',
+          color: '#000',
+          fontWeight: 'bold',
+          border: '1px solid #FFD700',
+          boxShadow: '0 2px 8px 0 rgba(255,215,0,0.15)'
+        }
+      },
+      admin: {
+        label: role.name,
+        icon: <SecurityIcon sx={{ color: '#1976d2' }} />, // Azul
+        sx: {
+          background: 'linear-gradient(90deg, #e3f2fd 0%, #bbdefb 100%)',
+          color: '#1976d2',
+          fontWeight: 'bold',
+          border: '1px solid #1976d2',
+          boxShadow: '0 2px 8px 0 rgba(25,118,210,0.10)'
+        }
+      },
+      user: {
+        label: role.name,
+        icon: <PersonIcon sx={{ color: '#616161' }} />, // Cinza
+        sx: {
+          background: 'linear-gradient(90deg, #f5f5f5 0%, #eeeeee 100%)',
+          color: '#616161',
+          border: '1px solid #bdbdbd',
+        }
+      },
+      default: {
+        label: role.name,
+        icon: <HelpOutlineIcon sx={{ color: '#757575' }} />, // Interrogação
+        sx: {
+          background: '#fafafa',
+          color: '#757575',
+          border: '1px dashed #bdbdbd',
+        }
+      }
+    };
+    const { label, icon, sx } = config[role.type] || config.default;
+    return (
+      <Chip
+        icon={icon}
+        label={<span style={{ fontWeight: role.type === 'super' || role.type === 'admin' ? 'bold' : 'normal' }}>{label}</span>}
+        sx={{ ...sx, px: 1.5, py: 0.5, fontSize: '0.95em' }}
+        size="small"
+        variant="outlined"
+      />
+    );
+  };
+
   return (
     <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
@@ -302,9 +374,10 @@ export default function UsersList() {
           />
           <TableBody>
             {paginatedUsers.map((user, index) => {
-              const isItemSelected = isSelected(user.id);
-              const labelId = `checkbox-${index}`;
+              const role  = getUserRole(user);
               const fullName = user.profile ? user.profile.full_name : "Sem perfil";
+
+
               return (
                 <TableRow
                   hover
@@ -379,7 +452,7 @@ export default function UsersList() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <Typography variant="caption">{fullName}</Typography>
+                    <RoleChip role={getUserRole(user)} />
                   </TableCell>
                   <TableCell align="center">
                     <Typography variant="caption">

@@ -25,7 +25,6 @@ import {
   ListItem,
   ListItemText,
   ListItemAvatar,
-
 } from '@mui/material';
 
 import { ViewState } from '@devexpress/dx-react-scheduler';
@@ -49,6 +48,9 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import DateRangeIcon from '@mui/icons-material/DateRange';
 import ViewWeekIcon from '@mui/icons-material/ViewWeek';
 import ListAltIcon from '@mui/icons-material/ListAlt';
+import Autocomplete from '@mui/material/Autocomplete';
+import InputAdornment from '@mui/material/InputAdornment';
+import SearchIcon from '@mui/icons-material/Search';
 
 import { useAuth } from 'contexts/auth-reducer/auth';
 import UserService from 'services/UserService';
@@ -73,37 +75,56 @@ const TrackingTimeCard = ({ title, time, icon, color = 'primary' }) => (
   </Card>
 );
 
-const UserFilter = ({ users, selectedUser, onUserChange, isAdmin }) => {
+const UserAutocompleteFilter = ({ users, selectedUser, onUserChange, isAdmin }) => {
   if (!isAdmin) return null;
-  
+
   return (
-    <FormControl sx={{ minWidth: 200 }}>
-      <InputLabel id="user-select-label">Usuário</InputLabel>
-      <Select
-        labelId="user-select-label"
-        value={selectedUser || ''}
-        onChange={onUserChange}
-        label="Usuário"
-      >
-        <MenuItem value="">
-          <em>Todos os usuários</em>
-        </MenuItem>
-        {users.map((user) => (
-          <MenuItem key={user.id} value={user.id}>
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-              <Avatar 
-                alt={user.username} 
-                src={user.profile?.image_profile || ''}
-                sx={{ width: 24, height: 24, mr: 1 }}
-              >
-                {!user.profile?.image_profile && <PersonIcon fontSize="small" />}
-              </Avatar>
-              {user.username}
-            </Box>
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
+    <Autocomplete
+      options={users}
+      getOptionLabel={(user) => user.profile?.full_name || user.username || ''}
+      value={users.find(u => u.id === selectedUser) || null}
+      onChange={(_, newValue) => onUserChange(newValue ? newValue.id : null)}
+      isOptionEqualToValue={(option, value) => option.id === value.id}
+      noOptionsText="Nenhum usuário encontrado"
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          label="Buscar usuário"
+          placeholder="Digite nome, username ou email"
+          size="small"
+          InputProps={{
+            ...params.InputProps,
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon />
+              </InputAdornment>
+            ),
+          }}
+        />
+      )}
+      renderOption={(props, user) => (
+        <li {...props} key={user.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Avatar
+            alt={user.username}
+            src={user.profile?.image_profile || ''}
+            sx={{ width: 28, height: 28 }}
+          >
+            {!user.profile?.image_profile && <PersonIcon fontSize="small" />}
+          </Avatar>
+          <Box>
+            <Typography variant="body2" fontWeight={500}>{user.profile?.full_name || user.username}</Typography>
+            <Typography variant="caption" color="text.secondary">{user.email}</Typography>
+          </Box>
+          {user.roles?.some(r => r.name === 'super.admin') && (
+            <Chip label="Super Admin" size="small" sx={{ ml: 1, background: 'linear-gradient(90deg, #FFD700 0%, #FFF8DC 100%)', color: '#000', fontWeight: 'bold' }} />
+          )}
+          {user.roles?.some(r => r.name === 'admin') && !user.roles?.some(r => r.name === 'super.admin') && (
+            <Chip label="Administrador" size="small" sx={{ ml: 1, background: 'linear-gradient(90deg, #e3f2fd 0%, #bbdefb 100%)', color: '#1976d2', fontWeight: 'bold' }} />
+          )}
+        </li>
+      )}
+      sx={{ minWidth: 260, maxWidth: 350 }}
+    />
   );
 };
 
@@ -240,9 +261,8 @@ const TrackingHistoryList = ({ data, loading }) => {
 };
 
 const TrackingCalendar = () => {
-  const { state } = useAuth();
+  const { state, isAdmin, isSuperAdmin } = useAuth();
   const userId = state.user?.id;
-  const isAdmin = state.user?.roles?.some(role => role.name === 'admin');
 
   const [activeTab, setActiveTab] = useState(0);
   const [selectedUser, setSelectedUser] = useState(null);
@@ -450,13 +470,13 @@ const TrackingCalendar = () => {
     };
 
     try {
-      if (isAdmin) {
-        WebSocketService.connect('geral', {
-          role: 'tracking-list'
+      if (isAdmin || isSuperAdmin) {
+        WebSocketService.connect('admin', {
+          role: 'task-notification'
         }, fetchTrackingData);
       } else {
         WebSocketService.connect('geral-user', {
-          role: 'tracking-list'
+          role: 'task-notification'
         }, handleGeneralNotification);
       }
       console.log('WebSocket para notificações do calendário conectado');
@@ -470,8 +490,8 @@ const TrackingCalendar = () => {
     }
 
     return () => {
-      WebSocketService.disconnect('geral', {role: 'tracking-list'});
-      WebSocketService.disconnect('geral-user', {role: 'tracking-list'});
+      WebSocketService.disconnect('admin', {role: 'task-notification'});
+      WebSocketService.disconnect('geral-user', {role: 'task-notification'});
     };
   }, []);
 
@@ -501,20 +521,28 @@ const TrackingCalendar = () => {
           </Box>
         </Box>
 
-        {showFilters && (
-          <Box sx={{ mb: 3 }}>
-            <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} sm={6} md={4}>
-                <UserFilter
-                  users={users}
-                  selectedUser={selectedUser}
-                  onUserChange={handleUserChange}
-                  isAdmin={isAdmin}
-                />
-              </Grid>
-            </Grid>
+        <Paper sx={{ p: 2, mb: 3, display: showFilters ? 'block' : 'none' }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, mb: 2, alignItems: 'center' }}>
+            <UserAutocompleteFilter 
+              users={users} 
+              selectedUser={selectedUser} 
+              onUserChange={setSelectedUser} 
+              isAdmin={isAdmin} 
+            />
+            <DateFilter 
+              selectedDate={selectedDate}
+              onDateChange={handleDateChange}
+            />
+            <Button 
+              variant="outlined" 
+              onClick={handleFetchAll}
+              disabled={loading}
+              sx={{ height: 40, minWidth: 120 }}
+            >
+              Buscar Todos
+            </Button>
           </Box>
-        )}
+        </Paper>
 
         <Grid container spacing={3} sx={{ mb: 3 }}>
           <Grid item xs={12} sm={4}>

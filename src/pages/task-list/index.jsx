@@ -31,7 +31,7 @@ import CustomToast from 'components/third-party/CustomToast/CustomToast';
 import WebSocketService from 'services/WebSocketService';
 
 const TaskListPage = () => {
-  const { state, isAdmin } = useAuth();
+  const { state, isAdmin, isSuperAdmin } = useAuth();
   const { createCard, updateCard, updateCardAssignment } = useCards();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -251,13 +251,13 @@ const TaskListPage = () => {
       fetchTasks();
     };
     try {
-      if (isAdmin) {
-        WebSocketService.connect('geral', {
-          role: 'tracking-list'
+      if (isAdmin || isSuperAdmin) {
+        WebSocketService.connect('admin', {
+          role: 'task-notification'
         }, handleGeneralAdmin);
       } else {
         WebSocketService.connect('geral-user', {
-          role: 'tracking-list'
+          role: 'task-notification'
         }, handleGeneralNotification);
       }
       console.log('WebSocket para notificações do calendário conectado');
@@ -271,8 +271,8 @@ const TaskListPage = () => {
     }
 
     return () => {
-      WebSocketService.disconnect('geral', {role: 'tracking-list'});
-      WebSocketService.disconnect('geral-user', {role: 'tracking-list'});
+      WebSocketService.disconnect('geral', {role: 'task-notification'});
+      WebSocketService.disconnect('geral-user', {role: 'task-notification'});
     };
   }, []);
   return (

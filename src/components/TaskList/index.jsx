@@ -182,18 +182,26 @@ const TaskList = ({ tasks, onEditTask, onFetchTasks }) => {
                     <Typography variant="body2" color="text.secondary">
                       {card.description}
                     </Typography>
-                    {card.assignedUser && (
-                      <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
-                        <Avatar
-                          alt={card.assignedUser.username}
-                          src={card.assignedUser.profile?.image_profile || ''}
-                          sx={{ width: 24, height: 24, mr: 1 }}
-                        >
-                          {!card.assignedUser.profile?.image_profile && <PersonIcon fontSize="small" />}
-                        </Avatar>
-                        <Typography variant="body2" color="text.secondary">
-                          {card.assignedUser.username}
-                        </Typography>
+                    {Array.isArray(card?.assignedUsers) && card.assignedUsers.length > 0 && (
+                      <Box display="flex" alignItems="center" gap={-0.5}>
+                        {card.assignedUsers.map((au, idx) => (
+                          <Tooltip key={au.user?.id || idx} title={au.user?.username || 'Usuário'}>
+                            <Avatar
+                              src={au.user?.profile?.image_profile}
+                              sx={{
+                                width: 24,
+                                height: 24,
+                                fontSize: '0.75rem',
+                                bgcolor: au.user?.profile?.image_profile ? 'transparent' : deepPurple[500],
+                                border: '2px solid #fff',
+                                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                                ml: idx === 0 ? 0 : -1
+                              }}
+                            >
+                              {!au.user?.profile?.image_profile && getInitials(au.user?.username)}
+                            </Avatar>
+                          </Tooltip>
+                        ))}
                       </Box>
                     )}
                   </Box>
