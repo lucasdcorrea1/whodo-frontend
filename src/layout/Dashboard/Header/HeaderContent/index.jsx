@@ -14,11 +14,15 @@ export default function HeaderContent() {
   const { currentCompany, setCurrentCompany } = useCompany();
   const { isSuperAdmin } = useAuth();
 
+  console.log({currentCompany})
   async function fetchCompanies() {
     try {
       const data = await CompanyService.listCompanies();
       setCompanies(data);
 
+      if (data.length === 1) {
+        setCurrentCompany(data[0]);
+      }
     } catch (error) {
       console.error("Erro ao carregar companies:", error);
     }
