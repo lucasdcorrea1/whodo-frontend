@@ -519,17 +519,17 @@ const ModalEvent = ({
   const { state, isAdmin, isSuperAdmin, isUser } = useAuth();
   
   const handleFetchTrackingHistory = () => {
-    KanbanService.fetchTrackingHistory(currentEvent.id).then((response) => {
+    // KanbanService.fetchTrackingHistory(currentEvent.id).then((response) => {
     
-      setHistory(response);
-      const totalTime = response.reduce((sum, item) => {
-        if (item.status === 'completed' && item.totalTimeMinutes) {
-          return sum + item.totalTimeMinutes;
-        }
-        return sum;
-      }, 0);
-      setTotalTrackedTime(totalTime);
-    });
+    //   setHistory(response);
+    //   const totalTime = response.reduce((sum, item) => {
+    //     if (item.status === 'completed' && item.totalTimeMinutes) {
+    //       return sum + item.totalTimeMinutes;
+    //     }
+    //     return sum;
+    //   }, 0);
+    //   setTotalTrackedTime(totalTime);
+    // });
   }
 
   useEffect(() => {
