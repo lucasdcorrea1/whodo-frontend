@@ -107,26 +107,26 @@ const CalendarDefault = () => {
   }, [formValues.startDate, formValues.endDate]);
 
   const fetchHistory = async (userId = null) => {
-    setLoadingHistory(true);
+    // setLoadingHistory(true);
 
-    try {
-      const res = await KanbanService.fetchAllTrackingHistory(userId);
+    // try {
+    //   const res = await KanbanService.fetchAllTrackingHistory(userId);
     
-      if (!res.ok) {
-        throw new Error('Erro ao buscar histórico');
-      }
+    //   if (!res.ok) {
+    //     throw new Error('Erro ao buscar histórico');
+    //   }
       
-      setHistory(res);
-    } catch (error) {
-      console.error('Erro ao buscar histórico:', error);
-      toast.error('Erro ao buscar histórico de rastreio', {
-        icon: false,
-        stacked: true,
-        autoClose: 5000
-      });
-    } finally {
-      setLoadingHistory(false);
-    }
+    //   setHistory(res);
+    // } catch (error) {
+    //   console.error('Erro ao buscar histórico:', error);
+    //   toast.error('Erro ao buscar histórico de rastreio', {
+    //     icon: false,
+    //     stacked: true,
+    //     autoClose: 5000
+    //   });
+    // } finally {
+    //   setLoadingHistory(false);
+    // }
   };
 
   const fetchUsers = async () => {

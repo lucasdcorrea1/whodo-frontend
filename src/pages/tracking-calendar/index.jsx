@@ -316,17 +316,17 @@ const TrackingCalendar = () => {
         endDate = formatDateForBackend(weekEnd);
       }
 
-      const trackingPromises = KanbanService.fetchAllTrackingHistory(userIdToFetch, startDate, endDate)
-        .catch(error => {
-          if (error.message && error.message.includes('permissão')) {
-            hasPermissionError = true;
-          }
-          return [];
-        });
+      // const trackingPromises = KanbanService.fetchAllTrackingHistory(userIdToFetch, startDate, endDate)
+      //   .catch(error => {
+      //     if (error.message && error.message.includes('permissão')) {
+      //       hasPermissionError = true;
+      //     }
+      //     return [];
+      //   });
 
-      const [trackingHistory] = await Promise.all([
-        trackingPromises
-      ]);
+      // const [trackingHistory] = await Promise.all([
+      //   trackingPromises
+      // ]);
 
       if (hasPermissionError) {
         setInfoMessage('Você não tem permissão para visualizar o histórico de tracking de outros usuários.');
