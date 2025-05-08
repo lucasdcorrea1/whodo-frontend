@@ -4,8 +4,8 @@ import { useCompany } from "contexts/company/CompanyContext";
 import CompanyService from "services/CompanyService";
 import Profile from "./Profile";
 import Search from "./Search";
-import { toast } from "react-toastify";
 import Avatar from "components/@extended/Avatar";
+import { toast } from "react-toastify";
 import { useAuth } from "contexts/auth-reducer/auth";
 import Companies from './Companies';
 
@@ -14,7 +14,6 @@ export default function HeaderContent() {
   const { currentCompany, setCurrentCompany } = useCompany();
   const { isSuperAdmin } = useAuth();
 
-  console.log({currentCompany})
   async function fetchCompanies() {
     try {
       const data = await CompanyService.listCompanies();
@@ -29,8 +28,9 @@ export default function HeaderContent() {
   }
 
   useEffect(() => {
+    if (currentCompany != null) return
     fetchCompanies();
-  }, [setCurrentCompany, currentCompany]);
+  }, [currentCompany]);
 
   useEffect(() => {
     fetchCompanies();
