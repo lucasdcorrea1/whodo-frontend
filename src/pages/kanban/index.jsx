@@ -16,22 +16,8 @@ import { toDatetimeLocalString } from 'components/third-party/Calendar/utils/cal
 import { Box } from '@mui/system';
 import KanbanBoard from 'components/third-party/Kanban/KanbanBoard';
 import { useCompany } from 'contexts/company/CompanyContext';
-
-
-const defaultCardInfo = {
-  id: null,
-  title: '',
-  customData: '',
-  comments: '',
-  status: 'todo',
-  priority: 1,
-};
-
-const defaultDateInfo = {
-  estimatedDelivery: '',
-  developmentHours: '1',
-};
-
+import WebSocketService from 'services/WebSocketService';
+import { useAuth } from 'contexts/auth-reducer/auth';
 
 
 export const initialFormValues = {
@@ -54,8 +40,7 @@ export const mockUsers = [
 const KanbanDefault = () => {
   const { fetchCards, state, createCard, updateCard, updateCardAssignment } = useCards();
   const { currentCompany } = useCompany();
-  const [viewMode, setViewMode] = useState('kanban'); // 'kanban' ou 'list'
-
+  const { isAdmin, isSuperAdmin } = useAuth();
   const {  cards } = state;
 
   const [data, setData] = useState([]);
@@ -297,7 +282,8 @@ const KanbanDefault = () => {
 
     const updatedCard = {
       ...card,
-      estimatedDelivery: newEstimatedDelivery.toISOString()
+      estimatedDelivery: newEstimatedDelivery.toISOString(),
+      userIds: null,
     };
 
     await updateCard(updatedCard);
@@ -309,10 +295,41 @@ const KanbanDefault = () => {
     }
   };
 
-  const handleViewModeChange = (event, newValue) => {
-    setViewMode(newValue);
-  };
+  useEffect(() => {
+    const handleGeneralNotification = (card) => {
+      toast.info(<CustomToast card={card} />, {
+        stacked: true,
+        icon: false,
+        autoClose: 5000,
+      });
+      fetchCards();
+    };
 
+    try {
+      if (isAdmin || isSuperAdmin) {
+        WebSocketService.connect('admin', {
+          role: 'task-notification'
+        }, fetchCards);
+      } else {
+        WebSocketService.connect('geral-user', {
+          role: 'task-notification'
+        }, handleGeneralNotification);
+      }
+      console.log('WebSocket para notificações do calendário conectado');
+    } catch (error) {
+      console.error('Erro ao conectar WebSockets:', error);
+      toast.error('Erro ao conectar aos serviços de notificação', {
+        icon: false,
+        stacked: true,
+        autoClose: 5000
+      });
+    }
+
+    return () => {
+      WebSocketService.disconnect('admin', {role: 'task-notification'});
+      WebSocketService.disconnect('geral-user', {role: 'task-notification'});
+    };
+  }, []);
   return (
     <>
       <Paper sx={{ p: 2}}>

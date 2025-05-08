@@ -203,6 +203,33 @@ const TimeInfoTooltip = ({ data, isTracking, totalTimeConsumed, elapsedTimeForma
             />
           </Box>
         )}
+        {Array.isArray(data?.assignedUsers) && data.assignedUsers.length > 0 && (
+          <Box sx={{ mt: 1 }}>
+            <Typography variant="caption" sx={{ color: '#666', fontSize: '0.75rem', mb: 0.5 }}>
+              Responsáveis:
+            </Typography>
+            <Box display="flex" alignItems="center" gap={0.5}>
+              {data.assignedUsers.map((au, idx) => (
+                <Tooltip key={au.user?.id || idx} title={au.user?.username || 'Usuário'}>
+                  <Avatar
+                    src={au.user?.profile?.image_profile}
+                    sx={{
+                      width: 22,
+                      height: 22,
+                      fontSize: '0.7rem',
+                      bgcolor: au.user?.profile?.image_profile ? 'transparent' : deepPurple[500],
+                      border: '1px solid #fff',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+                      ml: idx === 0 ? 0 : -0.7
+                    }}
+                  >
+                    {!au.user?.profile?.image_profile && getInitials(au.user?.username)}
+                  </Avatar>
+                </Tooltip>
+              ))}
+            </Box>
+          </Box>
+        )}
       </Box>
     </Portal>
   );
@@ -452,22 +479,27 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick }) => {
               </Typography>
             </Box>
           )}
-          {data?.assignedUser && (
-            <Tooltip title={`Responsável: ${data.assignedUser.username || 'Usuário'}`}>
-              <Avatar
-                src={data.assignedUser.profile?.image_profile}
-                sx={{
-                  width: 24,
-                  height: 24,
-                  fontSize: '0.75rem',
-                  bgcolor: data.assignedUser.profile?.image_profile ? 'transparent' : deepPurple[500],
-                  border: '2px solid #fff',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                }}
-              >
-                {!data.assignedUser.profile?.image_profile && getInitials(data.assignedUser.username)}
-              </Avatar>
-            </Tooltip>
+          {Array.isArray(data?.assignedUsers) && data.assignedUsers.length > 0 && (
+            <Box display="flex" alignItems="center" gap={-0.5}>
+              {data.assignedUsers.map((au, idx) => (
+                <Tooltip key={au.user?.id || idx} title={au.user?.username || 'Usuário'}>
+                  <Avatar
+                    src={au.user?.profile?.image_profile}
+                    sx={{
+                      width: 24,
+                      height: 24,
+                      fontSize: '0.75rem',
+                      bgcolor: au.user?.profile?.image_profile ? 'transparent' : deepPurple[500],
+                      border: '2px solid #fff',
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                      ml: idx === 0 ? 0 : -1
+                    }}
+                  >
+                    {!au.user?.profile?.image_profile && getInitials(au.user?.username)}
+                  </Avatar>
+                </Tooltip>
+              ))}
+            </Box>
           )}
         </Box>
       </CardContent>

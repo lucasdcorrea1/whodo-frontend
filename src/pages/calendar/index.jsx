@@ -74,7 +74,7 @@ const formatUTCDate = (date) => {
 
 
 const CalendarDefault = () => {
-  const { isAdmin }= useAuth();
+  const { isAdmin, isSuperAdmin }= useAuth();
   const { fetchCards, state, createCard, updateCard} = useCards();
   const { currentCompany, setCurrentCompany } = useCompany();
   const { isLoading, cards } = state;
@@ -285,13 +285,13 @@ const CalendarDefault = () => {
 
 
     try {
-      if (isAdmin) {
-        WebSocketService.connect('geral', {
-          role: 'calendar'
+      if (isAdmin || isSuperAdmin) {
+        WebSocketService.connect('admin', {
+          role: 'task-notification'
         }, handleGetCards);
       } else {
         WebSocketService.connect('geral-user', {
-          role: 'calendar'
+          role: 'task-notification'
         }, handleGeneralNotification);
       }
       console.log('WebSocket para notificações do calendário conectado');
@@ -305,8 +305,8 @@ const CalendarDefault = () => {
     }
 
     return () => {
-      WebSocketService.disconnect('geral', {role: 'calendar'});
-      WebSocketService.disconnect('geral-user', {role: 'calendar'});
+      WebSocketService.disconnect('admin', {role: 'task-notification'});
+      WebSocketService.disconnect('geral-user', {role: 'task-notification'});
     };
   }, []);
 

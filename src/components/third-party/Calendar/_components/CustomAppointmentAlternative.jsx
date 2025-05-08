@@ -4,7 +4,8 @@ import {
   Box,
   Avatar,
   AvatarGroup,
-  IconButton
+  IconButton,
+  Tooltip
 } from '@mui/material';
 
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -259,8 +260,29 @@ const CustomAppointmentAlternative = (props) => {
               </Box>
             )}
           </Box>
-
-          {data?.assignedUser && (
+          {Array.isArray(data?.assignedUsers) && data.assignedUsers.length > 0 && (
+            <Box display="flex" alignItems="center" gap={-0.5}>
+              {data.assignedUsers.map((au, idx) => (
+                <Tooltip key={au.user?.id || idx} title={au.user?.username || 'Usuário'}>
+                  <Avatar
+                    src={au.user?.profile?.image_profile}
+                    sx={{
+                      width: 24,
+                      height: 24,
+                      fontSize: '0.75rem',
+                      bgcolor: au.user?.profile?.image_profile ? 'transparent' : deepPurple[500],
+                      border: '2px solid #fff',
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                      ml: idx === 0 ? 0 : -1
+                    }}
+                  >
+                    {!au.user?.profile?.image_profile && getInitials(au.user?.username)}
+                  </Avatar>
+                </Tooltip>
+              ))}
+            </Box>
+          )}
+          {/* {data?.assignedUser && (
             <AvatarGroup max={3} spacing="small">
               <Avatar
                 key={getUserNameById(data.assignedUser.id)}
@@ -275,7 +297,7 @@ const CustomAppointmentAlternative = (props) => {
                 {!data.assignedUser.profile?.image_profile && getInitials(data.assignedUser.username)}
               </Avatar>
             </AvatarGroup>
-          )}
+          )} */}
         </Box>
       </Box>
     </Appointments.Appointment>
