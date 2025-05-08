@@ -204,17 +204,16 @@ export default function CompaniesList() {
   const handleCompanySave = async (updatedCompany) => {
     try {
       fetchCompanies();
-    //   if (!editCompany) {
-    //     // A criação da empresa agora é feita através do AccountService no CompanyEditDialog
-    //     setModalOpen(false);
-    //   } else {
-    //     const { id } = editCompany;
-    //     await CompanyService.saveCompany(id, updatedCompany);
-    //     setModalOpen(false);
-    //     setEditCompany(null);
-    //   }
-    //   fetchCompanies();
-    //   toast.success(editCompany ? "Atualizado com sucesso" : "Criado com sucesso");
+      if (!editCompany) {
+        setModalOpen(false);
+      } else {
+        const { id } = editCompany;
+        await CompanyService.saveCompany(id, updatedCompany);
+        setModalOpen(false);
+        setEditCompany(null);
+      }
+      fetchCompanies();
+      toast.success(editCompany ? "Atualizado com sucesso" : "Criado com sucesso");
     } catch (error) {
       toast.error(editCompany ? "Erro ao atualizar empresa" : "Erro ao criar empresa");
     }
