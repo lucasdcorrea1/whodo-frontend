@@ -203,8 +203,8 @@ export default function CompaniesList() {
 
   const handleCompanySave = async (updatedCompany) => {
     try {
+      fetchCompanies();
       if (!editCompany) {
-        await CompanyService.createCompany(updatedCompany);
         setModalOpen(false);
       } else {
         const { id } = editCompany;

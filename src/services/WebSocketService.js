@@ -35,10 +35,10 @@ class WebSocketService {
 
     const roles = this.userRoles ? this.userRoles.join(',') : '';
     switch (type) {
-      case 'geral':
+      case 'admin':
         return `${baseUrl}?group=admin&${new URLSearchParams(params).toString()}`;
       case 'geral-user':
-        return `${baseUrl}?group=${roles}&user=${this.userId}&${new URLSearchParams(params).toString()}`;
+        return `${baseUrl}?group=${roles}&user_id=${this.userId}&${new URLSearchParams(params).toString()}`;
       default:
         throw new Error('Tipo de WebSocket inválido');
     }

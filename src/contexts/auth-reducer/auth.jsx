@@ -2,6 +2,7 @@ import React, { createContext, useContext, useReducer } from 'react';
 import { LOGIN, LOGOUT } from './actions';
 import api from 'utils/api_kanban';
 import apiAuth from 'utils/api_auth';
+import { toast } from 'react-toastify';
 
 const initialState = {
   isLoggedIn: false,
@@ -69,13 +70,16 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('user', JSON.stringify(user));
       api.defaults.headers['Authorization'] = `Bearer ${token}`;
       
+      toast.success("Login realizado com sucesso");
       dispatch({ type: LOGIN, payload: { user, token } });
     } catch (error) {
-      console.error("Erro ao realizar login:", error);
+      toast.error("Erro ao realizar login");
     }
   };
 
   const isAdmin = state.user?.roles?.some(role => role.name === 'admin')
+  const isSuperAdmin = state.user?.roles?.some(role => role.name === 'super.admin')
+  const isUser = state.user?.roles?.some(role => role.name === 'user')
 
   const logout = () => {
     localStorage.removeItem('authToken');
@@ -85,7 +89,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ state, login, logout, isAdmin }}>
+    <AuthContext.Provider value={{ state, login, logout, isAdmin, isSuperAdmin, isUser }}>
       {children}
     </AuthContext.Provider>
   );

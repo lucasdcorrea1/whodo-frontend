@@ -38,6 +38,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PauseIcon from '@mui/icons-material/Pause';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import PersonIcon from '@mui/icons-material/Person';
+import Autocomplete from '@mui/material/Autocomplete';
 
 import {
   priorityOptions,
@@ -218,10 +219,9 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate, mode = 'trac
   const [users, setUsers] = useState([]);
   const [userTrackingStatus, setUserTrackingStatus] = useState({});
   const [activeSessionsTime, setActiveSessionsTime] = useState({});
-  const { state } = useAuth();
+  const { state, isAdmin } = useAuth();
   const userId = state.user?.id;
   
-  const isAdmin = state.user?.roles?.some(role => role.name === 'admin');
 
   useEffect(() => {
     if (isAdmin) {
@@ -234,15 +234,15 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate, mode = 'trac
   useEffect(() => {
     const trackingStatus = {};
     const activeSessions = {};
-    history.forEach(session => {
-      if (session.status === 'active') {
-        trackingStatus[session.userId] = {
-          isTracking: true,
-          startTime: session.startTime
-        };
-        activeSessions[session.userId] = Math.floor((new Date().getTime() - new Date(session.startTime).getTime()) / 1000);
-      }
-    });
+    // history.forEach(session => {
+    //   if (session.status === 'active') {
+    //     trackingStatus[session.userId] = {
+    //       isTracking: true,
+    //       startTime: session.startTime
+    //     };
+    //     activeSessions[session.userId] = Math.floor((new Date().getTime() - new Date(session.startTime).getTime()) / 1000);
+    //   }
+    // });
     setUserTrackingStatus(trackingStatus);
     setActiveSessionsTime(activeSessions);
 
@@ -256,19 +256,19 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate, mode = 'trac
     }
   }, [history, userId]);
 
-  useEffect(() => {
-    const intervalId = setInterval(() => {
-      const updatedTimes = {};
-      history.forEach(session => {
-        if (session.status === 'active') {
-          updatedTimes[session.userId] = Math.floor((new Date().getTime() - new Date(session.startTime).getTime()) / 1000);
-        }
-      });
-      setActiveSessionsTime(updatedTimes);
-    }, 1000);
+  // useEffect(() => {
+  //   const intervalId = setInterval(() => {
+  //     const updatedTimes = {};
+  //     history.forEach(session => {
+  //       if (session.status === 'active') {
+  //         updatedTimes[session.userId] = Math.floor((new Date().getTime() - new Date(session.startTime).getTime()) / 1000);
+  //       }
+  //     });
+  //     setActiveSessionsTime(updatedTimes);
+  //   }, 1000);
 
-    return () => clearInterval(intervalId);
-  }, [history]);
+  //   return () => clearInterval(intervalId);
+  // }, [history]);
 
   useEffect(() => {
     let intervalId;
@@ -509,26 +509,27 @@ const ModalEvent = ({
 }) => {
   const { updateCard, createCard, updateCardAssignment } = useCards();
   const isScheduled = formValues.scheduled || false;
-  const [assignedUser, setAssignedUser] = useState("");
+  const [assignedUsers, setAssignedUsers] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
   const [totalTrackedTime, setTotalTrackedTime] = useState(0);
   const [history, setHistory] = useState([]);
   const [trackingTab, setTrackingTab] = useState(0);
   const [imageUrl, setImageUrl] = useState(formValues.image || '');
   const [uploadingImage, setUploadingImage] = useState(false);
-
+  const { state, isAdmin, isSuperAdmin, isUser } = useAuth();
+  
   const handleFetchTrackingHistory = () => {
-    KanbanService.fetchTrackingHistory(currentEvent.id).then((response) => {
+    // KanbanService.fetchTrackingHistory(currentEvent.id).then((response) => {
     
-      setHistory(response);
-      const totalTime = response.reduce((sum, item) => {
-        if (item.status === 'completed' && item.totalTimeMinutes) {
-          return sum + item.totalTimeMinutes;
-        }
-        return sum;
-      }, 0);
-      setTotalTrackedTime(totalTime);
-    });
+    //   setHistory(response);
+    //   const totalTime = response.reduce((sum, item) => {
+    //     if (item.status === 'completed' && item.totalTimeMinutes) {
+    //       return sum + item.totalTimeMinutes;
+    //     }
+    //     return sum;
+    //   }, 0);
+    //   setTotalTrackedTime(totalTime);
+    // });
   }
 
   useEffect(() => {
@@ -543,21 +544,13 @@ const ModalEvent = ({
     }
   }, [open, currentEvent]);
 
-  const currentPriority = formValues.priority || 0;
-  const priorityObj = priorityOptions.find((p) => p.value === Number(currentPriority));
 
   const handleStartDateChange = (e) => {
     const newStart = e.target.value;
     setFormValues((prev) => {
-      const currentDevHours = Number(prev.developmentHours) || 0;
-      // const newEstimated =
-      //   newStart && currentDevHours
-      //     ? toLocalISOString(new Date(new Date(newStart).getTime() + currentDevHours * 60 * 60 * 1000))
-      //     : '';
       return {
         ...prev,
         startDate: newStart,
-        // endDate: newEstimated,
       };
     });
   };
@@ -571,7 +564,6 @@ const ModalEvent = ({
         ...prev,
         endDate: newEnd,
         developmentHours: devHours,
-        // estimatedDelivery: newEnd
       };
     });
   };
@@ -587,7 +579,6 @@ const ModalEvent = ({
       return {
         ...prev,
         developmentHours: newDevHours,
-        // estimatedDelivery: newEstimated,
         endDate: newEstimated
       };
     });
@@ -618,6 +609,13 @@ const ModalEvent = ({
     setFormValues((prev) => ({ ...prev, image: '' }));
   };
 
+  const getCompanyId = () => {
+    if (isAdmin || isSuperAdmin) {
+      return formValues.companyId;
+    }
+    return state.user.companyId;
+  }
+
   const onSave = async () => {
     const { isEditing } = formValues;
 
@@ -638,32 +636,28 @@ const ModalEvent = ({
       endDate: new Date(formValues.endDate),
       estimatedDelivery: newEstimatedDelivery.toISOString(),
       developmentHours: Number(formValues.developmentHours),
-      companyId: formValues.companyId,
+      companyId: getCompanyId(),
       isEditing: !!formValues.isEditing,
-      userId: assignedUser || null,
+      userIds: assignedUsers || null,
       imageUrl: imageUrl || '',
     };
 
     try {
       if (isEditing) {
-        delete updatedCards.company;
         await updateCard(updatedCards);
-        
-        if (assignedUser) {
+        if (assignedUsers && assignedUsers.length > 0) {
           await updateCardAssignment({
             card_id: updatedCards.id,
-            user_id: assignedUser
+            user_ids: assignedUsers
           });
         }
         onClose();
       } else {
-        delete updatedCards.id;
         const res = await createCard(updatedCards);
-        
-        if (assignedUser) {
+        if (assignedUsers && assignedUsers.length > 0) {
           await updateCardAssignment({
             card_id: res.id,
-            user_id: assignedUser
+            user_ids: assignedUsers
           });
         }
         onClose();
@@ -672,18 +666,18 @@ const ModalEvent = ({
       console.error('Erro ao salvar card:', error);
     }
 
-    setAssignedUser(false);
+    setAssignedUsers([]);
   };
 
   const [users, setUsers] = useState(null);
   const [companies, setCompanies] = useState(null);
   useEffect(() => {
     if (!open) {
-      setAssignedUser(false);
+      setAssignedUsers([]);
       return;
     };
 
-    setAssignedUser(currentEvent?.assignedUser?.id || false);
+    setAssignedUsers(currentEvent?.assignedUsers?.map(u => u.user_id) || []);
 
     CompanyService.listCompanies().then((response) => {
       setCompanies(response);
@@ -692,11 +686,8 @@ const ModalEvent = ({
     UserService.getUsers().then((response) => {
       setUsers(response);
     });
-  }, [open]);
+  }, [open, currentEvent]);
 
-  const handleTabChange = (event, newValue) => {
-    setActiveTab(newValue);
-  };
 
   return (
     <Dialog 
@@ -754,7 +745,7 @@ const ModalEvent = ({
                 <Avatar sx={{ bgcolor: 'primary.main', width: 32, height: 32 }}>
                   <PersonIcon />
                 </Avatar>
-                <Typography>{users?.find(u => u.id === assignedUser)?.username || 'Sem responsável'}</Typography>
+                {/* <Typography>{users?.find(u => u.id === assignedUser)?.username || 'Sem responsável'}</Typography> */}
               </Box>
               <Divider sx={{ my: 1 }} />
               <FormControl fullWidth size="small" sx={{ mb: 2 }}>
@@ -785,9 +776,10 @@ const ModalEvent = ({
                   ))}
                 </Select>
               </FormControl>
-              <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-                <InputLabel id="project-label">Projeto</InputLabel>
-                <Select
+              {isAdmin || isSuperAdmin && (
+                <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+                  <InputLabel id="project-label">Projeto</InputLabel>
+                  <Select
                   labelId="project-label"
                   name="company"
                   value={formValues.companyId}
@@ -797,21 +789,45 @@ const ModalEvent = ({
                   {companies && companies.map((company) => (
                     <MenuItem key={company.id} value={company.id}>{company.name}</MenuItem>
                   ))}
-                </Select>
-              </FormControl>
+                  </Select>
+                </FormControl>
+              )}
               <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-                <InputLabel id="assigned-user-label">Responsável</InputLabel>
-                <Select
-                  labelId="assigned-user-label"
-                  name="assignedUser"
-                  value={assignedUser}
-                  onChange={e => setAssignedUser(e.target.value)}
-                  label="Responsável"
-                >
-                  {users && users.map((user) => (
-                    <MenuItem key={user.id} value={user.id}>{user.username}</MenuItem>
-                  ))}
-                </Select>
+                <Autocomplete
+                  multiple
+                  id="assigned-users"
+                  options={users || []}
+                  value={users?.filter(u => assignedUsers.includes(u.id)) || []}
+                  onChange={(event, newValue) => setAssignedUsers(newValue.map(u => u.id))}
+                  getOptionLabel={(option) => option.username}
+                  renderOption={(props, option) => (
+                    <li {...props} key={option.id}>
+                      <Avatar src={option.avatarUrl} sx={{ width: 24, height: 24, mr: 1 }}>
+                        {!option.avatarUrl && option.username[0]}
+                      </Avatar>
+                      {option.username}
+                    </li>
+                  )}
+                  renderTags={(selected, getTagProps) =>
+                    selected.map((option, index) => (
+                      <Chip
+                        key={option.id}
+                        avatar={<Avatar src={option.avatarUrl}>{!option.avatarUrl && option.username[0]}</Avatar>}
+                        label={option.username}
+                        {...getTagProps({ index })}
+                        sx={{ fontSize: 13 }}
+                      />
+                    ))
+                  }
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
+                  disableCloseOnSelect
+                  fullWidth
+                  size="small"
+                  renderInput={(params) => (
+                    <TextField {...params} label="Responsáveis" placeholder="Selecione os responsáveis..." />
+                  )}
+                  sx={{ mb: 2 }}
+                />
               </FormControl>
               {/* Upload de Imagem */}
               <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>

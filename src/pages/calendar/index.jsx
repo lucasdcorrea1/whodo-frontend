@@ -74,7 +74,7 @@ const formatUTCDate = (date) => {
 
 
 const CalendarDefault = () => {
-  const { isAdmin }= useAuth();
+  const { isAdmin, isSuperAdmin }= useAuth();
   const { fetchCards, state, createCard, updateCard} = useCards();
   const { currentCompany, setCurrentCompany } = useCompany();
   const { isLoading, cards } = state;
@@ -107,26 +107,26 @@ const CalendarDefault = () => {
   }, [formValues.startDate, formValues.endDate]);
 
   const fetchHistory = async (userId = null) => {
-    setLoadingHistory(true);
+    // setLoadingHistory(true);
 
-    try {
-      const res = await KanbanService.fetchAllTrackingHistory(userId);
+    // try {
+    //   const res = await KanbanService.fetchAllTrackingHistory(userId);
     
-      if (!res.ok) {
-        throw new Error('Erro ao buscar histórico');
-      }
+    //   if (!res.ok) {
+    //     throw new Error('Erro ao buscar histórico');
+    //   }
       
-      setHistory(res);
-    } catch (error) {
-      console.error('Erro ao buscar histórico:', error);
-      toast.error('Erro ao buscar histórico de rastreio', {
-        icon: false,
-        stacked: true,
-        autoClose: 5000
-      });
-    } finally {
-      setLoadingHistory(false);
-    }
+    //   setHistory(res);
+    // } catch (error) {
+    //   console.error('Erro ao buscar histórico:', error);
+    //   toast.error('Erro ao buscar histórico de rastreio', {
+    //     icon: false,
+    //     stacked: true,
+    //     autoClose: 5000
+    //   });
+    // } finally {
+    //   setLoadingHistory(false);
+    // }
   };
 
   const fetchUsers = async () => {
@@ -285,13 +285,13 @@ const CalendarDefault = () => {
 
 
     try {
-      if (isAdmin) {
-        WebSocketService.connect('geral', {
-          role: 'calendar'
+      if (isAdmin || isSuperAdmin) {
+        WebSocketService.connect('admin', {
+          role: 'task-notification'
         }, handleGetCards);
       } else {
         WebSocketService.connect('geral-user', {
-          role: 'calendar'
+          role: 'task-notification'
         }, handleGeneralNotification);
       }
       console.log('WebSocket para notificações do calendário conectado');
@@ -305,8 +305,8 @@ const CalendarDefault = () => {
     }
 
     return () => {
-      WebSocketService.disconnect('geral', {role: 'calendar'});
-      WebSocketService.disconnect('geral-user', {role: 'calendar'});
+      WebSocketService.disconnect('admin', {role: 'task-notification'});
+      WebSocketService.disconnect('geral-user', {role: 'task-notification'});
     };
   }, []);
 
@@ -334,7 +334,6 @@ const CalendarDefault = () => {
 
   return (
     <>
-      {/* <Paper sx={{ p: 2}}> */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
           <Button
             variant="contained"
