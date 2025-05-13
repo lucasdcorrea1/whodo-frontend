@@ -15,6 +15,9 @@ import KanbanDefault from 'pages/kanban';
 import TrackingCalendar from 'pages/tracking-calendar';
 import TaskListPage from 'pages/task-list';
 import TimeClockPage from 'pages/time-clock';
+import AutomationList from 'pages/automation/list/index';
+import AutomationCreate from 'pages/automation/create/index';
+import AutomationEdit from 'pages/automation/edit';
 
 const getComponent = (id) => {
   switch (id) {
@@ -43,6 +46,12 @@ const getComponent = (id) => {
       return <CompaniesDefault />;
     case 'users_list':
       return <UsersDefault />;
+    case 'automation':
+      return <AutomationList />;
+    case 'automation-create':
+      return <AutomationCreate />;
+    case 'automation-edit':
+      return <AutomationEdit />;
     default:
       return <DashboardDefault />;
   }
@@ -70,6 +79,22 @@ export const ProtectedRoutes = () => {
     }
     return null;
   }).flat().filter(Boolean);
+
+  // // Adicionar rotas de automação
+  routes.push(
+    {
+      path: 'automation',
+      element: <AutomationList />
+    },
+    {
+      path: 'automation/create',
+      element: <AutomationCreate />
+    },
+    {
+      path: 'automation/edit/:id',
+      element: <AutomationEdit />
+    }
+  );
 
   console.log({routes});
   const element = useRoutes([

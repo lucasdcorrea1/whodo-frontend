@@ -2,7 +2,7 @@ import api from "utils/api_kanban";
 import apiTracking from "utils/api_tracking";
 const KanbanService = {
   getCards: async () => {
-    const response = await api.get('/api/v1/cards');
+    const response = await api.get('/api/v1/tasks');
     
     if (response.status !== 200) {
       throw new Error('Erro ao buscar cards');
@@ -82,7 +82,7 @@ const KanbanService = {
   },
 
   updateCard: async (cardId, cardData) => {
-    const response = await api.put(`/api/v1/cards/${cardId}`, cardData);
+    const response = await api.put(`/api/v1/tasks/${cardId}`, cardData);
     
     if (response.status !== 200) {
       throw new Error('Erro ao atualizar card');
@@ -93,7 +93,7 @@ const KanbanService = {
 
   updateCardAssignment: async (cardId, userId) => {
     try {
-      const response = await api.post(`/api/v1/cards/${cardId}/assignment`, { userId });
+      const response = await api.post(`/api/v1/tasks/${cardId}/assignment`, { userId });
       return response.data;
     } catch (error) {
       console.error('Erro ao atribuir usuário ao card:', error);

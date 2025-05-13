@@ -42,7 +42,7 @@ export const CardsProvider = ({ children }) => {
     dispatch({ type: 'CREATE_CARDS_START' });
     try {
       
-      const response = await api.post(`/api/v1/cards` ,{
+      const response = await api.post(`/api/v1/tasks` ,{
         ...card
       });
 
@@ -58,7 +58,7 @@ export const CardsProvider = ({ children }) => {
   const fetchCards = async (companyId) => {
     dispatch({ type: 'FETCH_CARDS_START' });
     try {
-      const response = await api.get(`/api/v1/cards${companyId ? `?companyId=${companyId}` :  ''}`);
+      const response = await api.get(`/api/v1/tasks${companyId ? `?companyId=${companyId}` :  ''}`);
       const cards = response.data;
       dispatch({ type: 'FETCH_CARDS_SUCCESS', payload: cards });
     } catch (error) {
@@ -70,7 +70,7 @@ export const CardsProvider = ({ children }) => {
     dispatch({ type: 'UPDATE_CARDS_START', payload: card });
 
     try {
-      const response = await api.put(`/api/v1/cards/${card.id}` , {
+      const response = await api.put(`/api/v1/tasks/${card.id}` , {
         ...card
       });
       const cards = response.data;
@@ -84,7 +84,7 @@ export const CardsProvider = ({ children }) => {
   const updateCardAssignment = async (cardAssignment) => {
     dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_START' });
     try {
-      const response = await api.post(`/api/v1/cards/users`, cardAssignment);
+      const response = await api.post(`/api/v1/tasks/users`, cardAssignment);
       const cards = response.data;
       dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_SUCCESS', payload: cards });
       return cards;
@@ -98,7 +98,7 @@ export const CardsProvider = ({ children }) => {
   const updateCardCompany = async (cardAssignment) => {
     dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_START' });
     try {
-      const response = await api.post(`/api/v1/cards/users`, cardAssignment);
+      const response = await api.post(`/api/v1/tasks/users`, cardAssignment);
       const cards = response.data;
       dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_SUCCESS', payload: cards });
       return cards;

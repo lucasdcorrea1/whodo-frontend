@@ -14,7 +14,8 @@ const menuPermissionMap = {
   calendar: 'view_calendar',
   'task-list-view': 'view_task_list',
   'themeEditor': 'view_themes',
-  'time-clock': 'time-clock'
+  'time-clock': 'time-clock',
+  'automation': 'view_automation'
 };
 
 export const hasMenuPermission = (menuKey, permissions) => {
@@ -41,7 +42,8 @@ export const hasMenuPermission = (menuKey, permissions) => {
       'view_calendar': ['edit_calendar'],
       'view_task_list': ['edit_task_list'],
       'view_themes': ['edit_themes'],
-      'time-clock': ['time-clock']
+      'time-clock': ['time-clock'],
+      'view_automation': ['edit_automation']
     };
 
     if (relatedPermissions[requiredPermission]) {

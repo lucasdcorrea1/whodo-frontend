@@ -8,6 +8,7 @@ import orders from 'menu-items/orders';
 import companies from 'menu-items/companies';
 import tracking from 'menu-items/tracking';
 import taskList from 'menu-items/task-list';
+import automation from 'menu-items/automation';
 import { useAuth } from 'contexts/auth-reducer/auth';
 import PermissionService from 'services/PermissionService';
 import AuthUserService from 'services/AuthUserService';
@@ -41,7 +42,7 @@ export const MenuProvider = ({ children }) => {
   const loadMenuItems = async (permissions) => {
     try {
       setIsLoading(true);
-      const allItems = [kanban, tracking, taskList, users, pages, orders, companies, ecommerce];
+      const allItems = [kanban, tracking, taskList, users, pages, orders, companies, ecommerce, automation];
       const filtered = await filterMenuItems(allItems, permissions);
       setFilteredItems(filtered);
     } catch (error) {

@@ -12,7 +12,7 @@ const CommentService = {
   },
 
   getCardComments: async (cardId) => {
-    const response = await api_comment.get(`/api/v1/cards/${cardId}/comments`);
+    const response = await api_comment.get(`/api/v1/tasks/${cardId}/comments`);
     return response.data;
   }
 };
