@@ -14,6 +14,7 @@ import CalendarDefault from 'pages/calendar';
 import KanbanDefault from 'pages/kanban';
 import TrackingCalendar from 'pages/tracking-calendar';
 import TaskListPage from 'pages/task-list';
+import TimeClockPage from 'pages/time-clock';
 
 const getComponent = (id) => {
   switch (id) {
@@ -25,6 +26,8 @@ const getComponent = (id) => {
       return <TrackingCalendar />;
     case 'task-list-view':
       return <TaskListPage />;
+    case 'time-clock':
+      return <TimeClockPage />;
     case 'stock':
     case 'products_stock_group':
       return <StockGroupDefault />;

@@ -330,6 +330,11 @@ const KanbanDefault = () => {
       WebSocketService.disconnect('geral-user', {role: 'task-notification'});
     };
   }, []);
+
+  const handleTrackingUpdate = (cardId, trackingStatus) => {
+    handleGetCards()
+  };
+
   return (
     <>
       <Paper sx={{ p: 2}}>
@@ -360,6 +365,7 @@ const KanbanDefault = () => {
                 onWeeklyUpdate={onWeeklyUpdate}
                 openEditModal={openEditModal}
                 openCreateModal={openCreateModal}
+                handleTrackingUpdate={handleTrackingUpdate}
               />
             </Box>
           </Paper>

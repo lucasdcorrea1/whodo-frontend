@@ -9,6 +9,11 @@ import {
   Avatar,
   Tooltip,
   Portal,
+  List,
+  ListItem,
+  ListItemIcon,
+  ListItemText,
+  CircularProgress,
 } from '@mui/material';
 
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
@@ -21,9 +26,12 @@ import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import RemoveIcon from '@mui/icons-material/Remove';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import Timer from '@mui/icons-material/Timer';
 
 import { deepPurple } from '@mui/material/colors';
 import { mockUsers } from 'pages/calendar';
+import { useAuth } from 'contexts/auth-reducer/auth';
+import TrackingService from 'services/TrackingService';
 
 const statusColors = {
   todo: '#f44336',
@@ -70,15 +78,28 @@ function msToHHMMSS(ms) {
   return `${hh}:${mm}:${ss}`;
 }
 
-const calculateTotalTimeConsumed = (workSessions) => {
-  if (!workSessions || !Array.isArray(workSessions)) return 0;
-  return workSessions.reduce((total, session) => {
-    if (session.endTime) {
-      const start = new Date(session.startTime);
-      const end = new Date(session.endTime);
-      return total + Math.round((end - start) / 1000 / 60);
+const calculateTotalTimeConsumed = (timeTracking) => {
+  if (!timeTracking || !Array.isArray(timeTracking)) return 0;
+  
+  const now = Date.now();
+  return timeTracking.reduce((total, session) => {
+    // Se já temos o totalTimeMinutes, usamos ele diretamente
+    if (session.totalTimeMinutes) {
+      return total + session.totalTimeMinutes;
     }
-    return total;
+    
+    // Se não temos totalTimeMinutes, calculamos a partir das datas
+    const start = new Date(session.startTime).getTime();
+    const end = session.endTime ? new Date(session.endTime).getTime() : now;
+    
+    // Validação para garantir que o tempo é positivo
+    if (end < start) return total;
+    
+    // Calcula o tempo em minutos
+    const sessionTime = Math.round((end - start) / 1000 / 60);
+    
+    // Validação para garantir que o tempo não é negativo
+    return total + (sessionTime > 0 ? sessionTime : 0);
   }, 0);
 };
 
@@ -108,7 +129,25 @@ const getPriorityLabel = (priority) => {
   }
 };
 
-const TimeInfoTooltip = ({ data, isTracking, totalTimeConsumed, elapsedTimeFormatted, isOverTime, anchorEl }) => {
+function formatDateTime(dateStr) {
+  if (!dateStr) return 'N/A';
+  return new Date(dateStr).toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function formatDurationFromMinutes(minutes) {
+  if (!minutes && minutes !== 0) return 'N/A';
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = Math.floor(minutes % 60);
+  return `${hours.toString().padStart(2, '0')}:${remainingMinutes.toString().padStart(2, '0')}`;
+}
+
+const UsersTooltip = ({ users, anchorEl }) => {
   if (!anchorEl) return null;
 
   const rect = anchorEl.getBoundingClientRect();
@@ -119,8 +158,8 @@ const TimeInfoTooltip = ({ data, isTracking, totalTimeConsumed, elapsedTimeForma
         sx={{
           position: 'fixed',
           top: rect.bottom + 8,
-          left: rect.right - 220,
-          width: 220,
+          left: rect.left,
+          width: 280,
           backgroundColor: '#fff',
           borderRadius: 1,
           boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
@@ -129,6 +168,79 @@ const TimeInfoTooltip = ({ data, isTracking, totalTimeConsumed, elapsedTimeForma
           display: 'flex',
           flexDirection: 'column',
           gap: 1,
+          border: '1px solid rgba(0,0,0,0.1)',
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            top: -6,
+            left: 20,
+            width: 12,
+            height: 12,
+            backgroundColor: '#fff',
+            transform: 'rotate(45deg)',
+            borderLeft: '1px solid rgba(0,0,0,0.1)',
+            borderTop: '1px solid rgba(0,0,0,0.1)'
+          }
+        }}
+      >
+        <Typography variant="subtitle2" sx={{ mb: 1, color: '#666' }}>
+          Responsáveis
+        </Typography>
+        <List dense sx={{ p: 0 }}>
+          {users.map((au) => (
+            <ListItem key={au.user?.id} sx={{ px: 1, py: 0.5 }}>
+              <ListItemIcon sx={{ minWidth: 36 }}>
+                <Avatar
+                  src={au.user?.profile?.image_profile}
+                  sx={{
+                    width: 28,
+                    height: 28,
+                    fontSize: '0.8rem',
+                    bgcolor: au.user?.profile?.image_profile ? 'transparent' : deepPurple[500]
+                  }}
+                >
+                  {!au.user?.profile?.image_profile && getInitials(au.user?.username)}
+                </Avatar>
+              </ListItemIcon>
+              <ListItemText
+                primary={au.user?.username}
+                secondary={au.user?.email}
+                primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 500 }}
+                secondaryTypographyProps={{ fontSize: '0.75rem' }}
+              />
+            </ListItem>
+          ))}
+        </List>
+      </Box>
+    </Portal>
+  );
+};
+
+const TimeInfoTooltip = ({ data, isTracking, totalTimeConsumed, elapsedTimeFormatted, isOverTime, anchorEl }) => {
+  if (!anchorEl) return null;
+
+  const rect = anchorEl.getBoundingClientRect();
+  const estimatedHours = data?.developmentHours || 0;
+  const consumedHours = totalTimeConsumed / 60;
+  const remainingHours = Math.max(0, estimatedHours - consumedHours);
+  const progressPercentage = Math.min((consumedHours / estimatedHours) * 100, 100);
+
+  return (
+    <Portal>
+      <Box
+        sx={{
+          position: 'fixed',
+          top: rect.bottom + 8,
+          left: rect.right - 280,
+          width: 280,
+          backgroundColor: '#fff',
+          borderRadius: 1,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+          p: 1.5,
+          zIndex: 9999,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 1.5,
           border: '1px solid rgba(0,0,0,0.1)',
           '&::before': {
             content: '""',
@@ -144,107 +256,107 @@ const TimeInfoTooltip = ({ data, isTracking, totalTimeConsumed, elapsedTimeForma
           }
         }}
       >
-        <Box display="flex" alignItems="center" justifyContent="space-between">
-          <Box display="flex" alignItems="center" gap={0.5}>
-            <AccessTimeIcon sx={{ fontSize: 14, color: '#666' }} />
-            <Typography variant="caption" sx={{ color: '#666', fontSize: '0.75rem' }}>
-              Estimado:
+        <Box>
+          <Typography variant="subtitle2" sx={{ mb: 1, color: '#666' }}>
+            Tempo Estimado
+          </Typography>
+          <Box display="flex" alignItems="center" gap={1}>
+            <AccessTimeIcon sx={{ fontSize: 16, color: '#666' }} />
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              {formatDuration(estimatedHours)}
             </Typography>
           </Box>
-          <Typography variant="caption" sx={{ fontWeight: 500, fontSize: '0.75rem' }}>
-            {formatDuration(data.developmentHours)}
-          </Typography>
         </Box>
-        <Box display="flex" alignItems="center" justifyContent="space-between">
-          <Box display="flex" alignItems="center" gap={0.5}>
-            <PersonIcon sx={{ fontSize: 14, color: '#666' }} />
-            <Typography variant="caption" sx={{ color: '#666', fontSize: '0.75rem' }}>
-              Consumido:
+
+        <Box>
+          <Typography variant="subtitle2" sx={{ mb: 1, color: '#666' }}>
+            Tempo Consumido
+          </Typography>
+          <Box display="flex" alignItems="center" gap={1}>
+            <PersonIcon sx={{ fontSize: 16, color: '#666' }} />
+            <Typography 
+              variant="body2" 
+              sx={{ 
+                fontWeight: 500,
+                color: isOverTime ? '#f44336' : 'inherit'
+              }}
+            >
+              {formatDurationFromMinutes(totalTimeConsumed)}
             </Typography>
           </Box>
-          <Typography 
-            variant="caption" 
-            sx={{ 
-              fontWeight: 500, 
-              fontSize: '0.75rem',
-              color: isOverTime ? '#f44336' : 'inherit'
-            }}
-          >
-            {formatDuration(totalTimeConsumed / 60)}
-          </Typography>
         </Box>
+
         {isTracking && (
-          <Box display="flex" alignItems="center" justifyContent="space-between">
-            <Box display="flex" alignItems="center" gap={0.5}>
-              <PlayArrowIcon sx={{ fontSize: 14, color: '#4caf50' }} />
-              <Typography variant="caption" sx={{ color: '#666', fontSize: '0.75rem' }}>
-                Em andamento:
+          <Box>
+            <Typography variant="subtitle2" sx={{ mb: 1, color: '#666' }}>
+              Em Andamento
+            </Typography>
+            <Box display="flex" alignItems="center" gap={1}>
+              <PlayArrowIcon sx={{ fontSize: 16, color: '#4caf50' }} />
+              <Typography variant="body2" sx={{ fontWeight: 500, color: '#4caf50' }}>
+                {elapsedTimeFormatted}
               </Typography>
             </Box>
-            <Typography variant="caption" sx={{ fontWeight: 500, fontSize: '0.75rem', color: '#4caf50' }}>
-              {elapsedTimeFormatted}
-            </Typography>
           </Box>
         )}
-        {isTracking && (
-          <Box sx={{ mt: 0.5 }}>
-            <LinearProgress
-              variant="determinate"
-              value={Math.min((totalTimeConsumed / 60) / (data?.developmentHours || 1) * 100, 100)}
-              sx={{
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: '#e0e0e0',
-                '& .MuiLinearProgress-bar': {
-                  backgroundColor: isOverTime ? '#f44336' : '#4caf50',
-                  borderRadius: 2
-                }
+
+        <Box>
+          <Typography variant="subtitle2" sx={{ mb: 1, color: '#666' }}>
+            Tempo Restante
+          </Typography>
+          <Box display="flex" alignItems="center" gap={1}>
+            <Timer sx={{ fontSize: 16, color: '#666' }} />
+            <Typography 
+              variant="body2" 
+              sx={{ 
+                fontWeight: 500,
+                color: isOverTime ? '#f44336' : 'inherit'
               }}
-            />
-          </Box>
-        )}
-        {Array.isArray(data?.assignedUsers) && data.assignedUsers.length > 0 && (
-          <Box sx={{ mt: 1 }}>
-            <Typography variant="caption" sx={{ color: '#666', fontSize: '0.75rem', mb: 0.5 }}>
-              Responsáveis:
+            >
+              {formatDurationFromMinutes(Math.max(0, (estimatedHours * 60) - totalTimeConsumed))}
             </Typography>
-            <Box display="flex" alignItems="center" gap={0.5}>
-              {data.assignedUsers.map((au, idx) => (
-                <Tooltip key={au.user?.id || idx} title={au.user?.username || 'Usuário'}>
-                  <Avatar
-                    src={au.user?.profile?.image_profile}
-                    sx={{
-                      width: 22,
-                      height: 22,
-                      fontSize: '0.7rem',
-                      bgcolor: au.user?.profile?.image_profile ? 'transparent' : deepPurple[500],
-                      border: '1px solid #fff',
-                      boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
-                      ml: idx === 0 ? 0 : -0.7
-                    }}
-                  >
-                    {!au.user?.profile?.image_profile && getInitials(au.user?.username)}
-                  </Avatar>
-                </Tooltip>
-              ))}
-            </Box>
           </Box>
-        )}
+        </Box>
+
+        <Box sx={{ mt: 0.5 }}>
+          <LinearProgress
+            variant="determinate"
+            value={progressPercentage}
+            sx={{
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: '#e0e0e0',
+              '& .MuiLinearProgress-bar': {
+                backgroundColor: isOverTime ? '#f44336' : '#4caf50',
+                borderRadius: 3
+              }
+            }}
+          />
+          <Typography variant="caption" sx={{ mt: 0.5, display: 'block', textAlign: 'right', color: '#666' }}>
+            {Math.round(progressPercentage)}% concluído
+          </Typography>
+        </Box>
       </Box>
     </Portal>
   );
 };
 
-const CustomAppointmentAlternativeKanban = ({ data, style, onClick }) => {
-  const totalTimeConsumed = calculateTotalTimeConsumed(data?.workSessions);
+const CustomAppointmentAlternativeKanban = ({ data, style, onClick, onTrackingUpdate }) => {
+  const totalTimeConsumed = calculateTotalTimeConsumed(data?.timeTracking);
   const [elapsed, setElapsed] = useState(0);
   const [showTimeInfo, setShowTimeInfo] = useState(false);
+  const [showUsersInfo, setShowUsersInfo] = useState(false);
+  const [loading, setLoading] = useState(false);
   const timeInfoRef = useRef(null);
+  const usersInfoRef = useRef(null);
+  const { state } = useAuth();
+  const currentUserId = state.user?.id;
   
   useEffect(() => {
     let intervalId;
-    if (data?.tracking?.trackingStartedAt) {
-      const start = new Date(data.tracking.trackingStartedAt).getTime();
+    const activeTracking = data?.timeTracking?.find(t => t.status === 'active');
+    if (activeTracking?.startTime) {
+      const start = new Date(activeTracking.startTime).getTime();
       intervalId = setInterval(() => {
         setElapsed(Date.now() - start);
       }, 1000);
@@ -254,18 +366,33 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick }) => {
     return () => {
       if (intervalId) clearInterval(intervalId);
     };
-  }, [data?.tracking?.trackingStartedAt]);
+  }, [data?.timeTracking]);
   
-  const handleToggleTracking = (e) => {
+  const handleToggleTracking = async (e) => {
     e.stopPropagation();
-    if (data?.tracking?.trackingStartedAt) {
-      onStopTracking(data.id);
-    } else {
-      onStartTracking(data.id);
+    try {
+      setLoading(true);
+      const activeTracking = data?.timeTracking?.find(t => t.status === 'active' && t.userId === currentUserId);
+      
+      if (activeTracking) {
+        await TrackingService.stopTracking(data.id, currentUserId);
+      } else {
+        await TrackingService.startTracking(data.id, currentUserId);
+      }
+      
+      if (onTrackingUpdate) {
+        onTrackingUpdate(data.id);
+      }
+    } catch (error) {
+      console.error('Erro ao atualizar tracking:', error);
+      // Aqui você pode adicionar uma notificação de erro se desejar
+    } finally {
+      setLoading(false);
     }
   };
   
-  const isTracking = !!data?.tracking?.trackingStartedAt;
+  const canTrack = data?.assignedUsers?.some(au => au.user_id === currentUserId);
+  const isTracking = !!data?.timeTracking?.find(t => t.status === 'active' && t.userId === currentUserId);
   const elapsedTimeFormatted = msToHHMMSS(elapsed);
   const isOverTime = (totalTimeConsumed / 60) > (data?.developmentHours || 0);
 
@@ -424,21 +551,28 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick }) => {
               position: 'relative'
             }}
           >
-            {isTracking && (
+            {canTrack && (
               <Box
                 onClick={(e) => {
                   e.stopPropagation();
                   handleToggleTracking(e);
                 }}
                 sx={{
-                  cursor: 'pointer',
+                  cursor: loading ? 'not-allowed' : 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  color: '#f44336',
-                  '&:hover': { opacity: 0.8 }
+                  color: isTracking ? '#f44336' : '#4caf50',
+                  opacity: loading ? 0.7 : 1,
+                  '&:hover': { opacity: loading ? 0.7 : 0.8 }
                 }}
               >
-                <StopIcon fontSize="small" />
+                {loading ? (
+                  <CircularProgress size={20} color="inherit" />
+                ) : isTracking ? (
+                  <StopIcon fontSize="small" />
+                ) : (
+                  <PlayArrowIcon fontSize="small" />
+                )}
               </Box>
             )}
             <Box
@@ -480,7 +614,15 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick }) => {
             </Box>
           )}
           {Array.isArray(data?.assignedUsers) && data.assignedUsers.length > 0 && (
-            <Box display="flex" alignItems="center" gap={-0.5}>
+            <Box 
+              ref={usersInfoRef}
+              onMouseEnter={() => setShowUsersInfo(true)}
+              onMouseLeave={() => setShowUsersInfo(false)}
+              display="flex" 
+              alignItems="center" 
+              gap={-0.5}
+              sx={{ cursor: 'pointer' }}
+            >
               {data.assignedUsers.map((au, idx) => (
                 <Tooltip key={au.user?.id || idx} title={au.user?.username || 'Usuário'}>
                   <Avatar
@@ -499,6 +641,12 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick }) => {
                   </Avatar>
                 </Tooltip>
               ))}
+              {showUsersInfo && (
+                <UsersTooltip
+                  users={data.assignedUsers}
+                  anchorEl={usersInfoRef.current}
+                />
+              )}
             </Box>
           )}
         </Box>

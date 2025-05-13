@@ -39,6 +39,7 @@ import PauseIcon from '@mui/icons-material/Pause';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import PersonIcon from '@mui/icons-material/Person';
 import Autocomplete from '@mui/material/Autocomplete';
+import useTracking from 'hooks/useTracking';
 
 import {
   priorityOptions,
@@ -208,20 +209,24 @@ const TrackerHistoryList = ({
   );
 };
 
-const TrackingHistorySection = ({ cardId, history, onHistoryUpdate, mode = 'tracker' }) => {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [isTracking, setIsTracking] = useState(false);
-  const [trackingStartedAt, setTrackingStartedAt] = useState(null);
-  const [elapsedTime, setElapsedTime] = useState(0);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+const TrackingHistorySection = ({ cardId, onHistoryUpdate, mode = 'tracker' }) => {
+  const {
+    isTracking,
+    elapsedTime,
+    history,
+    error,
+    loading,
+    startTracking,
+    stopTracking,
+    pauseTracking,
+    resumeTracking,
+    loadHistory
+  } = useTracking(cardId);
+
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [users, setUsers] = useState([]);
-  const [userTrackingStatus, setUserTrackingStatus] = useState({});
-  const [activeSessionsTime, setActiveSessionsTime] = useState({});
   const { state, isAdmin } = useAuth();
   const userId = state.user?.id;
-  
 
   useEffect(() => {
     if (isAdmin) {
@@ -231,145 +236,153 @@ const TrackingHistorySection = ({ cardId, history, onHistoryUpdate, mode = 'trac
     }
   }, [isAdmin]);
 
-  useEffect(() => {
-    const trackingStatus = {};
-    const activeSessions = {};
-    // history.forEach(session => {
-    //   if (session.status === 'active') {
-    //     trackingStatus[session.userId] = {
-    //       isTracking: true,
-    //       startTime: session.startTime
-    //     };
-    //     activeSessions[session.userId] = Math.floor((new Date().getTime() - new Date(session.startTime).getTime()) / 1000);
-    //   }
-    // });
-    setUserTrackingStatus(trackingStatus);
-    setActiveSessionsTime(activeSessions);
-
-    const activeSession = history?.find(session => session.status === 'active' && session.userId === userId);
-    if (activeSession) {
-      setIsTracking(true);
-      setTrackingStartedAt(activeSession.startTime);
-    } else {
-      setIsTracking(false);
-      setTrackingStartedAt(null);
-    }
-  }, [history, userId]);
-
-  // useEffect(() => {
-  //   const intervalId = setInterval(() => {
-  //     const updatedTimes = {};
-  //     history.forEach(session => {
-  //       if (session.status === 'active') {
-  //         updatedTimes[session.userId] = Math.floor((new Date().getTime() - new Date(session.startTime).getTime()) / 1000);
-  //       }
-  //     });
-  //     setActiveSessionsTime(updatedTimes);
-  //   }, 1000);
-
-  //   return () => clearInterval(intervalId);
-  // }, [history]);
-
-  useEffect(() => {
-    let intervalId;
-    if (isTracking && trackingStartedAt) {
-      intervalId = setInterval(() => {
-        const startTime = new Date(trackingStartedAt).getTime();
-        const currentTime = new Date().getTime();
-        const elapsed = Math.floor((currentTime - startTime) / (1000 * 60));
-        const elapsedSecs = Math.floor((currentTime - startTime) / 1000);
-        setElapsedTime(elapsed);
-        setElapsedSeconds(elapsedSecs);
-      }, 1000);
-    }
-
-    return () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
-    };
-  }, [isTracking, trackingStartedAt]);
-
-  const startTracking = async () => {
-    try {
-      setLoading(true);
-      await KanbanService.startTracking(cardId, selectedUserId || userId);
-      setIsTracking(true);
-
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-      await new Promise(resolve => setTimeout(resolve, 200));
-      onHistoryUpdate(cardId);
-    }
-  };
-
-  const stopTracking = async () => {
-    try {
-      setLoading(true);
-      await KanbanService.endTracking(cardId, selectedUserId || userId);
-      setIsTracking(false);
-      setTrackingStartedAt(null);
-
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-      await new Promise(resolve => setTimeout(resolve, 200));
-      onHistoryUpdate(cardId);
-    }
-  };
-
-  const formatDateTime = (dateStr) => {
-    if (!dateStr) return 'N/A';
-    return new Date(dateStr).toLocaleString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
-
-  const formatElapsedSeconds = (seconds) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const remainingSeconds = seconds % 60;
-    
-    if (hours > 0) {
-      return `${hours}h ${minutes}m ${remainingSeconds}s`;
-    } else if (minutes > 0) {
-      return `${minutes}m ${remainingSeconds}s`;
-    }
-    return `${remainingSeconds}s`;
-  };
+  function formatElapsedTime(minutes) {
+    if (!minutes && minutes !== 0) return 'N/A';
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = Math.floor(minutes % 60);
+    return `${hours.toString().padStart(2, '0')}:${remainingMinutes.toString().padStart(2, '0')}`;
+  }
 
   if (mode === 'tracker') {
     return (
-      <TrackerActiveSession
-        isTracking={isTracking}
-        loading={loading}
-        elapsedSeconds={elapsedSeconds}
-        onStart={startTracking}
-        onStop={stopTracking}
-        userTrackingStatus={userTrackingStatus}
-        selectedUserId={selectedUserId}
-        users={users}
-        isAdmin={isAdmin}
-        setSelectedUserId={setSelectedUserId}
-      />
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+        {isAdmin && (
+          <FormControl size="small" sx={{ minWidth: 160, mb: 1 }}>
+            <InputLabel id="user-select-label">Usuário</InputLabel>
+            <Select
+              labelId="user-select-label"
+              value={selectedUserId || ''}
+              onChange={(e) => setSelectedUserId(e.target.value)}
+              label="Usuário"
+              sx={{ fontSize: 13 }}
+            >
+              {users.map((user) => (
+                <MenuItem key={user.id} value={user.id} sx={{ fontSize: 13 }}>
+                  {user.username}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        )}
+        <Typography variant="subtitle2" sx={{ mb: 0.5, fontSize: 15 }}>Registrar trabalho</Typography>
+        <Box sx={{
+          fontSize: 24,
+          fontWeight: 'bold',
+          letterSpacing: 1,
+          bgcolor: '#f5f5f5',
+          borderRadius: 2,
+          px: 2,
+          py: 1,
+          mb: 1,
+          minWidth: 100,
+          textAlign: 'center',
+          border: '1px solid #e0e0e0',
+          fontFamily: 'monospace'
+        }}>
+          {formatElapsedTime(elapsedTime)}
+        </Box>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button
+            variant="contained"
+            color={isTracking ? 'error' : 'success'}
+            startIcon={isTracking ? <PauseIcon /> : <PlayArrowIcon />}
+            onClick={isTracking ? stopTracking : startTracking}
+            size="small"
+            disabled={loading || (isAdmin && !selectedUserId && users.length > 0)}
+            sx={{ minWidth: 120, fontSize: 13, py: 0.5 }}
+          >
+            {isTracking ? 'Parar' : 'Iniciar'}
+          </Button>
+          {isTracking && (
+            <Button
+              variant="outlined"
+              color="warning"
+              startIcon={<PauseIcon />}
+              onClick={pauseTracking}
+              size="small"
+              disabled={loading}
+              sx={{ minWidth: 120, fontSize: 13, py: 0.5 }}
+            >
+              Pausar
+            </Button>
+          )}
+        </Box>
+        {error && (
+          <Alert severity="error" sx={{ mt: 1, width: '100%' }}>
+            {error}
+          </Alert>
+        )}
+      </Box>
     );
   }
+
+  console.log('history', history);
   return (
-    <TrackerHistoryList
-      history={history}
-      users={users}
-      userTrackingStatus={userTrackingStatus}
-      isAdmin={isAdmin}
-      selectedUserId={selectedUserId}
-      setSelectedUserId={setSelectedUserId}
-    />
+    <Box>
+      {isAdmin && (
+        <FormControl size="small" sx={{ minWidth: 220, mb: 2 }}>
+          <InputLabel id="user-select-label">Usuário</InputLabel>
+          <Select
+            labelId="user-select-label"
+            value={selectedUserId || ''}
+            onChange={(e) => setSelectedUserId(e.target.value)}
+            label="Usuário"
+          >
+            {users.map((user) => (
+              <MenuItem key={user.id} value={user.id}>
+                {user.username}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      )}
+      <Typography variant="h6" sx={{ mb: 2 }}>Histórico de Horas</Typography>
+      <Paper elevation={0} sx={{ p: 2, border: '1px solid #e0e0e0', bgcolor: '#fafafa' }}>
+        {loading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+            <CircularProgress size={24} />
+          </Box>
+        ) : error ? (
+          <Alert severity="error">{error}</Alert>
+        ) : history.length === 0 ? (
+          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
+            Nenhum histórico de rastreio encontrado
+          </Typography>
+        ) : (
+          <List dense>
+            {history.map((item, index) => (
+              <React.Fragment key={item.id}>
+                <ListItem alignItems="center" sx={{ py: 1 }}>
+                  <ListItemIcon sx={{ minWidth: 45 }}>
+                    <Avatar sx={{ width: 32, height: 32, bgcolor: 'secondary.main' }}>
+                      <PersonIcon />
+                    </Avatar>
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Typography variant="subtitle2">{item.user?.username || 'Usuário'}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {new Date(item.startTime).toLocaleString('pt-BR')}
+                        </Typography>
+                      </Box>
+                    }
+                    secondary={
+                      <Typography variant="caption" color="text.secondary">
+                        {item.status === 'active'
+                          ? 'Em andamento'
+                          : `Concluído • Duração: ${formatElapsedTime(item.totalTimeMinutes)}`}
+                      </Typography>
+                    }
+                  />
+                </ListItem>
+                {index < history.length - 1 && <Divider component="li" />}
+              </React.Fragment>
+            ))}
+          </List>
+        )}
+      </Paper>
+    </Box>
   );
 };
 
@@ -933,7 +946,6 @@ const ModalEvent = ({
                   <Box>
                     <TrackingHistorySection 
                       cardId={currentEvent?.id} 
-                      history={history || []}
                       onHistoryUpdate={handleFetchTrackingHistory}
                       mode="tracker"
                     />
@@ -943,7 +955,6 @@ const ModalEvent = ({
                   <Box>
                     <TrackingHistorySection 
                       cardId={currentEvent?.id} 
-                      history={history || []}
                       onHistoryUpdate={handleFetchTrackingHistory}
                       mode="history"
                     />

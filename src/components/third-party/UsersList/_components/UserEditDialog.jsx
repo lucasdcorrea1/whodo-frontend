@@ -399,6 +399,10 @@ function UserEditDialog({ open, user, onClose, onSave }) {
             ) : (
               <Stack spacing={4}>
                 {[
+                  {
+                    label: 'Ponto',
+                    filter: p => p.name.includes('time-clock')
+                  },
                   { 
                     label: 'Kanban', 
                     filter: p => p.name.includes('kanban')

@@ -1,25 +1,40 @@
 import React from 'react';
-import { ClockCircleOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, CalendarOutlined, UnorderedListOutlined, FieldTimeOutlined } from "@ant-design/icons";
 
 const icons = {
-  ClockCircleOutlined
+  ClockCircleOutlined,
+  CalendarOutlined,
+  UnorderedListOutlined,
+  FieldTimeOutlined
 };
 
 const tracking = {
   id: 'tracking',
-  title: 'Registro de horas',
+  title: 'Tracking',
   type: 'group',
-  icon: icons.ClockCircleOutlined,
   children: [
     {
       id: 'tracking-calendar',
-      title: 'Horas Trabalhadas',
+      title: 'Calendário',
       type: 'item',
       url: '/console/tracking-calendar',
-      icon: icons.ClockCircleOutlined,
-      breadcrumbs: false,
+      icon: icons.CalendarOutlined
     },
-  ],
+    // {
+    //   id: 'task-list-view',
+    //   title: 'Lista de Tarefas',
+    //   type: 'item',
+    //   url: '/console/task-list-view',
+    //   icon: icons.UnorderedListOutlined
+    // },
+    {
+      id: 'time-clock',
+      title: 'Registro de Ponto',
+      type: 'item',
+      url: '/console/time-clock',
+      icon: icons.FieldTimeOutlined
+    }
+  ]
 };
 
 export default tracking; 
