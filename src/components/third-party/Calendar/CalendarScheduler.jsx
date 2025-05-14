@@ -262,7 +262,7 @@ const CalendarScheduler = (props) => {
                 />
               )}
             />
-            <DragDropProvider onDragEnd={(e) => {console.log({e})}} />
+            <DragDropProvider onDragEnd={(e) => {}} />
             <Toolbar />
             <DateNavigator />
             <TodayButton  />

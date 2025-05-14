@@ -95,7 +95,7 @@ const KanbanDefault = () => {
         
         if (assignedUser) {
           await updateCardAssignment({
-            card_id: updatedCards.id,
+            task_id: updatedCards.id,
             user_id: assignedUser
           });
         }
@@ -106,7 +106,7 @@ const KanbanDefault = () => {
         
         if (assignedUser) {
           await updateCardAssignment({
-            card_id: res.card.id,
+            task_id: res.card.id,
             user_id: assignedUser
           });
         }

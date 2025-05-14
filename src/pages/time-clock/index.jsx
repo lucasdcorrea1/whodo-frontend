@@ -197,7 +197,6 @@ const TimeClockPage = () => {
         const params = { startDate, endDate };
         if (userIdForHook) params.userId = userIdForHook;
         const data = await TrackingService.getCardUsersTracking(params);
-        console.log('data', data.user);
         setCardsTracking(data.user);
       } catch (err) {
         setErrorCards('Erro ao carregar dados de cards');

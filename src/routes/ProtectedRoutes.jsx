@@ -71,7 +71,6 @@ export const ProtectedRoutes = () => {
     return null;
   }).flat().filter(Boolean);
 
-  console.log({routes});
   const element = useRoutes([
     {
       path: '/',
