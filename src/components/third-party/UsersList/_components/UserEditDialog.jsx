@@ -438,6 +438,10 @@ function UserEditDialog({ open, user, onClose, onSave }) {
                   { 
                     label: 'Lista de Tarefas', 
                     filter: p => p.name.includes('task_list')
+                  },
+                  { 
+                    label: 'Ordem de Compra', 
+                    filter: p => p.name.includes('purchase_order')
                   }
                 ].map(({ label, filter }) => {
                   const perms = availablePermissions.filter(filter);

@@ -15,7 +15,7 @@ const pages = {
   type: 'group',
   children: [
     {
-      id: '',
+      id: 'products_group',
       title: 'Gerenciar Produtos',
       type: 'collapse',
       url: '/',
@@ -39,7 +39,7 @@ const pages = {
           // target: true
         },
         {
-          id: 'purchaseOrder',
+          id: 'purchase_order',
           title: 'Ordem de Compra',
           type: 'item',
           url: '/console/purchaseOrder',
