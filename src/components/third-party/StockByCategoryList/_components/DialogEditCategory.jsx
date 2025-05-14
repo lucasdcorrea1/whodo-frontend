@@ -16,7 +16,7 @@ import {
   Typography,
   Paper
 } from '@mui/material';
-
+import StockService from 'src/services/StockService';
 const DialogCategoryEdit = ({
   open,
   currentGroup,
@@ -27,12 +27,14 @@ const DialogCategoryEdit = ({
   const [quantity, setQuantity] = useState(0);
   const [justification, setJustification] = useState('');
   const [previewStock, setPreviewStock] = useState(currentGroup.stock_value);
+  const [minimumStock, setMinimumStock] = useState(currentGroup.minimum_stock || 0);
 
   useEffect(() => {
     setQuantity(0);
     setJustification('');
     setActionType('increase');
     setPreviewStock(currentGroup.stock_value);
+    setMinimumStock(currentGroup.minimum_stock || 0);
   }, [currentGroup]);
 
   useEffect(() => {
@@ -45,9 +47,20 @@ const DialogCategoryEdit = ({
     setPreviewStock(newStock);
   }, [actionType, quantity, currentGroup.stock_value]);
 
-  const onConfirm = () => {
+  const onConfirm = async () => {
+
     if (actionType === 'decrease' && justification.trim() === '') {
       alert('Justificativa é obrigatória para diminuir o estoque.');
+      return;
+    }
+
+    try {
+      await StockService.updateStockGroup(currentGroup.id, {
+        minimum_stock: Number(minimumStock)
+      });
+    } catch (error) {
+      console.error('Erro ao atualizar o estoque mínimo:', error);
+      alert('Erro ao salvar o estoque mínimo.');
       return;
     }
     const movement = {
@@ -84,7 +97,18 @@ const DialogCategoryEdit = ({
                 disabled
               />
             </Grid>
+            <Grid item xs={6}>
+              <TextField
+                label="Estoque Mínimo"
+                fullWidth
+                type="number"
+                value={minimumStock}
+                onChange={(e) => setMinimumStock(e.target.value)}
+                inputProps={{ min: 0 }}
+              />
+            </Grid>
           </Grid>
+
           <FormControl component="fieldset">
             <FormLabel component="legend">Ação de Estoque</FormLabel>
             <RadioGroup
@@ -96,13 +120,16 @@ const DialogCategoryEdit = ({
               <FormControlLabel value="decrease" control={<Radio />} label="Remover" />
             </RadioGroup>
           </FormControl>
+
           <TextField
             label="Quantidade"
             type="number"
             fullWidth
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
+            inputProps={{ min: 0 }}
           />
+
           {actionType === 'decrease' && (
             <TextField
               label="Justificativa"
@@ -114,6 +141,7 @@ const DialogCategoryEdit = ({
               placeholder="Informe o motivo da redução do estoque"
             />
           )}
+
           <Paper variant="outlined" sx={{ p: 2, backgroundColor: '#f9f9f9' }}>
             <Typography variant="subtitle2">Preview do Estoque</Typography>
             <Typography variant="h6">

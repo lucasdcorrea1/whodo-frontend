@@ -48,6 +48,20 @@ const getComponent = (id) => {
   }
 };
 
+const flattenRoutes = (items) => {
+  return items.reduce((acc, item) => {
+    if ((item.type === 'group' || item.type === 'collapse') && item.children) {
+      const childRoutes = flattenRoutes(item.children);
+      return acc.concat(childRoutes);
+    }
+    if (item.type === 'item') {
+      const path = item.url.replace(/^\/console\//, '');
+      acc.push({ path, element: getComponent(item.id) });
+    }
+    return acc;
+  }, []);
+};
+
 export const ProtectedRoutes = () => {
   const { items, isLoading } = useMenu();
   
@@ -55,29 +69,16 @@ export const ProtectedRoutes = () => {
     return <Loader />;
   }
 
-  const routes = items.map(item => {
-    if (item.type === 'group' && item.children) {
-      return item.children.map(child => {
-        if (child.type === 'item') {
-          const path = child.url.replace(/^\/console\//, '');
-          return {
-            path,
-            element: getComponent(child.id)
-          };
-        }
-        return null;
-      });
-    }
-    return null;
-  }).flat().filter(Boolean);
+  const routes = flattenRoutes(items);
+  console.log('ProtectedRoutes: generated routes', routes);
 
   const element = useRoutes([
     {
       path: '/',
-      element: <Outlet />,
-      children: routes
-    }
+      element: <Outlet />,  
+      children: routes,
+    },
   ]);
 
   return element;
-}; 
+};

@@ -42,7 +42,8 @@ const headCells = [
   { id: 'category', align: 'left', disablePadding: false, label: 'Categoria' },
   { id: 'color', align: 'left', disablePadding: false, label: 'Cor' },
   { id: 'size', align: 'left', disablePadding: false, label: 'Tamanho' },
-  { id: 'stock_value', align: 'right', disablePadding: false, label: 'Estoque' }
+  { id: 'stock_value', align: 'right', disablePadding: false, label: 'Estoque' },
+  { id: 'minimum_stock', align: 'right', disablePadding: false, label: 'Estoque Minimo' }
 ];
 
 
@@ -134,7 +135,8 @@ export default function StockByCategoryList() {
     category: '',
     color: '',
     size: '',
-    stock_value: 0
+    stock_value: 0,
+    minimum_stock: 0
   });
   // Estado para a modal de histórico de movimentações
   const [openHistoryModal, setOpenHistoryModal] = useState(false);
@@ -405,7 +407,8 @@ export default function StockByCategoryList() {
                     <TableCell>{group.category}</TableCell>
                     <TableCell>{group.color}</TableCell>
                     <TableCell>{group.size}</TableCell>
-                    <TableCell>{group.stock_value}</TableCell>
+                    <TableCell align="right">{group.stock_value}</TableCell>
+                    <TableCell align="right">{group.minimum_stock}</TableCell>
                     <TableCell>
                       <IconButton onClick={() => handleEdit(group)}>
                         <EditOutlined fontSize="small" />
