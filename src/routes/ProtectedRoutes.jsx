@@ -14,7 +14,7 @@ import CalendarDefault from 'pages/calendar';
 import KanbanDefault from 'pages/kanban';
 import TrackingCalendar from 'pages/tracking-calendar';
 import TaskListPage from 'pages/task-list';
-
+import PurchaseOrder from 'pages/PurchaseOrder';
 const getComponent = (id) => {
   switch (id) {
     case 'calendar':
@@ -40,6 +40,8 @@ const getComponent = (id) => {
       return <CompaniesDefault />;
     case 'users_list':
       return <UsersDefault />;
+        case 'purchase_order':
+      return <PurchaseOrder />;
     default:
       return <DashboardDefault />;
   }

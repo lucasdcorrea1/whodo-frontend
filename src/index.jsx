@@ -30,13 +30,25 @@ import '@fontsource/public-sans/700.css';
 // project import
 import App from './App';
 import reportWebVitals from './reportWebVitals';
+import { PermissionsProvider } from 'contexts/permissions/PermissionsContext';
+import { MenuProvider }        from 'contexts/menu/MenuContext';
+import { AuthProvider }        from 'contexts/auth-reducer/auth';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
 // ==============================|| MAIN - REACT DOM RENDER ||============================== //
 
-root.render(<App />);
-
+root.render(
+  <React.StrictMode>
+  <AuthProvider>
+      <PermissionsProvider>
+        <MenuProvider>
+          <App />
+        </MenuProvider>
+      </PermissionsProvider>
+   </AuthProvider>
+  </React.StrictMode>
+);
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))
 // or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
