@@ -68,14 +68,14 @@ class TrackingService {
   };
 
   // Buscar sessões ativas
-  getActiveSessions = async (userId = null) => {
-    let url = `/api/v1/tracking/active`;
-    if (userId) {
-      url += `?userId=${userId}`;
-    }
-    const response = await api.get(url);
-    return response.data;
-  };
+  // getActiveSessions = async (userId = null) => {
+  //   let url = `/api/v1/tracking/active`;
+  //   if (userId) {
+  //     url += `?userId=${userId}`;
+  //   }
+  //   const response = await api.get(url);
+  //   return response.data;
+  // };
 
   // Buscar resumo de tempo
   getTimeSummary = async (userId, period = 'day') => {

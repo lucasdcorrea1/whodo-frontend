@@ -80,9 +80,9 @@ const useTracking = (cardId = null) => {
   }, [cardId]);
 
   // Carregar sessões ativas
-  useEffect(() => {
-    loadActiveSessions();
-  }, []);
+  // useEffect(() => {
+  //   loadActiveSessions();
+  // }, []);
 
   const loadHistory = async () => {
     try {
@@ -106,14 +106,14 @@ const useTracking = (cardId = null) => {
     }
   };
 
-  const loadActiveSessions = async () => {
-    try {
-      const response = await TrackingService.getActiveSessions(isAdmin ? null : userId);
-      setActiveSessions(response);
-    } catch (err) {
-      console.error('Erro ao carregar sessões ativas:', err);
-    }
-  };
+  // const loadActiveSessions = async () => {
+  //   try {
+  //     const response = await TrackingService.getActiveSessions(isAdmin ? null : userId);
+  //     setActiveSessions(response);
+  //   } catch (err) {
+  //     console.error('Erro ao carregar sessões ativas:', err);
+  //   }
+  // };
 
   const handleWebSocketMessage = (data) => {
     switch (data.type) {
@@ -122,7 +122,7 @@ const useTracking = (cardId = null) => {
           setIsTracking(true);
           setTrackingStartedAt(data.startTime);
         }
-        loadActiveSessions();
+        // loadActiveSessions();
         break;
       
       case 'tracking_stopped':
@@ -131,13 +131,13 @@ const useTracking = (cardId = null) => {
           setTrackingStartedAt(null);
           setElapsedTime(0);
         }
-        loadActiveSessions();
+        // loadActiveSessions();
         loadHistory();
         break;
       
       case 'tracking_paused':
       case 'tracking_resumed':
-        loadActiveSessions();
+        // loadActiveSessions();
         loadHistory();
         break;
       
@@ -152,7 +152,7 @@ const useTracking = (cardId = null) => {
       await TrackingService.startTracking(cardId, userId);
       setIsTracking(true);
       setTrackingStartedAt(new Date().toISOString());
-      loadActiveSessions();
+      // loadActiveSessions();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -167,7 +167,7 @@ const useTracking = (cardId = null) => {
       setIsTracking(false);
       setTrackingStartedAt(null);
       setElapsedTime(0);
-      loadActiveSessions();
+      //  loadActiveSessions();
       loadHistory();
     } catch (err) {
       setError(err.message);
@@ -180,7 +180,7 @@ const useTracking = (cardId = null) => {
     try {
       setLoading(true);
       await TrackingService.pauseTracking(cardId, userId);
-      loadActiveSessions();
+      //  loadActiveSessions();
       loadHistory();
     } catch (err) {
       setError(err.message);
@@ -193,7 +193,7 @@ const useTracking = (cardId = null) => {
     try {
       setLoading(true);
       await TrackingService.resumeTracking(cardId, userId);
-      loadActiveSessions();
+      //  loadActiveSessions();
       loadHistory();
     } catch (err) {
       setError(err.message);
@@ -215,7 +215,7 @@ const useTracking = (cardId = null) => {
     pauseTracking,
     resumeTracking,
     loadHistory,
-    loadActiveSessions
+    // loadActiveSessions
   };
 };
 

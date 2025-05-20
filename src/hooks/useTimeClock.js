@@ -1,140 +1,70 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from 'contexts/auth-reducer/auth';
 import TimeClockService from 'services/TimeClockService';
-
-function getWorkId(userId) {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return Number(`${userId}${year}${month}${day}`);
-}
+import { date } from 'yup';
 
 const useTimeClock = (selectedUserId = null) => {
-  const { state } = useAuth();
+  const { state, isAdmin, isSuperAdmin } = useAuth();
   const userId = state.user?.id;
   const userRole = state.user?.roles?.[0]?.name || 'user';
-  const isAdmin = userRole === 'admin' || userRole === 'super_admin' || userRole === 'super.admin';
-  const effectiveUserId = isAdmin && (selectedUserId === 0 || selectedUserId === '0') ? null : selectedUserId;
-  const workId = userId ? getWorkId(effectiveUserId || userId) : null;
+  const effectiveUserId = isAdmin || isSuperAdmin && (selectedUserId === 0 || selectedUserId === '0') ? null : selectedUserId;
 
   const [isClockedIn, setIsClockedIn] = useState(false);
-  const [lastClockIn, setLastClockIn] = useState(null);
+  const [lastPoint, setLastPoint] = useState(null);
   const [history, setHistory] = useState([]);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // WebSocket connection
-  const [ws, setWs] = useState(null);
-
-  // Inicializar WebSocket
-  useEffect(() => {
-    if (!userId || !workId) return;
-    const socket = new WebSocket('ws://localhost:8045/ws/tracking');
-
-    socket.onopen = () => {
-      socket.send(JSON.stringify({
-        type: 'auth',
-        userId: effectiveUserId || userId,
-        entityId: workId,
-        entityType: 'work'
-      }));
-    };
-
-    socket.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      handleWebSocketMessage(data);
-    };
-
-    socket.onclose = () => {
-      setTimeout(() => {
-        setWs(null);
-      }, 5000);
-    };
-
-    setWs(socket);
-
-    return () => {
-      if (socket) {
-        socket.close();
-      }
-    };
-  }, [userId, workId, effectiveUserId]);
-
-  const handleWebSocketMessage = (data) => {
-    if (data.entityType !== 'work' || data.entityId !== workId) return;
-    switch (data.type) {
-      case 'tracking_start':
-        setIsClockedIn(true);
-        setLastClockIn(data.startTime);
-        loadHistory();
-        break;
-      case 'tracking_end':
-        setIsClockedIn(false);
-        setLastClockIn(null);
-        loadHistory();
-        break;
-      default:
-        break;
-    }
-  };
-
-  const loadHistory = useCallback(async () => {
-    if (!userId || !workId) return;
+  const loadHistory = useCallback(async (startDate, endDate) => {
+    
+    if (!userId) return;
     try {
-      setLoading(true);
-      // Se for admin ou super admin, pode filtrar por selectedUserId
-      let data;
-      if (isAdmin && effectiveUserId) {
-        data = await TimeClockService.getWorkHistory(workId, effectiveUserId);
-      } else {
-        data = await TimeClockService.getWorkHistory(workId, userId);
+      if (!startDate) {
+        startDate = new Date().toISOString().split('T')[0];
+      };
+      if (!endDate) {
+        endDate = new Date(startDate).setDate(new Date(startDate).getDate() - 6);
       }
+      setLoading(true);
+
+      const data = await TimeClockService.getPointHistory(startDate, endDate, effectiveUserId || userId);
       setHistory(data);
+
+      const today = new Date();
+      const todayStr = today.toLocaleDateString('pt-BR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).split('/').reverse().join('-');
+      
+
+      const todayRecords = data.filter(item => item.date === todayStr);
+      
+      if (todayRecords.length > 0) {
+        
+        const lastRecord = todayRecords[0].events[todayRecords[0].events.length - 1];
+        
+        setLastPoint(lastRecord);
+        setIsClockedIn(lastRecord.details === 'Entrada');
+      } else {
+        setLastPoint(null);
+        setIsClockedIn(false);
+      }
     } catch (err) {
       setError(err.message);
+      setHistory([]); // Reset history on error
     } finally {
       setLoading(false);
     }
-  }, [userId, workId, effectiveUserId, isAdmin]);
+  }, [userId, effectiveUserId]);
 
-  const loadCurrentStatus = useCallback(async () => {
-    if (!userId || !workId) return;
+  const registerPoint = async () => {
+    if (!userId) return;
     try {
       setLoading(true);
-      const data = await TimeClockService.getCurrentStatus(effectiveUserId || userId, workId);
-      setIsClockedIn(data.isClockedIn);
-      setLastClockIn(data.lastClockIn);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [userId, workId, effectiveUserId]);
-
-  const clockIn = async () => {
-    if (!userId || !workId) return;
-    try {
-      setLoading(true);
-      await TimeClockService.clockIn(userId, workId);
-      setIsClockedIn(true);
-      setLastClockIn(new Date().toISOString());
-      loadHistory();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const clockOut = async () => {
-    if (!userId || !workId) return;
-    try {
-      setLoading(true);
-      await TimeClockService.clockOut(userId, workId);
-      setIsClockedIn(false);
-      setLastClockIn(null);
-      loadHistory();
+      TimeClockService.registerPoint(effectiveUserId || userId).then(() => {
+        loadHistory();
+      });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -143,20 +73,17 @@ const useTimeClock = (selectedUserId = null) => {
   };
 
   useEffect(() => {
-    loadCurrentStatus();
     loadHistory();
-  }, [loadCurrentStatus, loadHistory]);
+  }, [loadHistory]);
 
   return {
     isClockedIn,
-    lastClockIn,
+    lastPoint,
     history,
     error,
     loading,
-    clockIn,
-    clockOut,
+    registerPoint,
     loadHistory,
-    workId,
     userRole
   };
 };

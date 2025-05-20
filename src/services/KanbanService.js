@@ -82,15 +82,15 @@ const KanbanService = {
     }
   },
 
-  getActiveSessions: async () => {
-    try {
-      const response = await api.get('/api/v1/tracking/active');
-      return response.data;
-    } catch (error) {
-      console.error('Erro ao buscar sessões ativas:', error);
-      throw error;
-    }
-  },
+  // getActiveSessions: async () => {
+  //   try {
+  //     const response = await api.get('/api/v1/tracking/active');
+  //     return response.data;
+  //   } catch (error) {
+  //     console.error('Erro ao buscar sessões ativas:', error);
+  //     throw error;
+  //   }
+  // },
 
   updateCard: async (cardId, cardData) => {
     const response = await api.put(`/api/v1/tasks/${cardId}`, cardData);

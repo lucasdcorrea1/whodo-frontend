@@ -1,35 +1,34 @@
 import api from 'utils/api_tracking';
 
 class TimeClockService {
-  // Registrar entrada
-  clockIn = async (userId, workId) => {
-    if (!userId || !workId) {
-      throw new Error('userId e workId são obrigatórios');
+  registerPoint = async (userId) => {
+    if (!userId) {
+      throw new Error('userId é obrigatório');
     }
 
-    const response = await api.post(`/api/v1/tracking/work/${workId}/start`, {
-      userId,
-      notes: 'Entrada',
-      entityType: 'work'
-    });
+    const response = await api.post(`/api/v1/tracking/ponto/${userId}`);
     return response.data;
   };
 
-  // Registrar saída
-  clockOut = async (userId, workId) => {
-    if (!userId || !workId) {
-      throw new Error('userId e workId são obrigatórios');
+  getPointHistory = async (startDate, endDate, userId = null) => {
+    const url = '/api/v1/tracking/ponto/users';
+    const params = new URLSearchParams();
+    
+    params.append('startDate', startDate);
+    params.append('endDate', endDate);
+    if (userId) {
+      params.append('userId', userId);
     }
 
-    const response = await api.post(`/api/v1/tracking/work/${workId}/end`, {
-      userId,
-      notes: 'Saída',
-      entityType: 'work'
-    });
+    const response = await api.get(`${url}?${params.toString()}`);
     return response.data;
   };
 
-  // Buscar histórico de ponto do dia
+  requestTimeAdjustment = async (recordId, data) => {
+    const response = await api.post(`/api/v1/tracking/ponto/${recordId}/adjustment`, data);
+    return response.data;
+  };
+
   getWorkHistory = async (workId, userId = null) => {
     if (!workId) {
       throw new Error('workId é obrigatório');
@@ -42,7 +41,6 @@ class TimeClockService {
     return response.data;
   };
 
-  // Buscar status atual do ponto do dia
   getCurrentStatus = async (userId, workId) => {
     if (!userId || !workId) {
       throw new Error('userId e workId são obrigatórios');
@@ -51,7 +49,6 @@ class TimeClockService {
     return response.data;
   };
 
-  // Exportar relatório de ponto
   exportTimeClockReport = async (userId, startDate, endDate, entityId, format = 'csv') => {
     if (!entityId) {
       throw new Error('entityId é obrigatório');
@@ -71,7 +68,6 @@ class TimeClockService {
     return response.data;
   };
 
-  // Buscar resumo diário
   getDailySummary = async (userId, date, entityId) => {
     if (!entityId) {
       throw new Error('entityId é obrigatório');
@@ -87,7 +83,6 @@ class TimeClockService {
     return response.data;
   };
 
-  // Buscar resumo mensal
   getMonthlySummary = async (userId, year, month, entityId) => {
     if (!entityId) {
       throw new Error('entityId é obrigatório');
@@ -105,7 +100,7 @@ class TimeClockService {
   };
 
   getWorkHistoryByPeriod = async (startDate, endDate, userId = null) => {
-    const url = '/api/v1/tracking/work/users';
+    const url = '/api/v1/tracking/ponto/users';
     const params = new URLSearchParams();
     
     params.append('startDate', startDate);
@@ -115,11 +110,6 @@ class TimeClockService {
     }
 
     const response = await api.get(`${url}?${params.toString()}`);
-    return response.data;
-  };
-
-  requestTimeAdjustment = async (recordId, data) => {
-    const response = await api.post(`/api/v1/tracking/work/${recordId}/adjustment-request`, data);
     return response.data;
   };
 
