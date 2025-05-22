@@ -6,7 +6,7 @@ import React, {
   useEffect,
   useCallback
 } from 'react';
-import AuthUserService from 'services/AuthUserService';
+import { useAuth } from 'contexts/auth-reducer/auth';  
 import PermissionService from 'services/PermissionService';
 import { PERMISSIONS } from './constantsPermissions';
 
@@ -26,7 +26,7 @@ const relatedPermissionsMap = {
 const PermissionsContext = createContext(null);
 
 const initialState = {
-  permissions: [],    // array vindo direto do serviço, objetos com `.name`
+  permissions: [], 
   isLoading: true,
   error: null,
   apiCalled: false
@@ -37,10 +37,8 @@ function reducer(state, action) {
     case 'FETCH_START':
       return { ...state, isLoading: true, error: null, apiCalled: true };
     case 'FETCH_SUCCESS':
-      console.log('Fetched permissions:', action.payload);
       return { ...state, isLoading: false, permissions: action.payload };
     case 'FETCH_ERROR':
-      console.error('Error fetching permissions:', action.payload);
       return { ...state, isLoading: false, error: action.payload };
     default:
       return state;
@@ -49,50 +47,49 @@ function reducer(state, action) {
 
 export function PermissionsProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, initialState);
+  const { state: authState, isAdmin, isSuperAdmin } = useAuth(); 
 
   const fetchPermissions = useCallback(async () => {
     dispatch({ type: 'FETCH_START' });
     try {
-      const userId = AuthUserService.getUserId();
-      if (!userId) throw new Error('Usuário não autenticado');
-
-      // Puxa direto do serviço: [{ id, permission_id, name }, ...]
+      if (!authState.isLoggedIn) {
+        throw new Error('Usuário não autenticado');
+      }
+      const userId = authState.user.id;
       const perms = await PermissionService.getUserPermissions(userId);
-      if (!Array.isArray(perms)) throw new Error('Formato inválido');
-      
-      // Só passamos adiante o array tal qual, mantendo .name intacto
+      if (!Array.isArray(perms)) {
+        throw new Error('Formato inválido de permissões');
+      }
       dispatch({ type: 'FETCH_SUCCESS', payload: perms });
     } catch (err) {
       dispatch({ type: 'FETCH_ERROR', payload: err.message });
     }
-  }, []);
+  }, [authState]);
 
   const hasPermission = useCallback((permissionKey) => {
     const perms = state.permissions;
-    if (!perms) return false;
 
-    // super.admin libera tudo
-    if (perms === 'super.admin' || perms.some(p => p.name === PERMISSIONS.FULLACCESS_USER)) {
+    if (isSuperAdmin || isAdmin) {
       return true;
     }
 
-    // permissão direta
     if (perms.some(p => p.name === permissionKey)) {
       return true;
     }
 
-    // permissões relacionadas
     const related = relatedPermissionsMap[permissionKey];
     if (related) {
       return perms.some(p => related.includes(p.name));
     }
 
     return false;
-  }, [state.permissions]);
+  }, [state.permissions, isAdmin, isSuperAdmin]);
 
   useEffect(() => {
-    if (!state.apiCalled) fetchPermissions();
-  }, [state.apiCalled, fetchPermissions]);
+    if (!state.apiCalled && authState.isLoggedIn) {
+      fetchPermissions();
+    }
+  }, [state.apiCalled, authState.isLoggedIn, fetchPermissions]);
 
   return (
     <PermissionsContext.Provider

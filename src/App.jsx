@@ -8,6 +8,7 @@ import { CardsProvider } from 'contexts/card/cards';
 import { ToastContainer } from 'react-toastify';
 import { CompanyProvider } from 'contexts/company/CompanyContext';
 import { MenuProvider } from 'contexts/menu/MenuContext';
+import { PermissionsProvider } from 'contexts/permissions/PermissionsContext';
 
 // ==============================|| APP - THEME, ROUTER, LOCAL ||============================== //
 
@@ -16,6 +17,7 @@ export default function App() {
     <ThemeCustomization>
       <CompanyProvider>
         <AuthProvider>
+          <PermissionsProvider>
           <MenuProvider>
             <CardsProvider>
               <ToastContainer
@@ -36,6 +38,7 @@ export default function App() {
               </ScrollTop>
             </CardsProvider>
           </MenuProvider>
+         </PermissionsProvider> 
         </AuthProvider>
       </CompanyProvider>
     </ThemeCustomization>
