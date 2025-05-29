@@ -7,12 +7,12 @@ const CommentService = {
   },
 
   linkCommentToCard: async (commentId, cardId) => {
-    const response = await api_comment.post(`/api/v1/comments/${commentId}/cards/${cardId}`);
+    const response = await api_comment.post(`/api/v1/comments/${commentId}/tasks/${cardId}`);
     return response.data;
   },
 
   getCardComments: async (cardId) => {
-    const response = await api_comment.get(`/api/v1/cards/${cardId}/comments`);
+    const response = await api_comment.get(`/api/v1/tasks/${cardId}/comments`);
     return response.data;
   }
 };

@@ -13,6 +13,7 @@ class WebSocketService {
     this.connectionStatus = new Map();
     this.userRoles = null;
     this.userId = null;
+    this.pendingConnections = new Map();
     this.initializeUserData();
   }
 
@@ -57,30 +58,52 @@ class WebSocketService {
     return ws && ws.readyState === WebSocket.OPEN;
   }
 
-  connect(type, params = {}, messageHandler) {
+  connect(type, params = {}, messageHandler, options = {}) {
     this.initializeUserData();
     
     const connectionId = this.getConnectionId(type, params);
     
-    if (this.isConnecting(connectionId)) {
-      console.log(`Já está tentando conectar ao WebSocket ${type}`);
+    if (options.type) {
+      messageHandler.type = options.type;
+    }
+    if (options.shouldProcess) {
+      messageHandler.shouldProcess = options.shouldProcess;
+    }
+    
+    if (this.pendingConnections.has(connectionId)) {
+      console.log(`Já existe uma conexão pendente para WebSocket ${type}`);
       return null;
     }
     
-    if (this.isConnected(connectionId)) {
-      console.log(`WebSocket ${type} já está conectado, atualizando handler`);
-      this.messageHandlers.set(connectionId, messageHandler);
-      return this.connections.get(connectionId);
+    if (!this.messageHandlers.has(connectionId)) {
+      this.messageHandlers.set(connectionId, new Set());
     }
     
-    this.messageHandlers.set(connectionId, messageHandler);
+    this.messageHandlers.get(connectionId).add(messageHandler);
     
-    this.connectionStatus.set(connectionId, 'connecting');
+    const existingConnection = this.connections.get(connectionId);
+    if (existingConnection && existingConnection.readyState === WebSocket.OPEN) {
+      console.log(`WebSocket ${type} já está conectado, handler adicionado`);
+      return existingConnection;
+    }
+    
+    if (existingConnection) {
+      try {
+        existingConnection.close();
+      } catch (error) {
+        console.error(`Erro ao fechar conexão existente: ${error}`);
+      }
+      this.connections.delete(connectionId);
+      this.connectionStatus.delete(connectionId);
+    }
     
     if (this.reconnectTimeouts.has(connectionId)) {
       clearTimeout(this.reconnectTimeouts.get(connectionId));
       this.reconnectTimeouts.delete(connectionId);
     }
+    
+    this.pendingConnections.set(connectionId, true);
+    this.connectionStatus.set(connectionId, 'connecting');
 
     try {
       const url = this.getWebSocketUrl(type, params);
@@ -91,6 +114,7 @@ class WebSocketService {
         console.log(`Conexão WebSocket ${type} aberta`);
         this.reconnectAttempts.set(connectionId, 0);
         this.connectionStatus.set(connectionId, 'connected');
+        this.pendingConnections.delete(connectionId);
       };
 
       ws.onmessage = (event) => {
@@ -105,11 +129,13 @@ class WebSocketService {
       ws.onerror = (error) => {
         console.error(`Erro no WebSocket ${type}:`, error);
         this.connectionStatus.set(connectionId, 'error');
+        this.pendingConnections.delete(connectionId);
       };
 
       ws.onclose = () => {
         console.log(`Conexão WebSocket ${type} fechada`);
         this.connectionStatus.set(connectionId, 'closed');
+        this.pendingConnections.delete(connectionId);
         this.handleReconnect(connectionId, type, params);
       };
 
@@ -118,6 +144,7 @@ class WebSocketService {
     } catch (error) {
       console.error(`Erro ao criar WebSocket ${type}:`, error);
       this.connectionStatus.set(connectionId, 'error');
+      this.pendingConnections.delete(connectionId);
       return null;
     }
   }
@@ -136,14 +163,43 @@ class WebSocketService {
       this.processedMessages.delete(messageKey);
     }, this.messageTimeout);
     
-    const handler = this.messageHandlers.get(connectionId);
-    if (handler) {
+    const handlers = this.messageHandlers.get(connectionId);
+    if (handlers) {
+      const handlersArray = Array.from(handlers);
+      
+      for (const handler of handlersArray) {
+        try {
+          if (this.shouldProcessMessage(handler, data)) {
       handler(data);
+            break;
+          }
+        } catch (error) {
+          console.error('Erro ao executar handler:', error);
+        }
+      }
     }
   }
 
+  shouldProcessMessage(handler, data) {
+    if (handler.type && data.type) {
+      return handler.type === data.type;
+    }
+    
+    if (typeof handler.shouldProcess === 'function') {
+      return handler.shouldProcess(data);
+    }
+    
+    return true;
+  }
+
   handleReconnect(connectionId, type, params) {
-    if (this.isConnecting(connectionId)) {
+    if (this.isConnecting(connectionId) || this.pendingConnections.has(connectionId)) {
+      return;
+    }
+    
+    const existingConnection = this.connections.get(connectionId);
+    if (existingConnection && existingConnection.readyState === WebSocket.OPEN) {
+      console.log(`WebSocket ${type} já está conectado, ignorando reconexão`);
       return;
     }
     
@@ -170,30 +226,49 @@ class WebSocketService {
     }
   }
 
-  disconnect(type, params = {}) {
+  disconnect(type, params = {}, messageHandler) {
     const connectionId = this.getConnectionId(type, params);
-    const ws = this.connections.get(connectionId);
     
+    const handlers = this.messageHandlers.get(connectionId);
+    if (handlers) {
+      handlers.delete(messageHandler);
+      
+      if (handlers.size === 0) {
+    const ws = this.connections.get(connectionId);
     if (ws) {
+          try {
       ws.close();
+          } catch (error) {
+            console.error(`Erro ao fechar WebSocket ${type}:`, error);
+          }
       this.connections.delete(connectionId);
       this.reconnectAttempts.delete(connectionId);
       this.messageHandlers.delete(connectionId);
       this.connectionStatus.delete(connectionId);
+          this.pendingConnections.delete(connectionId);
       
       if (this.reconnectTimeouts.has(connectionId)) {
         clearTimeout(this.reconnectTimeouts.get(connectionId));
         this.reconnectTimeouts.delete(connectionId);
+          }
+        }
       }
     }
   }
 
   disconnectAll() {
-    this.connections.forEach(ws => ws.close());
+    this.connections.forEach(ws => {
+      try {
+        ws.close();
+      } catch (error) {
+        console.error('Erro ao fechar WebSocket:', error);
+      }
+    });
     this.connections.clear();
     this.reconnectAttempts.clear();
     this.messageHandlers.clear();
     this.connectionStatus.clear();
+    this.pendingConnections.clear();
     
     this.reconnectTimeouts.forEach(timeout => clearTimeout(timeout));
     this.reconnectTimeouts.clear();

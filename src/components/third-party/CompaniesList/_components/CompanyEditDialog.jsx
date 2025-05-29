@@ -16,13 +16,14 @@ import {
   Typography,
   MenuItem,
 } from "@mui/material";
-import "react-mde/lib/styles/css/react-mde-all.css";
+// import "react-mde/lib/styles/css/react-mde-all.css";
 import LogoUploader from "./LogoUploader";
 import SectorsList from "components/third-party/SectorsList/SectorsList";
 import { useCompany } from "contexts/company/CompanyContext";
 import ThemeService from "services/ThemeService";
 import { Box } from "@mui/system";
 import AccountService from "services/AccountService";
+import CompanyService from "services/CompanyService";
 
 function CompanyEditDialog({ open, company, onClose, onSave }) {
   const { fetchCompanies } = useCompany();
@@ -249,6 +250,7 @@ function CompanyEditDialog({ open, company, onClose, onSave }) {
           admin_password: editedCompany.admin_password,
           admin_username: editedCompany.admin_username
         };
+        await CompanyService.createCompany(accountPayload);
 
         await AccountService.createAccount(accountPayload);
       } else {

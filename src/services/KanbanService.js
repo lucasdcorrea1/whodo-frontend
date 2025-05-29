@@ -1,8 +1,22 @@
 import api from "utils/api_kanban";
 import apiTracking from "utils/api_tracking";
 const KanbanService = {
-  getCards: async () => {
-    const response = await api.get('/api/v1/cards');
+  getCards: async (search = '', showArchived = null, workspaceId = null, sortBy = null, sortOrder = 'asc') => {
+    let url = '/api/v1/tasks';
+    
+    const params = new URLSearchParams();
+    if (search) params.append('taskSearch', search);
+    if (showArchived) params.append('forceDeleted', showArchived);
+    if (workspaceId) params.append('workspaceId', workspaceId);
+    if (sortBy) params.append('sortBy', sortBy);
+    if (sortOrder) params.append('sortOrder', sortOrder);
+    
+    const queryString = params.toString();
+    if (queryString) {
+      url += `?${queryString}`;
+    }
+    
+    const response = await api.get(url);
     
     if (response.status !== 200) {
       throw new Error('Erro ao buscar cards');
@@ -71,18 +85,18 @@ const KanbanService = {
     }
   },
 
-  getActiveSessions: async () => {
-    try {
-      const response = await api.get('/api/v1/tracking/active');
-      return response.data;
-    } catch (error) {
-      console.error('Erro ao buscar sessões ativas:', error);
-      throw error;
-    }
-  },
+  // getActiveSessions: async () => {
+  //   try {
+  //     const response = await api.get('/api/v1/tracking/active');
+  //     return response.data;
+  //   } catch (error) {
+  //     console.error('Erro ao buscar sessões ativas:', error);
+  //     throw error;
+  //   }
+  // },
 
   updateCard: async (cardId, cardData) => {
-    const response = await api.put(`/api/v1/cards/${cardId}`, cardData);
+    const response = await api.put(`/api/v1/tasks/${cardId}`, cardData);
     
     if (response.status !== 200) {
       throw new Error('Erro ao atualizar card');
@@ -93,13 +107,105 @@ const KanbanService = {
 
   updateCardAssignment: async (cardId, userId) => {
     try {
-      const response = await api.post(`/api/v1/cards/${cardId}/assignment`, { userId });
+      const response = await api.post(`/api/v1/tasks/${cardId}/assignment`, { userId });
       return response.data;
     } catch (error) {
       console.error('Erro ao atribuir usuário ao card:', error);
       throw error;
     }
+  },
+
+  searchTasks: async (searchTerm) => {
+    try {
+      const response = await api.get(`/api/v1/tasks?taskSearch=${searchTerm}`);
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao buscar tasks:', error);
+      throw error;
+    }
+  },
+
+  getCardById: async (cardId) => {
+    try {
+      const response = await api.get(`/api/v1/tasks/${cardId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao buscar card por ID:', error);
+      throw error;
+    }
+  },
+
+  addRelatedTask: async (taskId, relatedId) => {
+    try {
+      const response = await api.post('/api/v1/tasks/related', {
+        task_id: taskId,
+        related_id: relatedId
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao vincular tasks:', error);
+      throw error;
+    }
+  },
+
+  removeRelatedTask: async (taskId, relatedId) => {
+    try {
+      const response = await api.delete(`/api/v1/tasks/related`, {
+        data: {
+          task_id: taskId,
+          related_id: relatedId
+        }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao remover vínculo entre tasks:', error);
+      throw error;
+    }
+  },
+
+  archiveTask: async (taskId) => {
+    try {
+      const response = await api.delete(`/api/v1/tasks/${taskId}`);
+      if (response.status !== 200 && response.status !== 204) {
+        throw new Error('Erro ao arquivar tarefa');
+      }
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao arquivar tarefa:', error);
+      throw error;
+    }
   }
 };
+
+export function buildTaskTree(tasks) {
+  const taskMap = {};
+  const rootTasks = [];
+  
+  tasks.forEach(task => {
+    taskMap[task.id] = { ...task, children: [] };
+  });
+
+  tasks.forEach(task => {
+    const taskInMap = taskMap[task.id];
+    
+    if (task.relationships?.childTasks && Array.isArray(task.relationships.childTasks)) {
+      task.relationships.childTasks.forEach(child => {
+        if (taskMap[child.id]) {
+          if (!taskInMap.children.some(existingChild => existingChild.id === child.id)) {
+            taskInMap.children.push(taskMap[child.id]);
+          }
+        }
+      });
+    }
+  });
+
+  tasks.forEach(task => {
+    if (!task.relationships?.parentTask) {
+      rootTasks.push(taskMap[task.id]);
+    }
+  });
+
+  return rootTasks;
+}
 
 export default KanbanService;

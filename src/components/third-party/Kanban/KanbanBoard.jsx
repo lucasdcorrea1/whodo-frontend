@@ -58,6 +58,7 @@ const generateWeekColumns = (filterStart, filterEnd) => {
 };
 
 const groupByWeek = (events, filterStart, filterEnd) => {
+  if (!events) return {};
   const columns = generateWeekColumns(new Date(filterStart), new Date(filterEnd));
   events.forEach((event) => {
     if (event.estimatedDelivery) {
@@ -90,7 +91,16 @@ const toDatetimeLocalString = (date) => {
   );
 };
 
-const KanbanBoard = ({ events, onDragEnd, filterStart, filterEnd, onWeeklyUpdate, openEditModal, openCreateModal }) => {
+const KanbanBoard = ({
+  events,
+  onDragEnd,
+  filterStart,
+  filterEnd,
+  onWeeklyUpdate,
+  openEditModal,
+  openCreateModal,
+  handleTrackingUpdate
+}) => {
   const firstDayOfThisWeek = getWeekStart(filterStart);
 
   const columns = useMemo(() => groupByWeek(events, firstDayOfThisWeek, filterEnd), [events, filterStart, filterEnd]);
@@ -138,6 +148,7 @@ const KanbanBoard = ({ events, onDragEnd, filterStart, filterEnd, onWeeklyUpdate
 
     openCreateModal(initialCardValues);
   };
+
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
@@ -215,6 +226,7 @@ const KanbanBoard = ({ events, onDragEnd, filterStart, filterEnd, onWeeklyUpdate
                               backgroundColor: snapshot.isDragging ? '#263B4A' : '#456C86'
                             }}
                             onClick={() => openEditModal(event)}
+                            onTrackingUpdate={handleTrackingUpdate}
                           />
                         </div>
                       )}

@@ -21,12 +21,11 @@ import {
   FormControl,
   Chip,
 } from "@mui/material";
-import "react-mde/lib/styles/css/react-mde-all.css";
+// import "react-mde/lib/styles/css/react-mde-all.css";
 import ProfileImageUploader from "./ProfileImageUploader";
 import PermissionService from "services/PermissionService";
 import AuthUserService from "services/AuthUserService";
 import CompanyService from "services/CompanyService";
-import { toArray } from "lodash";
 
 const roleOptions = [
   { id: 1, label: "admin" },
@@ -399,6 +398,14 @@ function UserEditDialog({ open, user, onClose, onSave }) {
             ) : (
               <Stack spacing={4}>
                 {[
+                  {
+                    label: 'Workspace',
+                    filter: p => p.name.includes('workspace')
+                  },
+                  {
+                    label: 'Ponto',
+                    filter: p => p.name.includes('time-clock')
+                  },
                   { 
                     label: 'Kanban', 
                     filter: p => p.name.includes('kanban')
@@ -438,6 +445,10 @@ function UserEditDialog({ open, user, onClose, onSave }) {
                   { 
                     label: 'Lista de Tarefas', 
                     filter: p => p.name.includes('task_list')
+                  },
+                  { 
+                    label: 'Ordem de Compra', 
+                    filter: p => p.name.includes('purchase_order')
                   }
                 ].map(({ label, filter }) => {
                   const perms = availablePermissions.filter(filter);

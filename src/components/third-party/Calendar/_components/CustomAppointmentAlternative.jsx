@@ -5,38 +5,18 @@ import {
   Avatar,
   AvatarGroup,
   IconButton,
-  Tooltip
 } from '@mui/material';
 
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PauseIcon from '@mui/icons-material/Pause';
-import PriorityHighIcon from '@mui/icons-material/PriorityHigh';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 
 import { deepPurple } from '@mui/material/colors';
 import React, { useState, useEffect, useRef } from 'react';
-import { mockUsers } from 'pages/calendar';
 import { getInitials } from '../utils/profileUtils';
 import { useAuth } from 'contexts/auth-reducer/auth';
-
-const statusColors = {
-  todo: '#f44336',
-  'in-progress': '#ff9800',
-  done: '#4caf50'
-};
-
-const priorityColors = {
-  1: '#f44336',
-  2: '#ff9800',
-  3: '#4caf50'
-};
-
-const priorityLabels = {
-  1: 'Alta',
-  2: 'Média',
-  3: 'Baixa'
-};
+import { useWorkspaceStatus } from 'contexts/workspace/WorkspaceStatusContext';
 
 function getProjectName(projectId) {
   if (projectId === 1) return 'Costtano';
@@ -50,14 +30,7 @@ function formatEstimatedDate(date) {
   return d.toLocaleString('pt-BR', {
     day: '2-digit',
     month: 'short',
-    // year: 'numeric'
   });
-}
-
-
-function getUserNameById(id) {
-  const user = mockUsers.find((u) => u.id === id);
-  return user ? user.name : `User ${id}`;
 }
 
 function formatDuration(decimalHours) {
@@ -88,10 +61,11 @@ const CustomAppointmentAlternative = (props) => {
   } = props;
 
   const { state } = useAuth();
+  const { getStatusInfo } = useWorkspaceStatus();
   const userId = state.user?.id;
-  
   const appointmentRef = useRef(null);
-  const borderColor = statusColors[data?.status] || '#000';
+  const statusInfo = getStatusInfo(data?.status, data?.workspaceId);
+  const borderColor = statusInfo.color;
 
   const cardStyle = {
     ...style,
@@ -134,7 +108,6 @@ const CustomAppointmentAlternative = (props) => {
     }
   };
 
-  // Verifica se o usuário atual está trabalhando neste card
   const isCurrentUserTracking = data?.tracking?.trackingStartedAt && data?.tracking?.userId === userId;
   const isTracking = data?.tracking?.trackingStartedAt;
   const [elapsedTime, setElapsedTime] = useState(msToHHMMSS(elapsed))
@@ -212,29 +185,18 @@ const CustomAppointmentAlternative = (props) => {
                 height: 28
               }}
             >
-              {isTracking ? (
-                <PauseIcon fontSize="small" />
-              ) : (
-                <PlayArrowIcon fontSize="small" />
-              )}
+              {isTracking ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
             </IconButton>
           )}
         </Box>
 
-        <Typography variant="caption" noWrap sx={{ color: 'black' }}>
-          {data?.company ? (
-            <Box display={'flex'} alignItems="center" gap={0.5}>
-              {/* <img src={data?.company.logoUrl} alt="Logo" style={{ width: 26, height: 26 }} /> */}
-              <Typography variant="caption" fontWeight={100} sx={{ color: 'black' }}>
-                {data?.company.name}
-              </Typography>
-            </Box>
-          ) :  'Sem Projeto'}
+        <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
+          {getProjectName(data?.companyId)}
         </Typography>
 
         {data?.estimatedDelivery && (
           <Box display="flex" alignItems="center" gap={0.5}>
-            <CalendarTodayIcon sx={{ fontSize: 14 }} />
+            <CalendarTodayIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
             <Typography variant="caption">
               {formatEstimatedDate(data.estimatedDelivery)}
             </Typography>
@@ -243,61 +205,38 @@ const CustomAppointmentAlternative = (props) => {
 
         <Box display="flex" alignItems="center" justifyContent="space-between">
           <Box display="flex" alignItems="center" gap={1}>
-            <Box display="flex" alignItems="center" gap={0.5}>
-              <PriorityHighIcon
-                sx={{ fontSize: 14, color: priorityColors[data?.priority] }}
-              />
-              <Typography variant="caption">
-                {priorityLabels[data?.priority]}
-              </Typography>
-            </Box>
             {data?.developmentHours !== undefined && (
               <Box display="flex" alignItems="center" gap={0.5}>
-                <AccessTimeIcon sx={{ fontSize: 14, color: 'black' }} />
+                <AccessTimeIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                 <Typography variant="caption">
                   {formatDuration(data.developmentHours)}
                 </Typography>
               </Box>
             )}
           </Box>
-          {Array.isArray(data?.assignedUsers) && data.assignedUsers.length > 0 && (
-            <Box display="flex" alignItems="center" gap={-0.5}>
-              {data.assignedUsers.map((au, idx) => (
-                <Tooltip key={au.user?.id || idx} title={au.user?.username || 'Usuário'}>
-                  <Avatar
-                    src={au.user?.profile?.image_profile}
-                    sx={{
-                      width: 24,
-                      height: 24,
-                      fontSize: '0.75rem',
-                      bgcolor: au.user?.profile?.image_profile ? 'transparent' : deepPurple[500],
-                      border: '2px solid #fff',
-                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                      ml: idx === 0 ? 0 : -1
-                    }}
-                  >
-                    {!au.user?.profile?.image_profile && getInitials(au.user?.username)}
-                  </Avatar>
-                </Tooltip>
-              ))}
-            </Box>
-          )}
-          {/* {data?.assignedUser && (
-            <AvatarGroup max={3} spacing="small">
-              <Avatar
-                key={getUserNameById(data.assignedUser.id)}
-                src={data.assignedUser.profile?.image_profile || undefined}
-                sx={{
-                  width: 24,
-                  height: 24,
-                  fontSize: '0.75rem',
-                  bgcolor: data.assignedUser.profile?.image_profile ? 'transparent' : deepPurple[500]
-                }}
-              >
-                {!data.assignedUser.profile?.image_profile && getInitials(data.assignedUser.username)}
-              </Avatar>
-            </AvatarGroup>
-          )} */}
+
+          {data?.assignment?.assignedUsers &&
+            data.assignment.assignedUsers.length > 0 && (
+              <AvatarGroup max={3} spacing="small">
+                {data.assignment.assignedUsers.map((userId) => {
+                  const userName = getUserNameById(userId);
+                  const initials = getInitials(userName);
+                  return (
+                    <Avatar
+                      key={userId}
+                      sx={{
+                        width: 24,
+                        height: 24,
+                        fontSize: '0.75rem',
+                        bgcolor: deepPurple[500]
+                      }}
+                    >
+                      {initials}
+                    </Avatar>
+                  );
+                })}
+              </AvatarGroup>
+            )}
         </Box>
       </Box>
     </Appointments.Appointment>

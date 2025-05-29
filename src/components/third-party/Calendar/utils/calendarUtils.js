@@ -1,4 +1,3 @@
-// Atualiza campos aninhados (ex.: dentro de cardInfo, assignment, etc.)
 export const handleNestedChange = (setFormValues, group) => (e) => {
   const { name, value } = e.target;
   setFormValues((prev) => ({
@@ -7,7 +6,6 @@ export const handleNestedChange = (setFormValues, group) => (e) => {
   }));
 };
 
-// Atualiza switches (booleanos) dentro de um grupo
 export const handleNestedSwitchChange = (setFormValues, group, field) => (e) => {
   const { checked } = e.target;
   setFormValues((prev) => ({
@@ -16,7 +14,6 @@ export const handleNestedSwitchChange = (setFormValues, group, field) => (e) => 
   }));
 };
 
-// Atualiza campos de seleção múltipla em um grupo
 export const handleNestedMultiChange = (setFormValues, group, field) => (e) => {
   const { value } = e.target;
   setFormValues((prev) => ({
@@ -28,12 +25,14 @@ export const handleNestedMultiChange = (setFormValues, group, field) => (e) => {
   }));
 };
 
-// --- Opções de Prioridade ---
 export const priorityOptions = [
   { value: 0, label: 'N/D', color: '#00000' },
-  { value: 1, label: 'Alta', color: '#f44336' },
-  { value: 2, label: 'Média', color: '#ff9800' },
-  { value: 3, label: 'Baixa', color: '#4caf50' }
+  { value: 1, label: 'Crítica', color: '#f44336' },
+  { value: 2, label: 'Alta', color: '#ff9800' },
+  { value: 3, label: 'Média', color: '#4caf50' },
+  { value: 4, label: 'Baixa', color: '#2196f3' },
+  { value: 5, label: 'Muito Baixa', color: '#9e9e9e' },
+  { value: 6, label: 'Sem prioridade', color: '#9e9e9e' }
 ];
 
 export const formatDateTime = (dateStr) => {

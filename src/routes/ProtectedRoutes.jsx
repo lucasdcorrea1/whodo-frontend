@@ -12,19 +12,32 @@ import CompaniesDefault from 'pages/companies';
 import UsersDefault from 'pages/users';
 import CalendarDefault from 'pages/calendar';
 import KanbanDefault from 'pages/kanban';
+import KanbanStatusPage from 'pages/kanban-status';
+import WorkspacesPage from 'pages/workspaces';
 import TrackingCalendar from 'pages/tracking-calendar';
 import TaskListPage from 'pages/task-list';
+import TimeClockPage from 'pages/time-clock';
+import PermissionsListPage from 'pages/permissions-list';
+import TaskDetailPage from 'pages/task-detail';
 
 const getComponent = (id) => {
   switch (id) {
     case 'calendar':
       return <CalendarDefault />;
-    case 'kanban':
+    case 'kanban-weekly':
       return <KanbanDefault />;
+    case 'kanban-status':
+      return <KanbanStatusPage />;
+    case 'workspaces':
+      return <WorkspacesPage />;
     case 'tracking-calendar':
       return <TrackingCalendar />;
     case 'task-list-view':
       return <TaskListPage />;
+    case 'permissions-list':
+      return <PermissionsListPage />;
+    case 'time-clock':
+      return <TimeClockPage />;
     case 'stock':
     case 'products_stock_group':
       return <StockGroupDefault />;
@@ -40,9 +53,25 @@ const getComponent = (id) => {
       return <CompaniesDefault />;
     case 'users_list':
       return <UsersDefault />;
+    case 'task-detail':
+      return <TaskDetailPage />;
     default:
       return <DashboardDefault />;
   }
+};
+
+const flattenRoutes = (items) => {
+  return items.reduce((acc, item) => {
+    if ((item.type === 'group' || item.type === 'collapse') && item.children) {
+      const childRoutes = flattenRoutes(item.children);
+      return acc.concat(childRoutes);
+    }
+    if (item.type === 'item') {
+      const path = item.url.replace(/^\/console\//, '');
+      acc.push({ path, element: getComponent(item.id) });
+    }
+    return acc;
+  }, []);
 };
 
 export const ProtectedRoutes = () => {
@@ -52,30 +81,18 @@ export const ProtectedRoutes = () => {
     return <Loader />;
   }
 
-  const routes = items.map(item => {
-    if (item.type === 'group' && item.children) {
-      return item.children.map(child => {
-        if (child.type === 'item') {
-          const path = child.url.replace(/^\/console\//, '');
-          return {
-            path,
-            element: getComponent(child.id)
-          };
-        }
-        return null;
-      });
-    }
-    return null;
-  }).flat().filter(Boolean);
+  const routes = flattenRoutes(items);
 
-  console.log({routes});
   const element = useRoutes([
     {
       path: '/',
-      element: <Outlet />,
-      children: routes
-    }
+      element: <Outlet />,  
+      children: [
+        { path: 'tasks/:taskId', element: <TaskDetailPage /> },
+        ...routes,
+      ],
+    },
   ]);
 
   return element;
-}; 
+};

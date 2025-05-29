@@ -1,17 +1,20 @@
 // assets
-import { CodeSandboxSquareFilled, CalendarOutlined } from '@ant-design/icons';
+import { CodeSandboxSquareFilled, CalendarOutlined, AppstoreOutlined, BarChartOutlined, SettingOutlined } from '@ant-design/icons';
 
 // icons
 const icons = {
   CalendarOutlined,
-  CodeSandboxSquareFilled
+  CodeSandboxSquareFilled,
+  AppstoreOutlined,
+  BarChartOutlined,
+  SettingOutlined
 };
 
-// ==============================|| MENU ITEMS - DASHBOARD ||============================== //
+// ==============================|| MENU ITEMS - KANBAN ||============================== //
 
-const dashboard = {
-  id: 'group-dashboard',
-  title: 'Principal',
+const kanban = {
+  id: 'group-kanban',
+  title: 'Kanban',
   type: 'group',
   children: [
     {
@@ -22,13 +25,35 @@ const dashboard = {
       icon: icons.CalendarOutlined,
     },
     {
-      id: 'kanban',
+      id: 'kanban-views',
       title: 'Kanban',
-      type: 'item',
-      url: '/console/kanban',
+      type: 'collapse',
       icon: icons.CodeSandboxSquareFilled,
+      children: [
+        {
+          id: 'kanban-weekly',
+          title: 'Visualização Semanal',
+          type: 'item',
+          url: '/console/kanban',
+          icon: icons.BarChartOutlined,
+        },
+        {
+          id: 'kanban-status',
+          title: 'Visualização por Status',
+          type: 'item',
+          url: '/console/kanban-status',
+          icon: icons.AppstoreOutlined,
+        }
+      ]
+    },
+    {
+      id: 'workspaces',
+      title: 'Gerenciar Workspaces',
+      type: 'item',
+      url: '/console/workspaces',
+      icon: icons.SettingOutlined,
     }
   ]
 };
 
-export default dashboard;
+export default kanban;

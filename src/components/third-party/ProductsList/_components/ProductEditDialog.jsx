@@ -18,9 +18,8 @@ import {
 } from '@mui/material';
 import CategoryService from 'services/CategoryService';
 import ImagesEditor from './ImagesEditor';
-import ReactMde from 'react-mde';
-import ReactMarkdown from 'react-markdown';
-import "react-mde/lib/styles/css/react-mde-all.css";
+// import ReactMde from 'react-mde';
+// import ReactMarkdown from 'react-markdown';
 
 function ProductEditDialog({ open, product, onClose, onSave }) {
   const defaultProduct = {
@@ -138,7 +137,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
             </Grid>
             <Grid item xs={12}>
               {/* Editor Markdown para descrição */}
-              <ReactMde
+              {/* <ReactMde
                 value={editedProduct.description || ''}
                 onChange={handleDescriptionChange}
                 selectedTab={selectedTab}
@@ -146,7 +145,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
                 generateMarkdownPreview={(markdown) =>
                   Promise.resolve(<ReactMarkdown>{markdown}</ReactMarkdown>)
                 }
-              />
+              /> */}
             </Grid>
           </Grid>
 
