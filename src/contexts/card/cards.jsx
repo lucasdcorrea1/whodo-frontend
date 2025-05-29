@@ -4,6 +4,7 @@ import api from 'utils/api_kanban';
 // Estado inicial para os cards
 const initialState = {
   cards: [],
+  unknownCards: [],
   isLoading: false,
   error: null,
 };
@@ -15,10 +16,38 @@ const cardsReducer = (state, action) => {
       return { ...state, isLoading: true, error: null };
     case 'FETCH_CARDS_SUCCESS':
       return { ...state, isLoading: false, cards: action.payload };
+    case 'FETCH_UNKNOWN_CARDS_START':
+      return { ...state, isLoading: true, error: null };
+    case 'FETCH_UNKNOWN_CARDS_SUCCESS':
+      return { ...state, isLoading: false, unknownCards: action.payload };
+    case 'FETCH_UNKNOWN_CARDS_ERROR':
+      return { ...state, isLoading: false, error: action.payload };
     case 'FETCH_CARDS_ERROR':
       return { ...state, isLoading: false, error: action.payload };
     case 'SET_CARDS':
       return { ...state, cards: action.payload };
+    case 'CREATE_CARDS_START':
+      return { ...state, isLoading: true, error: null };
+    case 'CREATE_CARDS_SUCCESS':
+      return { ...state, isLoading: false, cards: [...state.cards, action.payload] };
+    case 'CREATE_CARDS_ERROR':
+      return { ...state, isLoading: false, error: action.payload };
+    case 'UPDATE_CARDS_START':
+      return { ...state, isLoading: true, error: null };
+    case 'UPDATE_CARDS_SUCCESS':
+      // Atualiza o card específico na lista
+      const updatedCards = state.cards.map(card => 
+        card.id === action.payload.id ? action.payload : card
+      );
+      return { ...state, isLoading: false, cards: updatedCards };
+    case 'UPDATE_CARDS_FAIL':
+      return { ...state, isLoading: false, error: action.payload };
+    case 'UPDATE_CARDS_ASSIGNMENT_START':
+      return { ...state, isLoading: true, error: null };
+    case 'UPDATE_CARDS_ASSIGNMENT_SUCCESS':
+      return { ...state, isLoading: false };
+    case 'UPDATE_CARDS_ASSIGNMENT_FAIL':
+      return { ...state, isLoading: false, error: action.payload };
     default:
       return state;
   }
@@ -55,14 +84,32 @@ export const CardsProvider = ({ children }) => {
     }
   };
 
-  const fetchCards = async (companyId) => {
+  const fetchCards = async (companyId = null, workspaceId = null) => {
     dispatch({ type: 'FETCH_CARDS_START' });
     try {
-      const response = await api.get(`/api/v1/tasks${companyId ? `?companyId=${companyId}` :  ''}`);
+      const params = new URLSearchParams();
+      if (companyId) params.append('companyId', companyId);
+      if (workspaceId) params.append('workspaceId', workspaceId);
+      
+      const queryString = params.toString();
+      const url = `/api/v1/tasks${queryString ? `?${queryString}` : ''}`;
+      
+      const response = await api.get(url);
       const cards = response.data;
       dispatch({ type: 'FETCH_CARDS_SUCCESS', payload: cards });
     } catch (error) {
       dispatch({ type: 'FETCH_CARDS_ERROR', payload: error.message });
+    }
+  };
+
+  const fetchUnknownCards = async () => {
+    dispatch({ type: 'FETCH_UNKNOWN_CARDS_START' });
+    try {
+      const response = await api.get('/api/v1/tasks/workspaces?without_workspace=true');
+      const cards = response.data;
+      dispatch({ type: 'FETCH_UNKNOWN_CARDS_SUCCESS', payload: cards });
+    } catch (error) {
+      dispatch({ type: 'FETCH_UNKNOWN_CARDS_ERROR', payload: error.message });
     }
   };
 
@@ -73,10 +120,12 @@ export const CardsProvider = ({ children }) => {
       const response = await api.put(`/api/v1/tasks/${card.id}` , {
         ...card
       });
-      const cards = response.data;
-      dispatch({ type: 'UPDATE_CARDS_SUCCESS', payload: cards });
+      const updatedCard = response.data;
+      dispatch({ type: 'UPDATE_CARDS_SUCCESS', payload: updatedCard });
+      return updatedCard;
     } catch (error) {
       dispatch({ type: 'UPDATE_CARDS_FAIL', payload: error.message });
+      throw error;
     }
   };
 
@@ -110,7 +159,7 @@ export const CardsProvider = ({ children }) => {
 
 
   return (
-    <CardsContext.Provider value={{ state, fetchCards, updateCard, createCard, updateCardAssignment }}>
+    <CardsContext.Provider value={{ state, fetchCards, fetchUnknownCards, updateCard, createCard, updateCardAssignment }}>
       {children}
     </CardsContext.Provider>
   );

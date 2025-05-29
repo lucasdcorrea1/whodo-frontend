@@ -99,9 +99,37 @@ class TrackingService {
   getCardUsersTracking = async ({ startDate, endDate, userId = null }) => {
     const params = { startDate, endDate };
     if (userId) params.userId = userId;
-    const response = await api.get(`/api/v1/tracking/card/users`, { params });
+    const response = await api.get(`/api/v1/tracking/card/sessions/users`, { params });
     return response.data;
-  };
+  }
+
+  getTrackingSessions = async ({ startDate, endDate, userId = null }) => {
+    try {
+      const params = { startDate, endDate };
+      if (userId) params.userId = userId;
+      
+      const response = await api.get(`/api/v1/tracking/card/sessions/users`, { params });
+      
+      const sessions = response.data.user.map(session => ({
+        ...session,
+        title: `Card #${session.entityId}`,
+        startDate: new Date(session.startTime),
+        endDate: new Date(session.endTime),
+        status: session.status,
+        totalTimeMinutes: session.totalTimeMinutes,
+        userId: session.userId,
+        entityId: session.entityId,
+        entityType: session.entityType
+      }));
+
+      return {
+        sessions,
+        message: response.data.message
+      };
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
 
   async getDailyStats(userId, date) {
     try {

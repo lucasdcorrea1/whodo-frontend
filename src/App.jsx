@@ -5,6 +5,7 @@ import router from 'routes/index'
 import ScrollTop from 'components/ScrollTop';
 import { AuthProvider } from 'contexts/auth-reducer/auth';
 import { CardsProvider } from 'contexts/card/cards';
+import { WorkspaceStatusProvider } from 'contexts/workspace/WorkspaceStatusContext';
 import { ToastContainer } from 'react-toastify';
 import { CompanyProvider } from 'contexts/company/CompanyContext';
 import { MenuProvider } from 'contexts/menu/MenuContext';
@@ -17,24 +18,26 @@ export default function App() {
       <CompanyProvider>
         <AuthProvider>
           <MenuProvider>
-            <CardsProvider>
-              <ToastContainer
-                position="top-right"
-                autoClose={3000}
-                newestOnTop
-                closeOnClick
-                rtl={false}
-                pauseOnFocusLoss={false}
-                pauseOnHover={false}
-                draggable
-                progressStyle={{
-                  background: 'linear-gradient(90deg, pink, yellow, blue)'
-                }}
-              />
-              <ScrollTop>
-                <RouterProvider router={router} />
-              </ScrollTop>
-            </CardsProvider>
+            <WorkspaceStatusProvider>
+              <CardsProvider>
+                <ToastContainer
+                  position="top-right"
+                  autoClose={3000}
+                  newestOnTop
+                  closeOnClick
+                  rtl={false}
+                  pauseOnFocusLoss={false}
+                  pauseOnHover={false}
+                  draggable
+                  progressStyle={{
+                    background: 'linear-gradient(90deg, pink, yellow, blue)'
+                  }}
+                />
+                <ScrollTop>
+                  <RouterProvider router={router} />
+                </ScrollTop>
+              </CardsProvider>
+            </WorkspaceStatusProvider>
           </MenuProvider>
         </AuthProvider>
       </CompanyProvider>

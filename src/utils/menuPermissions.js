@@ -15,7 +15,10 @@ const menuPermissionMap = {
   'task-list-view': 'view_task_list',
   'themeEditor': 'view_themes',
   'time-clock': 'time-clock',
-  purchase_order: 'view_purchase_order'
+  purchase_order: 'view_purchase_order',
+  'kanban-weekly': 'kanban-weekly',
+  'kanban-status': 'kanban-status',
+  'workspaces': 'workspaces'
 };
 
 export const hasMenuPermission = (menuKey, permissions) => {
@@ -43,8 +46,10 @@ export const hasMenuPermission = (menuKey, permissions) => {
       'view_task_list': ['edit_task_list'],
       'time-clock': ['time-clock'],
       'view_themes': ['edit_themes'],
-      'view_purchase_order': ['edit_purchase_order']
-
+      'view_purchase_order': ['edit_purchase_order'],
+      'kanban-status': ['kanban-status'],
+      'kanban-weekly': ['kanban-weekly'],
+      'workspaces': ['workspaces']
     };
 
     if (relatedPermissions[requiredPermission]) {

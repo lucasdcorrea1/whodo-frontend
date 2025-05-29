@@ -93,9 +93,7 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
   // Data fetching
   const fetchSuppliers = async () => {
     try {
-      console.log('[DEBUG] Iniciando busca de fornecedores...');
       const response = await SupplierService.getSuppliers();
-      console.log('[DEBUG] Resposta da API:', response);
   
       // Verifica múltiplos formatos de resposta
       let suppliers = [];
@@ -110,7 +108,6 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
         suppliers = [];
       }
   
-      console.log('[DEBUG] Fornecedores processados:', suppliers);
       setSupplierList(suppliers);
   
       if (suppliers.length === 0) {
@@ -137,13 +134,10 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
 
   const fetchStockGroups = async () => {
     try {
-      console.log('[DEBUG] Fetching stock groups...');
       setLoading(true);
       const stockGroupsRes = await StockService.getStockGroup();
-      console.log('[DEBUG] Stock groups received:', stockGroupsRes);
 
       try {
-        console.log('[DEBUG] Fetching pending orders...');
         const pendingOrders = await PurchaseOrderService.getPurchaseOrders({
           status: 'pendente',
           limit: 1000
@@ -155,7 +149,6 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
           .filter(id => id !== undefined && id !== null)
           .map(Number);
 
-        console.log('[DEBUG] Pending order stock group IDs:', pendingStockGroupIds);
         setPendingOrderStockIds(pendingStockGroupIds);
       } catch (error) {
         console.error('[ERROR] Failed to fetch pending orders:', error);
@@ -175,14 +168,12 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
 
   const fetchCriticalStockIds = async () => {
     try {
-      console.log('[DEBUG] Fetching critical stock groups...');
       const res = await StockService.getCriticalStockGroups();
       const criticalIds = (res || [])
         .map(group => group.id || group._id)
         .filter(id => id !== undefined)
         .map(Number);
 
-      console.log('[DEBUG] Critical stock IDs:', criticalIds);
       setCriticalStockIds(criticalIds);
     } catch (error) {
       console.error('[ERROR] Failed to fetch critical stocks, using fallback:', error);
@@ -191,22 +182,12 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
         .map(group => group.id)
         .filter(id => id !== undefined);
       
-      console.log('[DEBUG] Fallback critical IDs:', fallbackIds);
       setCriticalStockIds(fallbackIds);
     }
   };
 
   // Apply all filters
   const applyFilters = (groups) => {
-    console.log('[DEBUG] Applying filters with:', {
-      categoryFilter,
-      colorFilter,
-      sizeFilter,
-      hideWithPendingOrders,
-      prioritizeCriticalStock,
-      pendingOrderStockIds,
-      criticalStockIds
-    });
 
     let filtered = [...groups];
 
@@ -243,7 +224,6 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
       });
     }
 
-    console.log('[DEBUG] Filtered groups result:', filtered);
     setFilteredGroups(filtered);
     setPage(0);
   };
@@ -251,7 +231,6 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
   // Effects
   useEffect(() => {
     if (open) {
-      console.log('[DEBUG] Modal opened, fetching data...');
       fetchSuppliers();
       fetchStockGroups();
       fetchCriticalStockIds();
@@ -266,7 +245,6 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
 
   useEffect(() => {
     if (stockGroups.length > 0) {
-      console.log('[DEBUG] Stock groups updated, applying filters...');
       applyFilters(stockGroups);
     }
   }, [
@@ -288,7 +266,6 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
   };
 
   const handleConfirmSelection = () => {
-    console.log('[DEBUG] Confirming selection:', selectedIds);
     const selected = stockGroups.filter(sg => selectedIds.includes(sg.id));
     const newQuantities = {};
     selected.forEach(sg => {
@@ -311,13 +288,6 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
   };
 
   const handleCreateOrders = async () => {
-    console.log('[DEBUG] Creating unified order with:', {
-      supplier,
-      finalGroups,
-      quantities,
-      estimatedDate
-    });
-  
     if (!supplier) {
       setSnackbar({
         open: true,
@@ -337,7 +307,6 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
       return;
     }
   
-    // Validação das quantidades
     const invalidGroups = finalGroups.filter(group =>
       !quantities[group.id] || quantities[group.id] <= 0
     );
@@ -351,7 +320,6 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
       return;
     }
   
-    // Aqui começa o novo jeito de montar o JSON
     const payload = {
       supplier_id: supplierId,
       estimated_delivery: new Date(estimatedDate).toISOString(),
@@ -362,8 +330,7 @@ export default function UnifiedBulkOrderModal({ open, onClose }) {
       }))
     };
   
-    console.log('[DEBUG] Sending unified order payload:', payload);
-  
+
     try {
       setLoading(true);
       await PurchaseOrderService.createPurchaseOrder(payload);

@@ -58,6 +58,7 @@ const generateWeekColumns = (filterStart, filterEnd) => {
 };
 
 const groupByWeek = (events, filterStart, filterEnd) => {
+  if (!events) return {};
   const columns = generateWeekColumns(new Date(filterStart), new Date(filterEnd));
   events.forEach((event) => {
     if (event.estimatedDelivery) {

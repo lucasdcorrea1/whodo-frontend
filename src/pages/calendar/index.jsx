@@ -59,14 +59,6 @@ export const initialFormValues = {
   scheduled: false,
 };
 
-export const mockUsers = [
-  { id: 1, name: 'Alice' },
-  { id: 2, name: 'Bob' },
-  { id: 3, name: 'Charlie' },
-  { id: 4, name: 'Diana' },
-  { id: 5, name: 'Edward' }
-];
-
 const formatUTCDate = (date) => {
   if (!(date instanceof Date)) return '';
   return date.toISOString().replace(/\.\d{3}/, '');
@@ -269,6 +261,51 @@ const CalendarDefault = () => {
     });
   };
 
+  const handleOpenRelatedCard = async (relatedCard) => {
+    if (relatedCard) {
+      let fullCard = data.find(card => String(card.id) === String(relatedCard.id));
+      
+      if (!fullCard) {
+        try {
+          fullCard = await KanbanService.getCardById(relatedCard.id);
+        } catch (error) {
+          console.error('Erro ao buscar card na API:', error);
+        }
+      }
+      
+      if (fullCard) {
+        setCurrentEvent(fullCard);
+        setFormValues({
+          ...fullCard,
+          startDate: fullCard.startDate ? toDatetimeLocalString(new Date(fullCard.startDate)) : '',
+          endDate: fullCard.endDate ? toDatetimeLocalString(new Date(fullCard.endDate)) : '',
+          estimatedDelivery: fullCard.estimatedDelivery ? toDatetimeLocalString(new Date(fullCard.estimatedDelivery)) : '',
+          isEditing: true,
+        });
+      } else {
+        setCurrentEvent(relatedCard);
+        setFormValues({
+          ...relatedCard,
+          startDate: relatedCard.startDate ? toDatetimeLocalString(new Date(relatedCard.startDate)) : '',
+          endDate: relatedCard.endDate ? toDatetimeLocalString(new Date(relatedCard.endDate)) : '',
+          estimatedDelivery: relatedCard.estimatedDelivery ? toDatetimeLocalString(new Date(relatedCard.estimatedDelivery)) : '',
+          isEditing: true,
+        });
+      }
+      setOpen(true);
+    }
+  };
+
+  const handleUpdateCurrentEvent = (updatedCard) => {
+    setCurrentEvent(updatedCard);
+    
+    setData(prevData => 
+      prevData.map(card => 
+        String(card.id) === String(updatedCard.id) ? updatedCard : card
+      )
+    );
+  };
+
   const handleGetCards = () => {
     fetchCards(currentCompany?.id);
   }
@@ -282,7 +319,6 @@ const CalendarDefault = () => {
       });
       handleGetCards();
     };
-
 
     try {
       if (isAdmin || isSuperAdmin) {
@@ -434,12 +470,13 @@ const CalendarDefault = () => {
 
       <ModalEvent
         currentEvent={currentEvent}
-        mockUsers={mockUsers}
         open={open}
         onClose={handleClose}
         formValues={formValues}
         setFormValues={setFormValues}
         handleSave={handleSave}
+        onOpenRelatedCard={handleOpenRelatedCard}
+        onUpdateCurrentEvent={handleUpdateCurrentEvent}
       />
     </>
   );

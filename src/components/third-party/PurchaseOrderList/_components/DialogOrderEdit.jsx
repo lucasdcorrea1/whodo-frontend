@@ -137,7 +137,6 @@ const DialogOrderEdit = ({
     }
   };
 
-  // Ações de itens com verificação de duplicatas
   const addItem = () => {
     const availableGroups = stockGroups.filter(g => 
       !formState.items.some(item => item.stock_group_id === g.id)
@@ -166,26 +165,20 @@ const DialogOrderEdit = ({
     setErrors(prev => ({ ...prev, items: undefined }));
   };
 
-  // Validação com verificação de duplicatas
   const validate = () => {
     const newErrors = {};
     const uniqueIds = new Set();
 
-    // Verificação de campos obrigatórios
     if (!formState.supplier_id) newErrors.supplier_id = 'Selecione fornecedor';
     if (!formState.estimated_delivery) newErrors.estimated_delivery = 'Informe data estimada';
 
-    // Verificação de itens
     formState.items.forEach((item, idx) => {
-      // Verifica seleção do produto
       if (!item.stock_group_id) {
         newErrors[`item_${idx}_group`] = 'Selecione produto';
       }
-      // Verifica quantidade
       if (!item.quantity_ordered || item.quantity_ordered < 1) {
         newErrors[`item_${idx}_quantity`] = 'Quantidade inválida';
       }
-      // Verifica duplicatas
       if (item.stock_group_id) {
         if (uniqueIds.has(item.stock_group_id)) {
           newErrors[`item_${idx}_group`] = 'Produto já adicionado';
@@ -200,7 +193,6 @@ const DialogOrderEdit = ({
     return Object.keys(newErrors).length === 0;
   };
 
-  // Envio do formulário
   const handleSubmit = async () => {
     if (!validate()) return;
     
@@ -208,7 +200,6 @@ const DialogOrderEdit = ({
     setApiError(null);
   
     try {
-      // Formatação da data com offset
       const localDate = new Date(formState.estimated_delivery);
       const timezoneOffset = localDate.getTimezoneOffset();
       const offsetHours = Math.abs(Math.floor(timezoneOffset / 60)).toString().padStart(2, '0');
@@ -236,32 +227,24 @@ const DialogOrderEdit = ({
   
       let response;
       if (currentOrder?.id) {
-        // Atualização do pedido principal
         response = await PurchaseOrderService.updatePurchaseOrder(currentOrder.id, payload);
         
-        // Atualização do status se necessário
         if (originalStatus !== formState.status) {
-          // Payload específico para atualização de status
           const statusPayload = {
             status: formState.status,
                 deliveryDate: formattedDate,
                 notes: formState.notes || `Status alterado de ${originalStatus} para ${formState.status}`,
-             };
-  
-          console.log('Enviando atualização de status:', statusPayload);
-          
-          // Chamada específica para atualização de status
+            };
+
           await PurchaseOrderService.updateOrderStatus(
-            currentOrder.id, // Usamos o ID existente do pedido
+            currentOrder.id,
             statusPayload
           );
         }
       } else {
-        // Criação de novo pedido
         response = await PurchaseOrderService.createPurchaseOrder(payload);
       }
   
-      // Atualização da lista e fechamento
       refreshData(prev => 
         currentOrder?.id 
           ? prev.map(order => order.id === currentOrder.id ? response : order)

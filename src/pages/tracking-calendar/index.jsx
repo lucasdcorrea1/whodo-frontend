@@ -58,6 +58,7 @@ import KanbanService from 'services/KanbanService';
 import { toast } from 'react-toastify';
 import WebSocketService from 'services/WebSocketService';
 import CustomToast from 'components/third-party/CustomToast/CustomToast';
+import TrackingService from 'services/TrackingService';
 
 const TrackingTimeCard = ({ title, time, icon, color = 'primary' }) => (
   <Card sx={{ height: '100%', transition: 'transform 0.3s', '&:hover': { transform: 'translateY(-5px)' } }}>
@@ -170,6 +171,117 @@ const DateFilter = ({ selectedDate, onDateChange }) => {
   );
 };
 
+const AppointmentContent = ({ appointmentData }) => {
+  if (!appointmentData) return null;
+
+  const duration = appointmentData.totalTimeMinutes || 0;
+  const hours = Math.floor(duration / 60);
+  const minutes = Math.round(duration % 60);
+  
+  const formatDuration = (hours, minutes) => {
+    if (hours >= 24) {
+      const days = Math.floor(hours / 24);
+      const remainingHours = hours % 24;
+      return `${days}d ${remainingHours}h ${minutes}m`;
+    }
+    return `${hours}h ${minutes}m`;
+  };
+  
+  return (
+    <Box sx={{ p: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+        <Avatar 
+          sx={{ width: 24, height: 24, fontSize: '0.75rem' }}
+          alt={appointmentData.user?.username || 'Usuário'}
+        >
+          {appointmentData.user?.username?.charAt(0) || 'U'}
+        </Avatar>
+        <Typography variant="subtitle2" noWrap sx={{ flex: 1 }}>
+          {appointmentData.title || 'Sem título'}
+        </Typography>
+      </Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <AccessTimeIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+        <Typography variant="caption" color="text.secondary">
+          {formatDuration(hours, minutes)}
+        </Typography>
+        <Chip 
+          label={appointmentData.status === 'active' ? 'Em andamento' : 'Concluído'} 
+          size="small"
+          color={appointmentData.status === 'active' ? 'warning' : 'success'}
+          sx={{ ml: 'auto', height: 20 }}
+        />
+      </Box>
+    </Box>
+  );
+};
+
+const AppointmentTooltipContent = ({ appointmentData }) => {
+  if (!appointmentData) return null;
+
+  const duration = appointmentData.totalTimeMinutes || 0;
+  const hours = Math.floor(duration / 60);
+  const minutes = Math.round(duration % 60);
+
+  const formatDuration = (hours, minutes) => {
+    if (hours >= 24) {
+      const days = Math.floor(hours / 24);
+      const remainingHours = hours % 24;
+      return `${days}d ${remainingHours}h ${minutes}m`;
+    }
+    return `${hours}h ${minutes}m`;
+  };
+
+  return (
+    <Box sx={{ p: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+        <Avatar 
+          sx={{ width: 40, height: 40 }}
+          alt={appointmentData.user?.username || 'Usuário'}
+        >
+          {appointmentData.user?.username?.charAt(0) || 'U'}
+        </Avatar>
+        <Box>
+          <Typography variant="subtitle1" fontWeight="bold">
+            {appointmentData.user?.username || 'Usuário'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {appointmentData.title || 'Sem título'}
+          </Typography>
+        </Box>
+      </Box>
+
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <CalendarTodayIcon sx={{ color: 'text.secondary' }} />
+          <Typography variant="body2">
+            Início: {appointmentData.startDate?.toLocaleString() || 'N/A'}
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <CalendarTodayIcon sx={{ color: 'text.secondary' }} />
+          <Typography variant="body2">
+            Fim: {appointmentData.status === 'active' ? 'Em andamento' : appointmentData.endDate?.toLocaleString() || 'N/A'}
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <AccessTimeIcon sx={{ color: 'text.secondary' }} />
+          <Typography variant="body2">
+            Duração: {formatDuration(hours, minutes)}
+          </Typography>
+        </Box>
+      </Box>
+
+      <Chip 
+        label={appointmentData.status === 'active' ? 'Em andamento' : 'Concluído'} 
+        size="small"
+        color={appointmentData.status === 'active' ? 'warning' : 'success'}
+        sx={{ mt: 2 }}
+      />
+    </Box>
+  );
+};
+
 const TrackingHistoryList = ({ data, loading }) => {
   if (loading) {
     return (
@@ -196,7 +308,15 @@ const TrackingHistoryList = ({ data, loading }) => {
   };
 
   const formatDuration = (minutes) => {
-    return `${Math.floor(minutes / 60)}h ${Math.round(minutes % 60)}m`;
+    const hours = Math.floor(minutes / 60);
+    const mins = Math.round(minutes % 60);
+    
+    if (hours >= 24) {
+      const days = Math.floor(hours / 24);
+      const remainingHours = hours % 24;
+      return `${days}d ${remainingHours}h ${mins}m`;
+    }
+    return `${hours}h ${mins}m`;
   };
 
   return (
@@ -213,41 +333,52 @@ const TrackingHistoryList = ({ data, loading }) => {
           >
             <ListItemAvatar>
               <Avatar 
-                alt={item.username} 
-                src={item.user?.profile?.image_profile || ''}
-                sx={{ bgcolor: item.status === 'active' ? 'primary.main' : 'grey.500' }}
+                sx={{ 
+                  bgcolor: item.status === 'active' ? 'warning.main' : 'success.main',
+                  width: 40,
+                  height: 40
+                }}
               >
-                {!item.user?.profile?.image_profile && <PersonIcon />}
+                {item.user?.username?.charAt(0) || 'U'}
               </Avatar>
             </ListItemAvatar>
             <ListItemText
               primary={
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Typography variant="subtitle1" component="span">
-                    {item.username}
+                    {item.user?.username || 'Usuário'}
                   </Typography>
                   <Chip 
                     label={item.status === 'active' ? 'Em andamento' : 'Concluído'} 
-                    color={item.status === 'active' ? 'primary' : 'default'}
+                    color={item.status === 'active' ? 'warning' : 'success'}
                     size="small"
                   />
                 </Box>
               }
               secondary={
                 <React.Fragment>
-                  <Typography variant="body2" color="text.primary" sx={{ mb: 0.5 }}>
-                    {item.cardId || 'Sem card'}
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    {item.title}
                   </Typography>
-                  <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 0.5, sm: 2 } }}>
-                    <Typography variant="body2" color="text.secondary">
-                      <strong>Início:</strong> {formatDateTime(item.startDate)}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      <strong>Fim:</strong> {item.endDate ? formatDateTime(item.endDate) : 'Em andamento'}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      <strong>Duração:</strong> {formatDuration(item.totalTimeMinutes)}
-                    </Typography>
+                  <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 0.5, sm: 2 }, mt: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <CalendarTodayIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                      <Typography variant="body2" color="text.secondary">
+                        Início: {formatDateTime(item.startDate)}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <CalendarTodayIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                      <Typography variant="body2" color="text.secondary">
+                        Fim: {item.status === 'active' ? 'Em andamento' : formatDateTime(item.endDate)}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <AccessTimeIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                      <Typography variant="body2" color="text.secondary">
+                        Duração: {formatDuration(item.totalTimeMinutes)}
+                      </Typography>
+                    </Box>
                   </Box>
                 </React.Fragment>
               }
@@ -294,9 +425,6 @@ const TrackingCalendar = () => {
     setInfoMessage(null);
     
     try {
-      let allTrackingData = [];
-      let hasPermissionError = false;
-
       let userIdToFetch = null;
       
       if (isAdmin) {
@@ -316,30 +444,19 @@ const TrackingCalendar = () => {
         endDate = formatDateForBackend(weekEnd);
       }
 
-      // const trackingPromises = KanbanService.fetchAllTrackingHistory(userIdToFetch, startDate, endDate)
-      //   .catch(error => {
-      //     if (error.message && error.message.includes('permissão')) {
-      //       hasPermissionError = true;
-      //     }
-      //     return [];
-      //   });
+      const response = await TrackingService.getTrackingSessions({
+        startDate,
+        endDate,
+        userId: userIdToFetch
+      });
 
-      // const [trackingHistory] = await Promise.all([
-      //   trackingPromises
-      // ]);
-
-      if (hasPermissionError) {
-        setInfoMessage('Você não tem permissão para visualizar o histórico de tracking de outros usuários.');
-        setLoading(false);
-        return;
-      }
-
-      allTrackingData = trackingHistory;
+      const sessions = response?.sessions || [];
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      const dailyData = allTrackingData.filter(item => {
+      const dailyData = sessions.filter(item => {
+        if (!item?.startTime) return false;
         const itemDate = new Date(item.startTime);
         itemDate.setHours(0, 0, 0, 0);
         return itemDate.getTime() === today.getTime();
@@ -348,12 +465,14 @@ const TrackingCalendar = () => {
       const weekStart = getWeekStart(selectedDate);
       const weekEnd = getWeekEnd(weekStart);
 
-      const weeklyData = allTrackingData.filter(item => {
+      const weeklyData = sessions.filter(item => {
+        if (!item?.startTime) return false;
         const itemDate = new Date(item.startTime);
         return itemDate >= weekStart && itemDate <= weekEnd;
       });
 
-      const selectedDateData = allTrackingData.filter(item => {
+      const selectedDateData = sessions.filter(item => {
+        if (!item?.startTime) return false;
         const itemDate = new Date(item.startTime);
         itemDate.setHours(0, 0, 0, 0);
         const selectedDateObj = new Date(selectedDate);
@@ -361,35 +480,47 @@ const TrackingCalendar = () => {
         return itemDate.getTime() === selectedDateObj.getTime();
       });
 
-      const dailyTotalMinutes = dailyData.reduce((sum, item) => sum + item.totalTimeMinutes, 0);
-      const weeklyTotalMinutes = weeklyData.reduce((sum, item) => sum + item.totalTimeMinutes, 0);
-      const selectedDateTotalMinutes = selectedDateData.reduce((sum, item) => sum + item.totalTimeMinutes, 0);
+      const calculateTotalMinutes = (items) => {
+        return items.reduce((sum, item) => {
+          if (item.status === 'active') {
+            const startTime = new Date(item.startTime);
+            const now = new Date();
+            const diffMinutes = Math.floor((now - startTime) / (1000 * 60));
+            return sum + diffMinutes;
+          }
+          return sum + (item.totalTimeMinutes || 0);
+        }, 0);
+      };
+
+      const dailyTotalMinutes = calculateTotalMinutes(dailyData);
+      const weeklyTotalMinutes = calculateTotalMinutes(weeklyData);
+      const selectedDateTotalMinutes = calculateTotalMinutes(selectedDateData);
 
       setDailyTotal(dailyTotalMinutes);
       setWeeklyTotal(weeklyTotalMinutes);
       setSelectedDateTotal(selectedDateTotalMinutes);
 
-      const calendarData = allTrackingData.map(item => {
-        const startDate = new Date(item.startTime);
-        const endDate = new Date(item.endTime || new Date());
-        
-        if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-          console.error('Data inválida encontrada:', item);
-          return null;
-        }
-        
-        return {
-          id: item.id,
-          title: `${item.user?.username || 'Usuário'} - ${item.cardId || 'Sem card'}`,
-          startDate: startDate,
-          endDate: endDate,
-          userId: item.userId,
-          username: item.user?.username || 'Usuário',
-          totalTimeMinutes: item.totalTimeMinutes,
-          status: item.status,
-          cardId: item.cardId
-        };
-      }).filter(Boolean);
+      const calendarData = sessions
+        .filter(item => item?.startTime)
+        .map(item => {
+          const startDate = new Date(item.startTime);
+          const endDate = item.endTime ? new Date(item.endTime) : new Date();
+          
+          const finalEndDate = endDate > startDate ? endDate : new Date(startDate.getTime() + 24 * 60 * 60 * 1000);
+          
+          return {
+            id: item.id,
+            title: `Card #${item.entityId || 'N/A'}`,
+            startDate,
+            endDate: finalEndDate,
+            userId: item.userId,
+            user: item.user,
+            totalTimeMinutes: item.totalTimeMinutes || 0,
+            status: item.status || 'completed',
+            entityId: item.entityId,
+            entityType: item.entityType
+          };
+        });
 
       setTrackingData(calendarData);
       setLoading(false);
@@ -456,16 +587,62 @@ const TrackingCalendar = () => {
   }, [selectedUser, selectedDate]);
 
   useEffect(() => {
+    const hasActiveSessions = trackingData.some(item => item.status === 'active');
+    
+    if (hasActiveSessions) {
+      const interval = setInterval(() => {
+        const now = new Date();
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const dailyData = trackingData.filter(item => {
+          const itemDate = new Date(item.startDate);
+          itemDate.setHours(0, 0, 0, 0);
+          return itemDate.getTime() === today.getTime();
+        });
+
+        const weekStart = getWeekStart(selectedDate);
+        const weekEnd = getWeekEnd(weekStart);
+
+        const weeklyData = trackingData.filter(item => {
+          const itemDate = new Date(item.startDate);
+          return itemDate >= weekStart && itemDate <= weekEnd;
+        });
+
+        const selectedDateData = trackingData.filter(item => {
+          const itemDate = new Date(item.startDate);
+          itemDate.setHours(0, 0, 0, 0);
+          const selectedDateObj = new Date(selectedDate);
+          selectedDateObj.setHours(0, 0, 0, 0);
+          return itemDate.getTime() === selectedDateObj.getTime();
+        });
+
+        const calculateTotalMinutes = (items) => {
+          return items.reduce((sum, item) => {
+            if (item.status === 'active') {
+              const startTime = new Date(item.startDate);
+              const diffMinutes = Math.floor((now - startTime) / (1000 * 60));
+              return sum + diffMinutes;
+            }
+            return sum + (item.totalTimeMinutes || 0);
+          }, 0);
+        };
+
+        setDailyTotal(calculateTotalMinutes(dailyData));
+        setWeeklyTotal(calculateTotalMinutes(weeklyData));
+        setSelectedDateTotal(calculateTotalMinutes(selectedDateData));
+      }, 60000); // Atualiza a cada minuto
+
+      return () => clearInterval(interval);
+    }
+  }, [trackingData, selectedDate]);
+
+  useEffect(() => {
     fetchUsers();
   }, []);
 
   useEffect(() => {
     const handleGeneralNotification = (card) => {
-      toast.info(<CustomToast card={card} />, {
-        stacked: true,
-        icon: false,
-        autoClose: 5000,
-      });
       fetchTrackingData();
     };
 
@@ -584,8 +761,12 @@ const TrackingCalendar = () => {
                 onCurrentDateChange={handleDateChange}
               />
               <WeekView />
-              <Appointments />
-              <AppointmentTooltip />
+              <Appointments
+                appointmentContentComponent={AppointmentContent}
+              />
+              <AppointmentTooltip
+                contentComponent={AppointmentTooltipContent}
+              />
               <Toolbar />
               <DateNavigator />
               <TodayButton />

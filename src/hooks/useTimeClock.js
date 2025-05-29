@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from 'contexts/auth-reducer/auth';
 import TimeClockService from 'services/TimeClockService';
-import { date } from 'yup';
 
 const useTimeClock = (selectedUserId = null) => {
   const { state, isAdmin, isSuperAdmin } = useAuth();
@@ -15,19 +14,20 @@ const useTimeClock = (selectedUserId = null) => {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const loadHistory = useCallback(async (startDate, endDate) => {
-    
+  const loadHistory = useCallback(async (selectedUserId,startDate, endDate) => {
     if (!userId) return;
     try {
+      const now = new Date();
+
       if (!startDate) {
-        startDate = new Date().toISOString().split('T')[0];
+        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
       };
       if (!endDate) {
-        endDate = new Date(startDate).setDate(new Date(startDate).getDate() - 6);
+        endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       }
       setLoading(true);
-
-      const data = await TimeClockService.getPointHistory(startDate, endDate, effectiveUserId || userId);
+      const finalId = isAdmin || isSuperAdmin ? selectedUserId : userId;
+      const data = await TimeClockService.getPointHistory(startDate, endDate, finalId);
       setHistory(data);
 
       const today = new Date();
@@ -43,7 +43,13 @@ const useTimeClock = (selectedUserId = null) => {
       if (todayRecords.length > 0) {
         
         const lastRecord = todayRecords[0].events[todayRecords[0].events.length - 1];
-        
+
+        if (!lastRecord) {
+          setLastPoint(null);
+          setIsClockedIn(false);
+          return;
+        }
+
         setLastPoint(lastRecord);
         setIsClockedIn(lastRecord.details === 'Entrada');
       } else {

@@ -1,18 +1,21 @@
 import api from "utils/api_kanban";
 import apiTracking from "utils/api_tracking";
 const KanbanService = {
-  getCards: async (search = '', showArchived = null) => {
+  getCards: async (search = '', showArchived = null, workspaceId = null, sortBy = null, sortOrder = 'asc') => {
     let url = '/api/v1/tasks';
     
     const params = new URLSearchParams();
     if (search) params.append('taskSearch', search);
-
-
     if (showArchived) params.append('forceDeleted', showArchived);
+    if (workspaceId) params.append('workspaceId', workspaceId);
+    if (sortBy) params.append('sortBy', sortBy);
+    if (sortOrder) params.append('sortOrder', sortOrder);
+    
     const queryString = params.toString();
     if (queryString) {
-    url += `?${queryString}`;
-  }
+      url += `?${queryString}`;
+    }
+    
     const response = await api.get(url);
     
     if (response.status !== 200) {
@@ -122,6 +125,16 @@ const KanbanService = {
     }
   },
 
+  getCardById: async (cardId) => {
+    try {
+      const response = await api.get(`/api/v1/tasks/${cardId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao buscar card por ID:', error);
+      throw error;
+    }
+  },
+
   addRelatedTask: async (taskId, relatedId) => {
     try {
       const response = await api.post('/api/v1/tasks/related', {
@@ -150,7 +163,6 @@ const KanbanService = {
     }
   },
 
-  // Arquivar (deletar) uma tarefa
   archiveTask: async (taskId) => {
     try {
       const response = await api.delete(`/api/v1/tasks/${taskId}`);
@@ -166,43 +178,34 @@ const KanbanService = {
 };
 
 export function buildTaskTree(tasks) {
-  // Cria um mapa de todas as tasks por id
   const taskMap = {};
+  const rootTasks = [];
+  
   tasks.forEach(task => {
     taskMap[task.id] = { ...task, children: [] };
   });
 
-  // Adiciona filhos usando relatedTasks
   tasks.forEach(task => {
-    if (task.relatedTasks && Array.isArray(task.relatedTasks)) {
-      task.relatedTasks.forEach(rel => {
-        if (rel.task) {
-          // Se o filho não está no taskMap, adiciona ele
-          if (!taskMap[rel.task.id]) {
-            taskMap[rel.task.id] = { ...rel.task, children: [] };
-          }
-          // Evita duplicidade
-          if (!taskMap[task.id].children.some(child => child.id === rel.task.id)) {
-            taskMap[task.id].children.push(taskMap[rel.task.id]);
+    const taskInMap = taskMap[task.id];
+    
+    if (task.relationships?.childTasks && Array.isArray(task.relationships.childTasks)) {
+      task.relationships.childTasks.forEach(child => {
+        if (taskMap[child.id]) {
+          if (!taskInMap.children.some(existingChild => existingChild.id === child.id)) {
+            taskInMap.children.push(taskMap[child.id]);
           }
         }
       });
     }
   });
 
-  // Raízes: tarefas que não são filhas de ninguém
-  const allChildIds = new Set();
   tasks.forEach(task => {
-    if (task.relatedTasks && Array.isArray(task.relatedTasks)) {
-      task.relatedTasks.forEach(rel => {
-        if (rel.task) {
-          allChildIds.add(rel.task.id);
-        }
-      });
+    if (!task.relationships?.parentTask) {
+      rootTasks.push(taskMap[task.id]);
     }
   });
 
-  return Object.values(taskMap).filter(task => !allChildIds.has(task.id));
+  return rootTasks;
 }
 
 export default KanbanService;

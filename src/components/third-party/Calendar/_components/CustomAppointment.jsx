@@ -15,14 +15,7 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 
 import { deepPurple } from '@mui/material/colors';
 import React, { useState, useEffect, useRef } from 'react';
-import { mockUsers } from 'pages/calendar';
-
-// Cores para status
-const statusColors = {
-  todo: '#f44336',
-  'in-progress': '#ff9800',
-  done: '#4caf50'
-};
+import { useWorkspaceStatus } from 'contexts/workspace/WorkspaceStatusContext';
 
 // Cores para prioridade
 const priorityColors = {
@@ -58,10 +51,6 @@ function getInitials(name = '') {
   return parts.map((p) => p[0]?.toUpperCase() || '').join('');
 }
 
-function getUserNameById(id) {
-  const user = mockUsers.find((u) => u.id === id);
-  return user ? user.name : `User ${id}`;
-}
 
 function formatDuration(decimalHours) {
   if (!decimalHours && decimalHours !== 0) return '';
@@ -84,8 +73,8 @@ function msToHHMMSS(ms) {
 const CustomAppointment = (props) => {
   const { style, data, onStopTracking, onStartTracking, onAppointmentClick } = props;
   const appointmentRef = useRef(null);
+  const { getStatusInfo } = useWorkspaceStatus();
 
-  // A barra lateral agora reflete a prioridade da tarefa
   const borderColor = priorityColors[data?.priority] || '#000';
 
   const cardStyle = {
@@ -117,7 +106,7 @@ const CustomAppointment = (props) => {
   }, [data?.tracking?.trackingStartedAt]);
 
   const handleToggleTracking = (e) => {
-    e.stopPropagation(); // Evita que o tooltip seja aberto
+    e.stopPropagation();
     if (data?.tracking?.trackingStartedAt) {
       onStopTracking(data.id);
     } else {
@@ -128,11 +117,7 @@ const CustomAppointment = (props) => {
   const isTracking = !!data?.tracking?.trackingStartedAt;
   const elapsedTime = msToHHMMSS(elapsed);
 
-  // Para garantir que obtemos o container principal acima do Appointment,
-  // usamos closest() para buscar um wrapper com uma classe identificadora.
   const handleClick = (event) => {
-    // Supondo que o Appointment possui a classe 'Appointment-appointment'
-    // e queremos o pai imediato dele.
     const appointmentElem = event.target.closest('.Appointment-appointment');
     const parentDiv = appointmentElem ? appointmentElem.parentElement : null;
 
@@ -166,12 +151,9 @@ const CustomAppointment = (props) => {
     };
   }, [isTracking, data.trackingStartedAt]);
 
-  // Mapeamento de status para textos modernos
-  const statusText = {
-    todo: 'A Fazer',
-    'in-progress': 'Em Andamento',
-    done: 'Concluído'
-  }[data?.status] || '';
+  const statusInfo = getStatusInfo(data?.status, data?.workspaceId);
+  const statusText = statusInfo.label;
+  const statusColor = statusInfo.color;
 
   return (
     <Appointments.Appointment
@@ -189,91 +171,101 @@ const CustomAppointment = (props) => {
         {/* Exibe um Chip moderno com o status da tarefa */}
         <Chip
           label={statusText}
+          style={{
+            backgroundColor: statusColor,
+            color: '#fff'
+          }}
           sx={{
-            backgroundColor: statusColors[data?.status] || '#ccc',
-            color: '#fff',
             fontWeight: 500,
             fontSize: '0.75rem',
             width: 'fit-content',
-            mb: 1
+            mb: 1,
+            border: 'none',
+            '& .MuiChip-label': {
+              color: '#fff !important'
+            },
+            '&:hover': {
+              backgroundColor: `${statusColor} !important`
+            },
+            '&.MuiChip-root': {
+              backgroundColor: `${statusColor} !important`,
+              color: '#fff !important'
+            }
           }}
         />
 
-        {isTracking && (
-          <Typography variant="caption" color="error" sx={{ fontStyle: 'italic' }}>
-            Tempo decorrido: {elapsedTime}
+        <Box display="flex" alignItems="center" gap={0.5} mb={1}>
+          <Typography variant="caption" color="text.secondary">
+            {data?.company?.name || getProjectName(data?.companyId)}
           </Typography>
-        )}
-
-        <Box display="flex" alignItems="center" gap={1}>
-          <IconButton
-            onClick={handleToggleTracking}
-            size="small"
-            sx={{
-              animation: isTracking ? 'pulse 1.5s infinite' : 'none',
-              '@keyframes pulse': {
-                '0%': { transform: 'scale(1)' },
-                '50%': { transform: 'scale(1.2)' },
-                '100%': { transform: 'scale(1)' },
-              },
-              color: '#000',
-              border: '1px solid #000',
-              width: 28,
-              height: 28
-            }}
-          >
-            {isTracking ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
-          </IconButton>
         </Box>
 
-        <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
-          {getProjectName(data?.companyId)}
-        </Typography>
-
         {data?.estimatedDelivery && (
-          <Box display="flex" alignItems="center" gap={0.5}>
-            <CalendarTodayIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
-            <Typography variant="caption">
+          <Box display="flex" alignItems="center" gap={0.5} mb={1}>
+            <CalendarTodayIcon sx={{ fontSize: 14, color: '#666' }} />
+            <Typography variant="caption" sx={{ fontSize: '0.75rem', color: '#666' }}>
               {formatEstimatedDate(data.estimatedDelivery)}
             </Typography>
           </Box>
         )}
 
-        <Box display="flex" alignItems="center" justifyContent="space-between">
+        {data?.developmentHours && (
+          <Box display="flex" alignItems="center" gap={0.5} mb={1}>
+            <AccessTimeIcon sx={{ fontSize: 14, color: '#666' }} />
+            <Typography variant="caption" sx={{ fontSize: '0.75rem', color: '#666' }}>
+              {formatDuration(data.developmentHours)}
+            </Typography>
+          </Box>
+        )}
+
+        {Array.isArray(data?.assignedUsers) && data.assignedUsers.length > 0 && (
           <Box display="flex" alignItems="center" gap={1}>
-            {/* Removemos a exibição antiga de prioridade */}
-            {data?.developmentHours !== undefined && (
-              <Box display="flex" alignItems="center" gap={0.5}>
-                <AccessTimeIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
-                <Typography variant="caption">
-                  {formatDuration(data.developmentHours)}
-                </Typography>
-              </Box>
+            <AvatarGroup max={3} sx={{ '& .MuiAvatar-root': { width: 24, height: 24, fontSize: '0.75rem' } }}>
+              {data.assignedUsers.map((au, idx) => (
+                <Avatar
+                  key={au.user?.id || idx}
+                  src={au.user?.profile?.image_profile}
+                  sx={{
+                    bgcolor: au.user?.profile?.image_profile ? 'transparent' : deepPurple[500]
+                  }}
+                >
+                  {!au.user?.profile?.image_profile && getInitials(au.user?.username)}
+                </Avatar>
+              ))}
+            </AvatarGroup>
+          </Box>
+        )}
+
+        <Box display="flex" alignItems="center" justifyContent="space-between" mt={1}>
+          <Box display="flex" alignItems="center" gap={1}>
+            <IconButton
+              size="small"
+              onClick={handleToggleTracking}
+              sx={{
+                color: isTracking ? '#f44336' : '#4caf50',
+                '&:hover': { backgroundColor: 'rgba(0,0,0,0.04)' }
+              }}
+            >
+              {isTracking ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
+            </IconButton>
+            {isTracking && (
+              <Typography variant="caption" sx={{ color: '#4caf50', fontWeight: 500 }}>
+                {elapsedTime}
+              </Typography>
             )}
           </Box>
-
-          {data?.assignment?.assignedUsers &&
-            data.assignment.assignedUsers.length > 0 && (
-              <AvatarGroup max={3} spacing="small">
-                {data.assignment.assignedUsers.map((userId) => {
-                  const userName = getUserNameById(userId);
-                  const initials = getInitials(userName);
-                  return (
-                    <Avatar
-                      key={userId}
-                      sx={{
-                        width: 24,
-                        height: 24,
-                        fontSize: '0.75rem',
-                        bgcolor: deepPurple[500]
-                      }}
-                    >
-                      {initials}
-                    </Avatar>
-                  );
-                })}
-              </AvatarGroup>
-            )}
+          
+          {/* Prioridade */}
+          <Chip
+            label={priorityLabels[data?.priority] || 'Normal'}
+            size="small"
+            sx={{
+              backgroundColor: priorityColors[data?.priority] || '#ccc',
+              color: '#fff',
+              fontSize: '0.7rem',
+              height: '20px'
+            }}
+          />
         </Box>
       </Box>
     </Appointments.Appointment>

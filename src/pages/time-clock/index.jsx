@@ -16,7 +16,6 @@ import {
   Divider,
   Paper,
   TextField,
-  InputAdornment,
   MenuItem,
   Select,
   FormControl,
@@ -29,7 +28,10 @@ import {
   DialogContent,
   DialogActions,
   IconButton,
-  Chip
+  Chip,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
 } from '@mui/material';
 
 import {
@@ -37,17 +39,18 @@ import {
   Login,
   Logout,
   CalendarToday,
-  Search,
-  Refresh,
   PlayArrow,
   Stop,
   Person,
-  DateRange,
   Edit,
   Add,
   Close,
   Save,
-  Delete
+  Delete,
+  ExpandMore,
+  TrendingUp,
+  Work,
+  Timer
 } from '@mui/icons-material';
 
 import { useAuth } from 'contexts/auth-reducer/auth';
@@ -57,6 +60,8 @@ import { useNavigate } from 'react-router-dom';
 import UserService from 'services/UserService';
 import TrackingService from 'services/TrackingService';
 import TimeClockService from 'services/TimeClockService';
+import KanbanService from 'services/KanbanService';
+
 
 const formatDateTime = (dateStr) => {
   if (!dateStr) return 'N/A';
@@ -69,22 +74,7 @@ const formatDateTime = (dateStr) => {
   });
 };
 
-const formatDuration = (minutes) => {
-  const hours = Math.floor(minutes / 60);
-  const mins = Math.round(minutes % 60);
-  return `${hours}h ${mins}m`;
-};
-
 const WORK_DAY_MINUTES = 8 * 60;
-
-// const useNow = (interval = 1000) => {
-//   const [now, setNow] = useState(Date.now());
-//   useEffect(() => {
-//     const timer = setInterval(() => setNow(Date.now()), interval);
-//     return () => clearInterval(timer);
-//   }, [interval]);
-//   return now;
-// };
 
 function formatDatePtBr(dateStr) {
   const [year, month, day] = dateStr.split('-');
@@ -94,7 +84,6 @@ function formatDatePtBr(dateStr) {
   });
 }
 
-// Função para exibir "Hoje", "Ontem" ou data formatada
 function getDayLabel(dateStr) {
   const today = new Date();
   const yesterday = new Date();
@@ -102,7 +91,6 @@ function getDayLabel(dateStr) {
   const [year, month, day] = dateStr.split('-');
   const date = new Date(Number(year), Number(month) - 1, Number(day));
 
-  // Zerar horas para comparar só a data
   today.setHours(0,0,0,0);
   yesterday.setHours(0,0,0,0);
   date.setHours(0,0,0,0);
@@ -112,6 +100,684 @@ function getDayLabel(dateStr) {
   return formatDatePtBr(dateStr);
 }
 
+const FilterBar = ({ startDate, endDate, onStartDateChange, onEndDateChange, selectedUserId, onUserChange, users, usersLoading, isAdmin, timeFormat, onTimeFormatChange }) => {
+  return (
+    <Card sx={{ mb: 4, boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
+      <CardContent>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
+            <CalendarToday sx={{ fontSize: 40, color: '#6c48e6' }} />
+            <Typography variant="h4" component="h1" sx={{ fontWeight: 900, color: '#6c48e6', letterSpacing: 1 }}>
+              Filtros
+            </Typography>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+            <TextField
+              label="Data Inicial"
+              type="date"
+              value={startDate}
+              onChange={(e) => onStartDateChange(e.target.value)}
+              InputLabelProps={{ shrink: true }}
+              inputProps={{ max: endDate }}
+              sx={{ width: 200 }}
+            />
+            <TextField
+              label="Data Final"
+              type="date"
+              value={endDate}
+              onChange={(e) => onEndDateChange(e.target.value)}
+              InputLabelProps={{ shrink: true }}
+              inputProps={{ min: startDate }}
+              sx={{ width: 200 }}
+            />
+
+            {isAdmin && (
+              <FormControl sx={{ minWidth: 220 }} size="small" disabled={usersLoading}>
+                <InputLabel id="user-select-label">Filtrar usuário</InputLabel>
+                <Select
+                  labelId="user-select-label"
+                  value={selectedUserId}
+                  label="Filtrar usuário"
+                  onChange={e => onUserChange(e.target.value)}
+                  displayEmpty
+                  renderValue={selected => {
+                    if (!selected || selected === 0) return <span style={{ color: '#aaa' }}>Todos os usuários</span>;
+                    const u = users.find(u => u.id === Number(selected));
+                    return (
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Avatar src={u?.profile?.image_profile} sx={{ width: 24, height: 24 }} />
+                        <span>{u?.username || u?.profile?.full_name}</span>
+                      </Box>
+                    );
+                  }}
+                >
+                  <MenuItem value={0}><Person sx={{ mr: 1 }} /> Todos os usuários</MenuItem>
+                  {users.map(u => (
+                    <MenuItem key={u.id} value={u.id}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Avatar src={u.profile?.image_profile} sx={{ width: 24, height: 24 }} />
+                        <span>{u.username || u.profile?.full_name}</span>
+                      </Box>
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
+            <FormControl sx={{ minWidth: 200 }} size="small">
+              <InputLabel id="time-format-label">Formato de Tempo</InputLabel>
+              <Select
+                labelId="time-format-label"
+                value={timeFormat}
+                label="Formato de Tempo"
+                onChange={e => onTimeFormatChange(e.target.value)}
+              >
+                <MenuItem value="hours">Horas (ex: 8.5h)</MenuItem>
+                <MenuItem value="detailed">Detalhado (ex: 8h 30m)</MenuItem>
+                <MenuItem value="days">Dias e Horas (ex: 1d 8h)</MenuItem>
+              </Select>
+            </FormControl>
+          </Box>
+        </Box>
+      </CardContent>
+    </Card>
+  );
+};
+
+const formatDuration = (minutes, format = 'hours') => {
+  const hours = minutes / 60;
+  
+  switch (format) {
+    case 'hours':
+      return `${hours.toFixed(1)}h`;
+    case 'detailed':
+      const wholeHours = Math.floor(hours);
+      const remainingMinutes = Math.round((hours - wholeHours) * 60);
+      return `${wholeHours}h ${remainingMinutes}m`;
+    case 'days':
+      const days = Math.floor(hours / 24);
+      const remainingHours = Math.floor(hours % 24);
+      const mins = Math.round((hours - Math.floor(hours)) * 60);
+      if (days > 0) {
+        return `${days}d ${remainingHours}h ${mins}m`;
+      }
+      return `${remainingHours}h ${mins}m`;
+    default:
+      return `${hours.toFixed(1)}h`;
+  }
+};
+
+const UserStatsAccordion = ({ users, history, timeFormat }) => {
+  const calculateUserStats = (userId) => {
+    const userEvents = history.flatMap(day => 
+      day.events.filter(event => event.userId === userId)
+    );
+
+    const totalWorkedMinutes = userEvents.reduce((total, event, index, array) => {
+      if (event.details === 'Saída' && index > 0) {
+        const previousEvent = array[index - 1];
+        if (previousEvent.details === 'Entrada') {
+          const startTime = new Date(previousEvent.eventTimestamp);
+          const endTime = new Date(event.eventTimestamp);
+          const diffMinutes = (endTime - startTime) / (1000 * 60);
+          return total + diffMinutes;
+        }
+      }
+      return total;
+    }, 0);
+
+    const completedDays = userEvents.reduce((days, event) => {
+      if (event.details === 'Saída') {
+        const date = new Date(event.eventTimestamp).toISOString().split('T')[0];
+        if (!days.includes(date)) {
+          days.push(date);
+        }
+      }
+      return days;
+    }, []).length;
+
+    const averageMinutes = completedDays > 0 ? totalWorkedMinutes / completedDays : 0;
+
+    return {
+      totalWorkedMinutes,
+      completedDays,
+      averageMinutes
+    };
+  };
+
+  return (
+    <Box sx={{ mb: 3 }}>
+      <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: '#6c48e6' }}>
+        Estatísticas por Usuário
+      </Typography>
+      {users.map((user) => {
+        const stats = calculateUserStats(user.id);
+        return (
+          <Accordion 
+            key={user.id} 
+            sx={{ 
+              mb: 1,
+              borderRadius: '8px !important',
+              '&:before': { display: 'none' },
+              boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
+              border: '1px solid #e0e0e0'
+            }}
+          >
+            <AccordionSummary
+              expandIcon={<ExpandMore />}
+              sx={{
+                '&:hover': {
+                  backgroundColor: 'rgba(108, 72, 230, 0.04)'
+                },
+                borderRadius: '8px'
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                <Avatar
+                  alt={user.username}
+                  src={user.profile?.image_profile}
+                  sx={{ 
+                    width: 40, 
+                    height: 40,
+                    bgcolor: '#6c48e6',
+                    color: '#fff'
+                  }}
+                >
+                  {user.username.charAt(0)}
+                </Avatar>
+                <Box sx={{ flex: 1 }}>
+                  <Typography variant="subtitle1" fontWeight={600} color="#6c48e6">
+                    {user.username}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {user.email}
+                  </Typography>
+                </Box>
+                <Stack direction="row" spacing={1}>
+                  <Chip
+                    icon={<Work />}
+                    label={`${stats.completedDays} dias trabalhados`}
+                    color="primary"
+                    variant="outlined"
+                    size="small"
+                    sx={{ 
+                      borderColor: '#6c48e6',
+                      color: '#6c48e6',
+                      '& .MuiChip-icon': { color: '#6c48e6' }
+                    }}
+                  />
+                </Stack>
+              </Box>
+            </AccordionSummary>
+            <AccordionDetails>
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={4}>
+                  <Card sx={{ 
+                    height: '100%',
+                    borderRadius: 4,
+                    background: '#f7f8fa',
+                    border: '1px solid #e0e0e0'
+                  }}>
+                    <CardContent>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                        <AccessTime />
+                        <Typography variant="subtitle2" color="#6c48e6">Tempo Total</Typography>
+                      </Box>
+                      <Typography variant="h6" color="#6c48e6" fontWeight="bold">
+                        {formatDuration(stats.totalWorkedMinutes, timeFormat)}
+                      </Typography>
+                    </CardContent>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  <Card sx={{ 
+                    height: '100%',
+                    borderRadius: 4,
+                    background: '#f7f8fa',
+                    border: '1px solid #e0e0e0'
+                  }}>
+                    <CardContent>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                        <TrendingUp />
+                        <Typography variant="subtitle2" color="#6c48e6">Média por Dia</Typography>
+                      </Box>
+                      <Typography variant="h6" color="#6c48e6" fontWeight="bold">
+                        {formatDuration(stats.averageMinutes, timeFormat)}
+                      </Typography>
+                    </CardContent>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                  <Card sx={{ 
+                    height: '100%',
+                    borderRadius: 4,
+                    background: '#f7f8fa',
+                    border: '1px solid #e0e0e0'
+                  }}>
+                    <CardContent>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                        <CalendarToday />
+                        <Typography variant="subtitle2" color="#6c48e6">Dias Trabalhados</Typography>
+                      </Box>
+                      <Typography variant="h6" color="#6c48e6" fontWeight="bold">
+                        {stats.completedDays}
+                      </Typography>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              </Grid>
+            </AccordionDetails>
+          </Accordion>
+        );
+      })}
+    </Box>
+  );
+};
+
+const CardStats = ({ cards, timeFormat, history, startDate, endDate }) => {
+  const calculateCardStats = (card) => {
+    const totalTrackedMinutes = card.timeTracking?.reduce((total, tracking) => {
+      if (tracking.status === 'completed') {
+        return total + tracking.totalTimeMinutes;
+      }
+      return total;
+    }, 0) || 0;
+
+    const estimatedMinutes = card.developmentHours * 60;
+    const progress = estimatedMinutes > 0 ? (totalTrackedMinutes / estimatedMinutes) * 100 : 0;
+
+    return {
+      totalTrackedMinutes,
+      estimatedMinutes,
+      progress,
+      status: card.status,
+      priority: card.priority
+    };
+  };
+
+  const calculatePeriodStats = () => {
+    // Cálculo de horas estimadas nos cards
+    const totalEstimated = cards.reduce((total, card) => total + (card.developmentHours * 60), 0);
+    
+    // Cálculo de horas registradas nos cards
+    const totalTracked = cards.reduce((total, card) => {
+      return total + (card.timeTracking?.reduce((trackingTotal, tracking) => {
+        return trackingTotal + (tracking.status === 'completed' ? tracking.totalTimeMinutes : 0);
+      }, 0) || 0);
+    }, 0);
+
+    // Cálculo de horas batidas de ponto
+    const totalPunchedMinutes = history.reduce((total, day) => {
+      return total + day.events.reduce((dayTotal, event, index, array) => {
+        if (event.details === 'Saída' && index > 0) {
+          const previousEvent = array[index - 1];
+          if (previousEvent.details === 'Entrada') {
+            const startTime = new Date(previousEvent.eventTimestamp);
+            const endTime = new Date(event.eventTimestamp);
+            const diffMinutes = (endTime - startTime) / (1000 * 60);
+            return dayTotal + diffMinutes;
+          }
+        }
+        return dayTotal;
+      }, 0);
+    }, 0);
+
+    const cardsByStatus = cards.reduce((acc, card) => {
+      acc[card.status] = (acc[card.status] || 0) + 1;
+      return acc;
+    }, {});
+
+    // Cálculo de métricas semanais
+    const weeklyStats = history.reduce((acc, day) => {
+      // Só considera dias que têm eventos
+      if (day.events.length === 0) return acc;
+
+      const weekNumber = getWeekNumber(new Date(day.date));
+      if (!acc[weekNumber]) {
+        acc[weekNumber] = {
+          punchedMinutes: 0,
+          trackedMinutes: 0,
+          estimatedMinutes: 0,
+          days: new Set(),
+          startDate: day.date,
+          endDate: day.date
+        };
+      }
+      
+      // Atualiza as datas de início e fim da semana
+      if (new Date(day.date) < new Date(acc[weekNumber].startDate)) {
+        acc[weekNumber].startDate = day.date;
+      }
+      if (new Date(day.date) > new Date(acc[weekNumber].endDate)) {
+        acc[weekNumber].endDate = day.date;
+      }
+      
+      // Adiciona horas batidas de ponto
+      const dayPunchedMinutes = day.events.reduce((total, event, index, array) => {
+        if (event.details === 'Saída' && index > 0) {
+          const previousEvent = array[index - 1];
+          if (previousEvent.details === 'Entrada') {
+            const startTime = new Date(previousEvent.eventTimestamp);
+            const endTime = new Date(event.eventTimestamp);
+            return total + (endTime - startTime) / (1000 * 60);
+          }
+        }
+        return total;
+      }, 0);
+      
+      acc[weekNumber].punchedMinutes += dayPunchedMinutes;
+      acc[weekNumber].days.add(day.date);
+      
+      return acc;
+    }, {});
+
+    // Adiciona horas registradas nos cards por semana
+    cards.forEach(card => {
+      card.timeTracking?.forEach(tracking => {
+        if (tracking.status === 'completed') {
+          const trackingDate = new Date(tracking.startTime);
+          const weekNumber = getWeekNumber(trackingDate);
+          if (weeklyStats[weekNumber]) {
+            weeklyStats[weekNumber].trackedMinutes += tracking.totalTimeMinutes;
+            weeklyStats[weekNumber].estimatedMinutes += card.developmentHours * 60;
+          }
+        }
+      });
+    });
+
+    return {
+      totalEstimated,
+      totalTracked,
+      totalPunchedMinutes,
+      progress: totalEstimated > 0 ? (totalTracked / totalEstimated) * 100 : 0,
+      cardsByStatus,
+      weeklyStats
+    };
+  };
+
+  const getWeekNumber = (date) => {
+    const firstDayOfYear = new Date(date.getFullYear(), 0, 1);
+    const pastDaysOfYear = (date - firstDayOfYear) / 86400000;
+    return Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+  };
+
+  const formatDateRange = (start, end) => {
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+    return `${startDate.toLocaleDateString('pt-BR')} - ${endDate.toLocaleDateString('pt-BR')}`;
+  };
+
+  const periodStats = calculatePeriodStats();
+
+  return (
+    <Box sx={{ mb: 3 }}>
+      <Grid container spacing={3}>
+        {/* Resumo do Período */}
+        <Grid item xs={12}>
+          <Card sx={{ 
+            borderRadius: 4,
+            background: 'linear-gradient(135deg, #6c48e6 0%, #8a6de6 100%)',
+            color: 'white',
+            p: 3
+          }}>
+            <Box sx={{ mb: 3 }}>
+              <Typography variant="h6" gutterBottom>
+                Período Selecionado
+              </Typography>
+              <Typography variant="h5" fontWeight="bold">
+                {formatDateRange(startDate, endDate)}
+              </Typography>
+            </Box>
+            <Grid container spacing={3}>
+              <Grid item xs={12} md={3}>
+                <Typography variant="h6" gutterBottom>Estimativa Total</Typography>
+                <Typography variant="h4" fontWeight="bold">
+                  {formatDuration(periodStats.totalEstimated, timeFormat)}
+                </Typography>
+              </Grid>
+              <Grid item xs={12} md={3}>
+                <Typography variant="h6" gutterBottom>Tempo em Cards</Typography>
+                <Typography variant="h4" fontWeight="bold">
+                  {formatDuration(periodStats.totalTracked, timeFormat)}
+                </Typography>
+              </Grid>
+              <Grid item xs={12} md={3}>
+                <Typography variant="h6" gutterBottom>Tempo Batido</Typography>
+                <Typography variant="h4" fontWeight="bold">
+                  {formatDuration(periodStats.totalPunchedMinutes, timeFormat)}
+                </Typography>
+              </Grid>
+              <Grid item xs={12} md={3}>
+                <Typography variant="h6" gutterBottom>Progresso Geral</Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                  <Box sx={{ flex: 1 }}>
+                    <LinearProgress
+                      variant="determinate"
+                      value={periodStats.progress}
+                      sx={{
+                        height: 10,
+                        borderRadius: 5,
+                        backgroundColor: 'rgba(255,255,255,0.2)',
+                        '& .MuiLinearProgress-bar': {
+                          backgroundColor: 'white'
+                        }
+                      }}
+                    />
+                  </Box>
+                  <Typography variant="h6" fontWeight="bold">
+                    {Math.round(periodStats.progress)}%
+                  </Typography>
+                </Box>
+              </Grid>
+            </Grid>
+          </Card>
+        </Grid>
+
+        {/* Estatísticas Semanais */}
+        <Grid item xs={12}>
+          <Card sx={{ borderRadius: 4, p: 3 }}>
+            <Typography variant="h6" gutterBottom color="#6c48e6">
+              Estatísticas Semanais
+            </Typography>
+            <Grid container spacing={2}>
+              {Object.entries(periodStats.weeklyStats).map(([week, stats]) => (
+                <Grid item xs={12} md={6} lg={4} key={week}>
+                  <Card sx={{ 
+                    borderRadius: 3,
+                    background: '#f7f8fa',
+                    border: '1px solid #e0e0e0'
+                  }}>
+                    <CardContent>
+                      <Typography variant="subtitle1" fontWeight={600} color="#6c48e6" gutterBottom>
+                        Semana {week}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" gutterBottom>
+                        {formatDateRange(stats.startDate, stats.endDate)}
+                      </Typography>
+                      <Box sx={{ mb: 2 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          Dias trabalhados: {stats.days.size}
+                        </Typography>
+                      </Box>
+                      <Stack spacing={1}>
+                        <Box>
+                          <Typography variant="body2" color="text.secondary">
+                            Tempo Batido
+                          </Typography>
+                          <Typography variant="h6" color="#6c48e6">
+                            {formatDuration(stats.punchedMinutes, timeFormat)}
+                          </Typography>
+                        </Box>
+                        <Box>
+                          <Typography variant="body2" color="text.secondary">
+                            Tempo em Cards
+                          </Typography>
+                          <Typography variant="h6" color="#6c48e6">
+                            {formatDuration(stats.trackedMinutes, timeFormat)}
+                          </Typography>
+                        </Box>
+                        <Box>
+                          <Typography variant="body2" color="text.secondary">
+                            Estimativa
+                          </Typography>
+                          <Typography variant="h6" color="#6c48e6">
+                            {formatDuration(stats.estimatedMinutes, timeFormat)}
+                          </Typography>
+                        </Box>
+                      </Stack>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
+          </Card>
+        </Grid>
+
+        {/* Status dos Cards */}
+        <Grid item xs={12}>
+          <Card sx={{ borderRadius: 4, p: 2 }}>
+            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+              <Chip
+                label={`Todo: ${periodStats.cardsByStatus.todo || 0}`}
+                color="info"
+                sx={{ px: 2 }}
+              />
+              <Chip
+                label={`Em Progresso: ${periodStats.cardsByStatus['in-progress'] || 0}`}
+                color="warning"
+                sx={{ px: 2 }}
+              />
+              <Chip
+                label={`Concluído: ${periodStats.cardsByStatus.done || 0}`}
+                color="success"
+                sx={{ px: 2 }}
+              />
+            </Box>
+          </Card>
+        </Grid>
+
+        {/* Lista de Cards */}
+        {cards.map((card) => {
+          const stats = calculateCardStats(card);
+          return (
+            <Grid item xs={12} key={card.id}>
+              <Card sx={{ 
+                borderRadius: 4,
+                background: '#f7f8fa',
+                border: '1px solid #e0e0e0',
+                transition: 'all 0.3s',
+                '&:hover': {
+                  boxShadow: 4,
+                  transform: 'translateY(-2px)'
+                }
+              }}>
+                <CardContent>
+                  <Grid container spacing={2}>
+                    <Grid item xs={12} md={8}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                        <Avatar 
+                          sx={{ 
+                            bgcolor: card.status === 'done' ? 'success.main' : 
+                                   card.status === 'in-progress' ? 'warning.main' : 
+                                   'info.main' 
+                          }}
+                        >
+                          {card.title.charAt(0)}
+                        </Avatar>
+                        <Box sx={{ flex: 1 }}>
+                          <Typography variant="h6" fontWeight={600} color="#6c48e6">
+                            {card.title}
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {card.description?.replace(/<[^>]*>/g, '').substring(0, 100)}...
+                          </Typography>
+                        </Box>
+                      </Box>
+
+                      <Box sx={{ mb: 2 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                          <Typography variant="body2" color="text.secondary">
+                            Progresso
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {Math.round(stats.progress)}%
+                          </Typography>
+                        </Box>
+                        <LinearProgress
+                          variant="determinate"
+                          value={stats.progress}
+                          sx={{
+                            height: 8,
+                            borderRadius: 4,
+                            mb: 1,
+                            '& .MuiLinearProgress-bar': {
+                              background: stats.progress >= 100 ? '#43a047' : '#6c48e6'
+                            }
+                          }}
+                        />
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <Typography variant="caption" color="text.secondary">
+                            Registrado: {formatDuration(stats.totalTrackedMinutes, timeFormat)}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            Estimado: {formatDuration(stats.estimatedMinutes, timeFormat)}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Grid>
+
+                    <Grid item xs={12} md={4}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box>
+                          <Typography variant="body2" color="text.secondary" gutterBottom>
+                            Status
+                          </Typography>
+                          <Chip 
+                            label={card.status}
+                            color={card.status === 'done' ? 'success' : 
+                                  card.status === 'in-progress' ? 'warning' : 
+                                  'info'}
+                            size="small"
+                          />
+                        </Box>
+                        <Box>
+                          <Typography variant="body2" color="text.secondary" gutterBottom>
+                            Prioridade
+                          </Typography>
+                          <Chip 
+                            label={`Prioridade ${card.priority}`}
+                            color={card.priority === 1 ? 'error' : 'warning'}
+                            size="small"
+                          />
+                        </Box>
+                        <Box>
+                          <Typography variant="body2" color="text.secondary" gutterBottom>
+                            Atribuídos
+                          </Typography>
+                          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                            {card.assignedUsers?.map(user => (
+                              <Chip
+                                key={user.user_id}
+                                avatar={<Avatar src={user.user?.profile?.image_profile}>{user.user?.username?.charAt(0)}</Avatar>}
+                                label={user.user?.username}
+                                size="small"
+                                variant="outlined"
+                              />
+                            ))}
+                          </Box>
+                        </Box>
+                      </Box>
+                    </Grid>
+                  </Grid>
+                </CardContent>
+              </Card>
+            </Grid>
+          );
+        })}
+      </Grid>
+    </Box>
+  );
+};
+
 const TimeClockPage = () => {
   const navigate = useNavigate();
   const { state } = useAuth();
@@ -119,11 +785,11 @@ const TimeClockPage = () => {
 
   const isAdmin = user?.roles?.some(r => r.name === 'admin' || r.name === 'super.admin' || r.name === 'super_admin');
   const [selectedUserId, setSelectedUserId] = useState(isAdmin ? 0 : user?.id);
-  const [searchTerm, setSearchTerm] = useState('');
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
-
-  // const now = useNow(1000);
+  const [timeFormat, setTimeFormat] = useState('hours');
+  const [cards, setCards] = useState([]);
+  const [loadingCards, setLoadingCards] = useState(false);
 
   useEffect(() => {
     if (!user?.id) {
@@ -143,6 +809,22 @@ const TimeClockPage = () => {
     }
   }, [isAdmin]);
 
+  // useEffect(() => {
+  //   const fetchCards = async () => {
+  //     if (!isAdmin) return;
+  //     setLoadingCards(true);
+  //     try {
+  //       const data = await KanbanService.getCards();
+  //       setCards(data);
+  //     } catch (error) {
+  //       toast.error('Erro ao carregar cards');
+  //     } finally {
+  //       setLoadingCards(false);
+  //     }
+  //   };
+  //   fetchCards();
+  // }, [isAdmin]);
+
   if (!user?.id) {
     return null;
   }
@@ -159,7 +841,6 @@ const TimeClockPage = () => {
     loadHistory,
   } = useTimeClock(userIdForHook);
 
-  
   const handlePoint = async () => {
     try {
       await registerPoint();
@@ -170,32 +851,7 @@ const TimeClockPage = () => {
   };
 
   const [cardsTracking, setCardsTracking] = useState([]);
-  const [loadingCards, setLoadingCards] = useState(false);
   const [errorCards, setErrorCards] = useState(null);
-
-  useEffect(() => {
-    if (!isAdmin) return;
-    const fetchCardsTracking = async () => {
-      setLoadingCards(true);
-      setErrorCards(null);
-      try {
-        const today = new Date();
-        const startDate = today.toISOString().slice(0, 10);
-        const endDateObj = new Date(startDate + 'T00:00:00Z');
-        endDateObj.setUTCDate(endDateObj.getUTCDate() + 1);
-        const endDate = endDateObj.toISOString().slice(0, 10);
-        const params = { startDate, endDate };
-        if (userIdForHook) params.userId = userIdForHook;
-        const data = await TrackingService.getCardUsersTracking(params);
-        setCardsTracking(data.user);
-      } catch (err) {
-        setErrorCards('Erro ao carregar dados de cards');
-      } finally {
-        setLoadingCards(false);
-      }
-    };
-    fetchCardsTracking();
-  }, [isAdmin, userIdForHook]);
 
   const cardsGrouped = (cardsTracking || []).reduce((acc, tracking) => {
     const cardId = tracking.entityId;
@@ -410,7 +1066,7 @@ const TimeClockPage = () => {
   });
 
   useEffect(() => {
-    loadHistory(startDate, endDate);
+    loadHistory(selectedUserId, startDate, endDate);
   }, [startDate, endDate, selectedUserId, user.id]);
 
   const renderDateFilters = () => (
@@ -435,14 +1091,6 @@ const TimeClockPage = () => {
           sx={{ width: 200 }}
         /> 
       )}
-      {/* <Button
-        variant="outlined"
-        startIcon={<Refresh />}
-        onClick={() => loadHistory(startDate, endDate)}
-        // disabled={loadingPeriod}
-      >
-        Atualizar
-      </Button> */}
     </Box>
   );
 
@@ -772,7 +1420,6 @@ const TimeClockPage = () => {
 
   const renderHistoryByDay = () => {
     if (!history || !Array.isArray(history)) return null;
-
     return history.map((dayData) => {
       const { date, events } = dayData;
       if (!events || events.length === 0) return null;
@@ -784,6 +1431,7 @@ const TimeClockPage = () => {
       const workedTime = calculateWorkedTime(events, currentHistoryIsToday && isClockedIn);
       const isOvertime = workedTime > WORK_DAY_MINUTES;
       
+      if (!events.length) return null;
       return (
         <Box key={date} sx={{ mb: 3 }}>
           <Box sx={{ 
@@ -894,88 +1542,68 @@ const TimeClockPage = () => {
 
   return (
     <Box sx={{ p: 3, background: 'linear-gradient(120deg, #f7f8fa 60%, #e9e4f0 100%)', minHeight: '100vh' }}>
-      <Grid container spacing={4}>
-        <Grid item xs={12} md={7}>
-          <Card sx={{ height: '100%', boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
+      {isAdmin ? (
+        <>
+          <FilterBar 
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+            selectedUserId={selectedUserId}
+            onUserChange={setSelectedUserId}
+            users={users}
+            usersLoading={usersLoading}
+            isAdmin={isAdmin}
+            timeFormat={timeFormat}
+            onTimeFormatChange={setTimeFormat}
+          />
+
+          <Card sx={{ mb: 4, boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
+            <CardContent>
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 2 }}>
+                <TrendingUp sx={{ fontSize: 40, color: '#6c48e6' }} />
+                <Typography variant="h4" component="h1" sx={{ fontWeight: 900, color: '#6c48e6', letterSpacing: 1, flex: 1 }}>
+                  Estatísticas dos Usuários
+                </Typography>
+              </Box>
+              {selectedUserId === 0 ? (
+                <UserStatsAccordion users={users} history={history} timeFormat={timeFormat} />
+              ) : (
+                <Box>
+                  {loadingCards ? (
+                    <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
+                      <CircularProgress />
+                    </Box>
+                  ) : (
+                    <CardStats 
+                      cards={cards.filter(card => 
+                        card.assignedUsers?.some(au => au.user_id === Number(selectedUserId))
+                      )} 
+                      timeFormat={timeFormat}
+                      history={history}
+                      startDate={startDate}
+                      endDate={endDate}
+                    />
+                  )}
+                </Box>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card sx={{ boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 2 }}>
                 <CalendarToday sx={{ fontSize: 40, color: '#6c48e6' }} />
                 <Typography variant="h4" component="h1" sx={{ fontWeight: 900, color: '#6c48e6', letterSpacing: 1, flex: 1 }}>
-                  {isAdmin ? 'Histórico do Dia' : 'Meus Registros de Ponto'}
+                  Histórico do Dia
                 </Typography>
-                {isAdmin && (
-                  <FormControl sx={{ minWidth: 220 }} size="small" disabled={usersLoading}>
-                    <InputLabel id="user-select-label">Filtrar usuário</InputLabel>
-                    <Select
-                      labelId="user-select-label"
-                      value={selectedUserId}
-                      label="Filtrar usuário"
-                      onChange={e => setSelectedUserId(e.target.value)}
-                      displayEmpty
-                      renderValue={selected => {
-                        if (!selected || selected === 0) return <span style={{ color: '#aaa' }}>Todos os usuários</span>;
-                        const u = users.find(u => u.id === Number(selected));
-                        return (
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Avatar src={u?.profile?.image_profile} sx={{ width: 24, height: 24 }} />
-                            <span>{u?.username || u?.profile?.full_name}</span>
-                          </Box>
-                        );
-                      }}
-                    >
-                      <MenuItem value={0}><Person sx={{ mr: 1 }} /> Todos os usuários</MenuItem>
-                      {users.map(u => (
-                        <MenuItem key={u.id} value={u.id}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Avatar src={u.profile?.image_profile} sx={{ width: 24, height: 24 }} />
-                            <span>{u.username || u.profile?.full_name}</span>
-                          </Box>
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                )}
               </Box>
-
-              {renderDateFilters()}
-              {renderUserProgress()}
-
-              {isAdmin && renderCardsReport()}
-              {isAdmin && (
-                <Box sx={{ mb: 3 }}>
-                    <TextField
-                      fullWidth
-                    label="Buscar"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <Search />
-                        </InputAdornment>
-                      ),
-                    }}
-                  />
-                </Box>
-              )}
-
-              {/* <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-                <Button
-                  variant="outlined"
-                  startIcon={<Refresh />}
-                  onClick={loadHistory}
-                  disabled={loading}
-                  sx={{ fontWeight: 700 }}
-                >
-                  Atualizar
-                </Button>
-              </Box> */}
 
               {loading ? (
                 <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
                   <CircularProgress />
                 </Box>
-              ) : Object.keys(history).length === 0 ? (
+              ) : history.length === 0 ? (
                 <Box sx={{ textAlign: 'center', py: 4 }}>
                   <Typography variant="body1" color="text.secondary">
                     Nenhum registro encontrado para o período selecionado
@@ -986,73 +1614,104 @@ const TimeClockPage = () => {
               )}
             </CardContent>
           </Card>
-        </Grid>
-
-        {/* Card de Ponto em destaque */}
-        <Grid item xs={12} md={5}>
-          <Card sx={{
-            height: '100%',
-            boxShadow: 8,
-            borderRadius: 5,
-            background: 'linear-gradient(135deg, #e9e4f0 0%, #d3cce3 100%)',
-            p: 2,
-            border: '2px solid #6c48e6'
-          }}>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, justifyContent: 'center' }}>
-                <AccessTime sx={{ fontSize: 56, mr: 2, color: '#6c48e6' }} />
-                <Typography variant="h3" component="h1" sx={{ fontWeight: 900, color: '#6c48e6', letterSpacing: 1 }}>
-                  Ponto Diário
-                </Typography>
-              </Box>
-
-              {error && (
-                <Alert severity="error" sx={{ mb: 2 }}>
-                  {error}
-                </Alert>
-              )}
-
-              <Box sx={{ textAlign: 'center', mb: 4 }}>
-                <Typography variant="h6" gutterBottom sx={{ color: '#6c48e6', fontWeight: 700, letterSpacing: 0.5 }}>
-                  Status Atual
-                </Typography>
-                <Typography
-                  variant="h3"
-                  color={isClockedIn ? 'success.main' : 'error.main'}
-                  gutterBottom
-                  sx={{ fontWeight: 900, letterSpacing: 1 }}
-                >
-                  {isClockedIn ? 'Em andamento' : 'Ativo'}
-                </Typography>
-                {lastPoint && (
-                  <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600 }}>
-                    Último registro: {formatDateTime(lastPoint.eventTimestamp)}
+        </>
+      ) : (
+        <Grid container spacing={4}>
+          <Grid item xs={12} md={7}>
+            <Card sx={{ height: '100%', boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
+              <CardContent>
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 2 }}>
+                  <CalendarToday sx={{ fontSize: 40, color: '#6c48e6' }} />
+                  <Typography variant="h4" component="h1" sx={{ fontWeight: 900, color: '#6c48e6', letterSpacing: 1, flex: 1 }}>
+                    Meus Registros de Ponto
                   </Typography>
-                )}
-              </Box>
-
-              <Button
-                variant="contained"
-                size="large"
-                fullWidth
-                color={isClockedIn ? 'error' : 'success'}
-                startIcon={isClockedIn ? <Stop /> : <PlayArrow />}
-                onClick={handlePoint}
-                disabled={loading}
-                sx={{ mb: 2, fontWeight: 900, fontSize: 22, py: 2.5, borderRadius: 4, letterSpacing: 1 }}
-              >
-                {isClockedIn ? 'Registrar Saída' : 'Registrar Entrada'}
-              </Button>
-
-              {loading && (
-                <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-                  <CircularProgress />
                 </Box>
-              )}
-            </CardContent>
-          </Card>
+
+                {renderDateFilters()}
+                {renderUserProgress()}
+
+                {loading ? (
+                  <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
+                    <CircularProgress />
+                  </Box>
+                ) : history.length === 0 ? (
+                  <Box sx={{ textAlign: 'center', py: 4 }}>
+                    <Typography variant="body1" color="text.secondary">
+                      Nenhum registro encontrado para o período selecionado
+                    </Typography>
+                  </Box>
+                ) : (
+                  renderHistoryByDay()
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
+
+          <Grid item xs={12} md={5}>
+            <Card sx={{
+              height: '100%',
+              boxShadow: 8,
+              borderRadius: 5,
+              background: 'linear-gradient(135deg, #e9e4f0 0%, #d3cce3 100%)',
+              p: 2,
+              border: '2px solid #6c48e6'
+            }}>
+              <CardContent>
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, justifyContent: 'center' }}>
+                  <AccessTime sx={{ fontSize: 56, mr: 2, color: '#6c48e6' }} />
+                  <Typography variant="h3" component="h1" sx={{ fontWeight: 900, color: '#6c48e6', letterSpacing: 1 }}>
+                    Ponto Diário
+                  </Typography>
+                </Box>
+
+                {error && (
+                  <Alert severity="error" sx={{ mb: 2 }}>
+                    {error}
+                  </Alert>
+                )}
+
+                <Box sx={{ textAlign: 'center', mb: 4 }}>
+                  <Typography variant="h6" gutterBottom sx={{ color: '#6c48e6', fontWeight: 700, letterSpacing: 0.5 }}>
+                    Status Atual
+                  </Typography>
+                  <Typography
+                    variant="h3"
+                    color={isClockedIn ? 'success.main' : 'error.main'}
+                    gutterBottom
+                    sx={{ fontWeight: 900, letterSpacing: 1 }}
+                  >
+                    {isClockedIn ? 'Em andamento' : 'Ativo'}
+                  </Typography>
+                  {lastPoint && (
+                    <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600 }}>
+                      Último registro: {formatDateTime(lastPoint.eventTimestamp)}
+                    </Typography>
+                  )}
+                </Box>
+
+                <Button
+                  variant="contained"
+                  size="large"
+                  fullWidth
+                  color={isClockedIn ? 'error' : 'success'}
+                  startIcon={isClockedIn ? <Stop /> : <PlayArrow />}
+                  onClick={handlePoint}
+                  disabled={loading}
+                  sx={{ mb: 2, fontWeight: 900, fontSize: 22, py: 2.5, borderRadius: 4, letterSpacing: 1 }}
+                >
+                  {isClockedIn ? 'Registrar Saída' : 'Registrar Entrada'}
+                </Button>
+
+                {loading && (
+                  <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+                    <CircularProgress />
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
         </Grid>
-      </Grid>
+      )}
       {renderAdjustmentModal()}
       {renderEditDayModal()}
     </Box>

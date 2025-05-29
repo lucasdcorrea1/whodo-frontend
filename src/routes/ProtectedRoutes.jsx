@@ -12,20 +12,30 @@ import CompaniesDefault from 'pages/companies';
 import UsersDefault from 'pages/users';
 import CalendarDefault from 'pages/calendar';
 import KanbanDefault from 'pages/kanban';
+import KanbanStatusPage from 'pages/kanban-status';
+import WorkspacesPage from 'pages/workspaces';
 import TrackingCalendar from 'pages/tracking-calendar';
 import TaskListPage from 'pages/task-list';
 import TimeClockPage from 'pages/time-clock';
+import PermissionsListPage from 'pages/permissions-list';
+import TaskDetailPage from 'pages/task-detail';
 
 const getComponent = (id) => {
   switch (id) {
     case 'calendar':
       return <CalendarDefault />;
-    case 'kanban':
+    case 'kanban-weekly':
       return <KanbanDefault />;
+    case 'kanban-status':
+      return <KanbanStatusPage />;
+    case 'workspaces':
+      return <WorkspacesPage />;
     case 'tracking-calendar':
       return <TrackingCalendar />;
     case 'task-list-view':
       return <TaskListPage />;
+    case 'permissions-list':
+      return <PermissionsListPage />;
     case 'time-clock':
       return <TimeClockPage />;
     case 'stock':
@@ -43,6 +53,8 @@ const getComponent = (id) => {
       return <CompaniesDefault />;
     case 'users_list':
       return <UsersDefault />;
+    case 'task-detail':
+      return <TaskDetailPage />;
     default:
       return <DashboardDefault />;
   }
@@ -70,13 +82,15 @@ export const ProtectedRoutes = () => {
   }
 
   const routes = flattenRoutes(items);
-  console.log('ProtectedRoutes: generated routes', routes);
 
   const element = useRoutes([
     {
       path: '/',
       element: <Outlet />,  
-      children: routes,
+      children: [
+        { path: 'tasks/:taskId', element: <TaskDetailPage /> },
+        ...routes,
+      ],
     },
   ]);
 

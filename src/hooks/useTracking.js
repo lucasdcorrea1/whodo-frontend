@@ -154,6 +154,7 @@ const useTracking = (cardId = null) => {
       setTrackingStartedAt(new Date().toISOString());
       // loadActiveSessions();
     } catch (err) {
+      toast.error(err.message);
       setError(err.message);
     } finally {
       setLoading(false);

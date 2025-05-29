@@ -1,16 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { filterMenuItems } from 'utils/menuPermissions';
-import kanban from 'menu-items/kanban';
-import pages from 'menu-items/page';
-import users from 'menu-items/users';
-import ecommerce from 'menu-items/ecommerce';
-import orders from 'menu-items/orders';
-import companies from 'menu-items/companies';
-import tracking from 'menu-items/tracking';
-import taskList from 'menu-items/task-list';
 import { useAuth } from 'contexts/auth-reducer/auth';
 import PermissionService from 'services/PermissionService';
 import AuthUserService from 'services/AuthUserService';
+import menuItems from 'menu-items';
 
 const MenuContext = createContext();
 
@@ -41,8 +34,8 @@ export const MenuProvider = ({ children }) => {
   const loadMenuItems = async (permissions) => {
     try {
       setIsLoading(true);
-      const allItems = [kanban, tracking, taskList, users, pages, orders, companies, ecommerce];
-      const filtered = await filterMenuItems(allItems, permissions);
+      const items = menuItems.items;
+      const filtered = await filterMenuItems(items, permissions);
       setFilteredItems(filtered);
     } catch (error) {
       console.error('Erro ao carregar menu:', error);
