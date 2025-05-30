@@ -22,7 +22,7 @@ const KanbanService = {
       throw new Error('Erro ao buscar cards');
     }
 
-    return response.data;
+    return response.data || [];
   },
 
   fetchAllTrackingHistory: async (userId, startDate = null, endDate = null) => {

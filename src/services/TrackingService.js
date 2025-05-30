@@ -1,7 +1,7 @@
 import api from 'utils/api_tracking';
 import axios from 'axios';
 
-const API_URL = 'http://localhost:8045';
+const API_URL = 'http://tracking.api.whodo.com.br';
 
 class TrackingService {
   // Iniciar tracking
