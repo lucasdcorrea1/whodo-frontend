@@ -9,6 +9,7 @@ import { WorkspaceStatusProvider } from 'contexts/workspace/WorkspaceStatusConte
 import { ToastContainer } from 'react-toastify';
 import { CompanyProvider } from 'contexts/company/CompanyContext';
 import { MenuProvider } from 'contexts/menu/MenuContext';
+import { PermissionsProvider } from 'contexts/permissions/PermissionsContext';
 
 // ==============================|| APP - THEME, ROUTER, LOCAL ||============================== //
 
@@ -17,6 +18,7 @@ export default function App() {
     <ThemeCustomization>
       <CompanyProvider>
         <AuthProvider>
+          <PermissionsProvider>
           <MenuProvider>
             <WorkspaceStatusProvider>
               <CardsProvider>
@@ -39,6 +41,7 @@ export default function App() {
               </CardsProvider>
             </WorkspaceStatusProvider>
           </MenuProvider>
+         </PermissionsProvider> 
         </AuthProvider>
       </CompanyProvider>
     </ThemeCustomization>
