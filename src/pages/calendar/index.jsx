@@ -71,9 +71,9 @@ const CalendarDefault = () => {
   const { currentCompany, setCurrentCompany } = useCompany();
   const { isLoading, cards } = state;
   const { state: authState } = useAuth();
-  const userId = authState.user?.id;
 
   const [data, setData] = useState([]);
+  
   const [open, setOpen] = useState(false);
   const [currentEvent, setCurrentEvent] = useState(null);
   const [history, setHistory] = useState([]);

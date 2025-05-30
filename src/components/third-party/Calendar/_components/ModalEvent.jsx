@@ -28,7 +28,13 @@ import {
   Tabs,
   Tab,
   Avatar,
-  IconButton
+  IconButton,
+  Grid,
+  InputAdornment,
+  Fade,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
 } from '@mui/material';
 
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
@@ -44,6 +50,12 @@ import CloseIcon from '@mui/icons-material/Close';
 import ArchiveIcon from '@mui/icons-material/Archive';
 import BusinessIcon from '@mui/icons-material/Business';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import AddIcon from '@mui/icons-material/Add';
+import RemoveIcon from '@mui/icons-material/Remove';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import SaveIcon from '@mui/icons-material/Save';
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 import {
   priorityOptions,
@@ -59,6 +71,7 @@ import KanbanService from 'services/KanbanService';
 import CommentService from 'services/CommentService';
 import CDNService from 'services/CDNService';
 import TagService from 'services/TagService';
+import TrackingService from 'services/TrackingService';
 
 const taskTypeOptions = [
   { value: 'epic', label: 'Épico', icon: '🎯' },
@@ -92,8 +105,7 @@ const TrackerActiveSession = ({
     : isTracking;
   const trackingElapsed = trackingUserId
     ? userTrackingStatus[trackingUserId]?.startTime
-      ? Math.floor((Date.now() - new Date(userTrackingStatus[trackingUserId].startTime).getTime()) / 1000)
-      : 0
+      ? Math.floor((Date.now() - new Date(userTrackingStatus[trackingUserId].startTime).getTime()) / 1000) : 0
     : elapsedSeconds;
 
   return (
@@ -802,6 +814,530 @@ const StatusChip = React.memo(({ statusInfo }) => (
   />
 ));
 
+const ManualTimeTracker = ({ cardId, onTimeUpdate }) => {
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState('add'); // 'add' ou 'remove'
+  const [hours, setHours] = useState('');
+  const [minutes, setMinutes] = useState('');
+  const [description, setDescription] = useState('');
+  const [workDate, setWorkDate] = useState(new Date().toISOString().split('T')[0]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [manualEntries, setManualEntries] = useState([]);
+  const [loadingEntries, setLoadingEntries] = useState(false);
+
+  // Carregar entradas manuais quando o componente for montado ou cardId mudar
+  useEffect(() => {
+    if (cardId) {
+      loadManualEntries();
+    }
+  }, [cardId]);
+
+  const loadManualEntries = async () => {
+    if (!cardId) return;
+    
+    try {
+      setLoadingEntries(true);
+      const response = await TrackingService.getManualTimeEntries('card', cardId);
+      setManualEntries(response.manualTimeEntry || []);
+    } catch (err) {
+      console.error('Erro ao carregar entradas manuais:', err);
+    } finally {
+      setLoadingEntries(false);
+    }
+  };
+
+  const handleOpen = (timeMode) => {
+    setMode(timeMode);
+    setOpen(true);
+    setError(null);
+    setHours('');
+    setMinutes('');
+    setDescription('');
+  };
+
+  const handleClose = () => {
+    setOpen(false);
+    setError(null);
+  };
+
+  const handleSubmit = async () => {
+    if (!hours && !minutes) {
+      setError('Informe pelo menos horas ou minutos');
+      return;
+    }
+
+    if (!description.trim()) {
+      setError('Descrição é obrigatória');
+      return;
+    }
+
+    const totalMinutes = (parseInt(hours || '0') * 60) + parseInt(minutes || '0');
+
+    if (totalMinutes <= 0) {
+      setError('Tempo deve ser maior que zero');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      const data = {
+        workDate,
+        duration: totalMinutes, // Agora enviando minutos diretamente
+        description: description.trim()
+      };
+
+      if (mode === 'add') {
+        await TrackingService.addManualTime('card', cardId, data);
+      } else {
+        await TrackingService.removeManualTime('card', cardId, data);
+      }
+
+      // Recarregar entradas manuais após sucesso
+      await loadManualEntries();
+
+      if (onTimeUpdate) {
+        onTimeUpdate();
+      }
+
+      handleClose();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Erro ao processar solicitação');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatTimeInput = (value, max = 59) => {
+    const num = parseInt(value) || 0;
+    return Math.min(Math.max(0, num), max).toString().padStart(2, '0');
+  };
+
+  const formatDurationFromMinutes = (minutes) => {
+    const hours = Math.floor(Math.abs(minutes) / 60);
+    const remainingMinutes = Math.abs(minutes) % 60;
+    return `${hours}h ${remainingMinutes}m`;
+  };
+
+  const formatDate = (dateStr) => {
+    return new Date(dateStr).toLocaleDateString('pt-BR');
+  };
+
+  const getTotalManualTime = () => {
+    return manualEntries.reduce((total, entry) => total + entry.duration_minutes, 0);
+  };
+
+  return (
+    <Paper 
+      elevation={0} 
+      sx={{ 
+        p: 2.5, 
+        mb: 2, 
+        border: '1px solid #e0e0e0', 
+        borderRadius: 3,
+        bgcolor: 'background.paper',
+        transition: 'all 0.2s ease',
+        '&:hover': {
+          borderColor: '#e0e0e0',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+        }
+      }}
+    >
+      {/* Linha do título e resultado */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <AccessTimeIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
+          <Typography variant="subtitle2" fontWeight="600" color="text.primary" sx={{ fontSize: '0.95rem' }}>
+            Tempo Trabalhado
+          </Typography>
+        </Box>
+        
+        {manualEntries.length > 0 && (
+          <Typography 
+            variant="body2" 
+            fontWeight="600"
+            sx={{
+              color: 'text.primary',
+              bgcolor: 'grey.50',
+              border: '1px solid #e8e8e8',
+              px: 2,
+              py: 0.75,
+              borderRadius: 2,
+              fontSize: '0.85rem'
+            }}
+          >
+            {formatDurationFromMinutes(getTotalManualTime())}
+          </Typography>
+        )}
+      </Box>
+
+      {/* Linha dos botões */}
+      <Box sx={{ display: 'flex', gap: 1.5, mb: manualEntries.length > 0 ? 2 : 0 }}>
+        <Button
+          variant="outlined"
+          size="small"
+          startIcon={<AddIcon sx={{ fontSize: 16 }} />}
+          onClick={() => handleOpen('add')}
+          sx={{ 
+            flex: 1,
+            py: 1,
+            fontSize: '0.8rem',
+            borderRadius: 2,
+            textTransform: 'none',
+            fontWeight: '500',
+            color: 'text.primary',
+            borderColor: 'divider',
+            bgcolor: 'background.paper',
+            '&:hover': {
+              borderColor: 'text.secondary',
+              bgcolor: 'grey.50',
+              boxShadow: 'none'
+            }
+          }}
+        >
+          Adicionar
+        </Button>
+        <Button
+          variant="outlined"
+          size="small"
+          startIcon={<RemoveIcon sx={{ fontSize: 16 }} />}
+          onClick={() => handleOpen('remove')}
+          sx={{ 
+            flex: 1,
+            py: 1,
+            fontSize: '0.8rem',
+            borderRadius: 2,
+            textTransform: 'none',
+            fontWeight: '500',
+            color: 'text.primary',
+            borderColor: 'divider',
+            bgcolor: 'background.paper',
+            '&:hover': {
+              borderColor: 'text.secondary',
+              bgcolor: 'grey.50',
+              boxShadow: 'none'
+            }
+          }}
+        >
+          Remover
+        </Button>
+      </Box>
+
+      {/* Accordion minimalista para histórico */}
+      {manualEntries.length > 0 && (
+        <Accordion 
+          elevation={0}
+          sx={{ 
+            bgcolor: 'transparent',
+            '&:before': { display: 'none' },
+            '& .MuiAccordionSummary-root': {
+              minHeight: 36,
+              px: 0,
+              '&.Mui-expanded': { minHeight: 36 }
+            },
+            '& .MuiAccordionSummary-content': {
+              margin: '8px 0',
+              '&.Mui-expanded': { margin: '8px 0' }
+            }
+          }}
+        >
+          <AccordionSummary 
+            expandIcon={<ExpandMoreIcon sx={{ fontSize: 18, color: 'text.disabled' }} />}
+            sx={{ px: 0, py: 0 }}
+          >
+            <Typography variant="caption" color="text.disabled" sx={{ fontSize: '0.75rem', fontWeight: '500' }}>
+              Ver {manualEntries.length} entrada{manualEntries.length !== 1 ? 's' : ''}
+            </Typography>
+          </AccordionSummary>
+          <AccordionDetails sx={{ px: 0, pt: 0, pb: 1 }}>
+            {loadingEntries ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+                <CircularProgress size={20} sx={{ color: 'text.disabled' }} />
+              </Box>
+            ) : (
+              <Box sx={{ maxHeight: 200, overflow: 'auto' }}>
+                {manualEntries
+                  .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+                  .map((entry, index) => (
+                  <Box 
+                    key={entry.id}
+                    sx={{ 
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      py: 1.5,
+                      px: 2,
+                      mb: 1,
+                      borderRadius: 2,
+                      bgcolor: index % 2 === 0 ? 'grey.25' : 'transparent',
+                      border: '1px solid #f0f0f0'
+                    }}
+                  >
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          fontSize: '0.85rem',
+                          color: entry.duration_minutes < 0 ? 'text.primary' : 'text.primary',
+                          fontWeight: '600',
+                          mb: 0.5
+                        }}
+                      >
+                        {entry.duration_minutes < 0 ? '−' : '+'}{formatDurationFromMinutes(Math.abs(entry.duration_minutes))}
+                      </Typography>
+                      <Typography 
+                        variant="body2" 
+                        color="text.secondary"
+                        sx={{ 
+                          fontSize: '0.8rem',
+                          lineHeight: 1.4,
+                          wordBreak: 'break-word'
+                        }}
+                      >
+                        {entry.description}
+                      </Typography>
+                    </Box>
+                    <Typography 
+                      variant="caption" 
+                      color="text.disabled" 
+                      sx={{ 
+                        fontSize: '0.7rem',
+                        ml: 2,
+                        flexShrink: 0,
+                        textAlign: 'right',
+                        fontWeight: '500'
+                      }}
+                    >
+                      {formatDate(entry.work_date)}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            )}
+          </AccordionDetails>
+        </Accordion>
+      )}
+
+      <Dialog 
+        open={open} 
+        onClose={handleClose}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            boxShadow: '0 20px 40px rgba(0,0,0,0.1)',
+            border: '1px solid #f0f0f0',
+            overflow: 'hidden'
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          bgcolor: 'background.paper', 
+          color: 'text.primary',
+          borderBottom: '1px solid #f5f5f5',
+          py: 3,
+          px: 4,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 2
+        }}>
+          {mode === 'add' ? (
+            <AddIcon sx={{ fontSize: 24, color: 'text.secondary' }} />
+          ) : (
+            <RemoveIcon sx={{ fontSize: 24, color: 'text.secondary' }} />
+          )}
+          <Typography variant="h6" fontWeight="600" sx={{ fontSize: '1.1rem' }}>
+            {mode === 'add' ? 'Adicionar Tempo Manual' : 'Remover Tempo Manual'}
+          </Typography>
+        </DialogTitle>
+        
+        <DialogContent sx={{ p: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 1 }}>
+            {/* Data do trabalho */}
+            <TextField
+              label="Data do Trabalho"
+              type="date"
+              value={workDate}
+              onChange={(e) => setWorkDate(e.target.value)}
+              fullWidth
+              InputLabelProps={{ shrink: true }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <CalendarTodayIcon sx={{ color: 'text.secondary', fontSize: 20 }} />
+                  </InputAdornment>
+                ),
+              }}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                  bgcolor: 'background.default',
+                  '& fieldset': {
+                    borderColor: '#d0d0d0'
+                  }
+                }
+              }}
+            />
+
+            {/* Tempo */}
+            <Box>
+              <Typography variant="subtitle2" sx={{ mb: 2, color: 'text.secondary' }}>
+                Tempo Trabalhado
+              </Typography>
+              <Grid container spacing={2} alignItems="center">
+                <Grid item xs={5}>
+                  <TextField
+                    label="Horas"
+                    type="number"
+                    value={hours}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value === '' || parseInt(value) >= 0) {
+                        setHours(value);
+                      }
+                    }}
+                    onBlur={(e) => {
+                      if (e.target.value) {
+                        setHours(formatTimeInput(e.target.value, 999));
+                      }
+                    }}
+                    inputProps={{ 
+                      min: 0,
+                      style: { textAlign: 'center', fontSize: '1.2rem', fontWeight: 'bold' }
+                    }}
+                    fullWidth
+                    size="large"
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        bgcolor: 'background.default',
+                        '& fieldset': {
+                          borderColor: '#d0d0d0'
+                        }
+                      }
+                    }}
+                  />
+                </Grid>
+                <Grid item xs={2} sx={{ textAlign: 'center' }}>
+                  <Typography variant="h5" color="text.disabled" fontWeight="300">
+                    :
+                  </Typography>
+                </Grid>
+                <Grid item xs={5}>
+                  <TextField
+                    label="Minutos"
+                    type="number"
+                    value={minutes}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value === '' || (parseInt(value) >= 0 && parseInt(value) <= 59)) {
+                        setMinutes(value);
+                      }
+                    }}
+                    onBlur={(e) => {
+                      if (e.target.value) {
+                        setMinutes(formatTimeInput(e.target.value, 59));
+                      }
+                    }}
+                    inputProps={{ 
+                      min: 0, 
+                      max: 59,
+                      style: { textAlign: 'center', fontSize: '1.2rem', fontWeight: 'bold' }
+                    }}
+                    fullWidth
+                    size="large"
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        bgcolor: 'background.default',
+                        '& fieldset': {
+                          borderColor: '#d0d0d0'
+                        }
+                      }
+                    }}
+                  />
+                </Grid>
+              </Grid>
+              
+              {/* Visualização do tempo total */}
+              {(hours || minutes) && (
+                <Fade in={true}>
+                  <Box sx={{ 
+                    mt: 3, 
+                    p: 2.5, 
+                    bgcolor: 'grey.50',
+                    border: '1px solid #e8e8e8',
+                    borderRadius: 2,
+                    textAlign: 'center'
+                  }}>
+                    <Typography variant="h6" sx={{ color: 'text.primary', fontWeight: '600' }}>
+                      {mode === 'add' ? '+ ' : '− '}
+                      {formatTimeInput(hours || '0', 999)}h {formatTimeInput(minutes || '0', 59)}m
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: '500' }}>
+                      {mode === 'add' ? 'Tempo a ser adicionado' : 'Tempo a ser removido'}
+                    </Typography>
+                  </Box>
+                </Fade>
+              )}
+            </Box>
+
+            {/* Descrição */}
+            <TextField
+              label="Descrição"
+              multiline
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={`Descreva o trabalho realizado${mode === 'remove' ? ' ou motivo da remoção' : ''}...`}
+              fullWidth
+              required
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                  '& fieldset': {
+                    borderColor: '#d0d0d0'
+                  }
+                }
+              }}
+            />
+
+            {/* Erro */}
+            {error && (
+              <Alert severity="error" sx={{ borderRadius: 2 }}>
+                {error}
+              </Alert>
+            )}
+          </Box>
+        </DialogContent>
+        
+        <DialogActions sx={{ p: 3, gap: 1 }}>
+          <Button 
+            onClick={handleClose}
+            variant="outlined"
+            sx={{ borderRadius: 2, textTransform: 'none' }}
+          >
+            Cancelar
+          </Button>
+          <Button 
+            onClick={handleSubmit} 
+            variant="contained"
+            color={mode === 'add' ? 'success' : 'error'}
+            disabled={loading}
+            startIcon={loading ? <CircularProgress size={16} /> : <SaveIcon />}
+            sx={{ borderRadius: 2, textTransform: 'none', minWidth: 120 }}
+          >
+            {loading ? 'Processando...' : (mode === 'add' ? 'Adicionar' : 'Remover')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Paper>
+  );
+};
+
 const StatusSelect = React.memo(({ value, onChange, statusConfig }) => {
   const orderedStatuses = useMemo(() => {
     return Object.entries(statusConfig).sort(
@@ -1505,6 +2041,7 @@ const ModalEvent = ({
                 ))}
               </Select>
             </FormControl>
+            <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
             <StatusSelect
               value={formValues.status}
               onChange={(e) => setFormValues(prev => ({ ...prev, status: e.target.value }))}
@@ -1791,7 +2328,7 @@ const ModalEvent = ({
                   <Typography variant="body2">Evento Agendado</Typography>
                 </Box>
               }
-              sx={{ mt: 1 }}
+              sx={{ mt: 1, mb: 2 }}
             />
 
             <Divider sx={{ my: 2 }} />
