@@ -273,6 +273,11 @@ const KanbanStatusView = ({
     }
   }, [state.unknownCards, unknownColumnExpanded, currentWorkspace]);
 
+  useEffect(() => {
+    if (!currentWorkspace && allWorkspaces.length > 0) {
+      selectWorkspace(allWorkspaces[0]);
+    }
+  }, [currentWorkspace, allWorkspaces, selectWorkspace]);
 
   return (
     <>

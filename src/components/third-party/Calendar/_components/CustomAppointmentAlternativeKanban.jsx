@@ -82,8 +82,8 @@ const calculateTotalTimeConsumed = (timeTracking) => {
   
   const now = Date.now();
   return timeTracking.reduce((total, session) => {
-    if (session.totalTimeMinutes) {
-      return total + session.totalTimeMinutes;
+    if (session.duration_minutes) {
+      return total + session.duration_minutes;
     }
     
     const start = new Date(session.startTime).getTime();

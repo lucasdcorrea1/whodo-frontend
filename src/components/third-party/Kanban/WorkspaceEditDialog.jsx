@@ -36,11 +36,14 @@ import {
   Edit as EditIcon,
   DragIndicator as DragIcon,
   Refresh as ResetIcon,
-  People as PeopleIcon
+  People as PeopleIcon,
+  Dashboard as KanbanIcon,
+  Timer as TimerIcon
 } from '@mui/icons-material';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import WorkflowTemplates from './WorkflowTemplates';
 import UserService from 'services/UserService';
+import { usePermissions } from 'contexts/permissions/PermissionsContext';
 
 const PREDEFINED_COLORS = [
   { name: 'Vermelho', color: '#f44336', bg: '#ffebee' },
@@ -85,9 +88,16 @@ const DEFAULT_STATUS_CONFIG = {
 const DEFAULT_WORKSPACE_CONFIG = {
   allowedUsers: [],
   isPublic: true,
+  kanbanConfig: {
+    timeTracking: {
+      enabled: false,
+      mode: 'manual' // 'manual' ou 'session'
+    }
+  }
 };
 
 const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
+  const { hasPermission, PERMISSIONS } = usePermissions();
   const [formData, setFormData] = useState({
     name: '',
     statusConfig: DEFAULT_STATUS_CONFIG,
@@ -130,7 +140,14 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
       const initialData = {
         name: item.name || '',
         statusConfig: item.statusConfig || DEFAULT_STATUS_CONFIG,
-        workspaceConfig: item.workspaceConfig || DEFAULT_WORKSPACE_CONFIG
+        workspaceConfig: {
+          ...DEFAULT_WORKSPACE_CONFIG,
+          ...item.workspaceConfig,
+          kanbanConfig: {
+            ...DEFAULT_WORKSPACE_CONFIG.kanbanConfig,
+            ...(item.workspaceConfig?.kanbanConfig || {})
+          }
+        }
       };
       
       setFormData(initialData);
@@ -293,6 +310,35 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
     }));
   };
 
+  const handleKanbanConfigChange = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      workspaceConfig: {
+        ...prev.workspaceConfig,
+        kanbanConfig: {
+          ...prev.workspaceConfig.kanbanConfig,
+          [field]: value
+        }
+      }
+    }));
+  };
+
+  const handleTimeTrackingChange = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      workspaceConfig: {
+        ...prev.workspaceConfig,
+        kanbanConfig: {
+          ...prev.workspaceConfig.kanbanConfig,
+          timeTracking: {
+            ...prev.workspaceConfig.kanbanConfig.timeTracking,
+            [field]: value
+          }
+        }
+      }
+    }));
+  };
+
   const validateForm = () => {
     
     const newErrors = {};
@@ -393,6 +439,11 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
                 <Tab 
                   label="Configuração de Status" 
                   icon={<SettingsIcon />}
+                  iconPosition="start"
+                />
+                <Tab 
+                  label="Configurações do Kanban" 
+                  icon={<KanbanIcon />}
                   iconPosition="start"
                 />
                 <Tab 
@@ -642,6 +693,155 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
             )}
 
             {activeTab === 2 && (
+              <Box>
+                <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+                  <Typography variant="h6">
+                    Configurações Avançadas do Kanban
+                  </Typography>
+                </Box>
+
+                <Alert severity="info" sx={{ mb: 3 }}>
+                  Configure o comportamento e funcionalidades específicas do seu quadro Kanban.
+                </Alert>
+
+                {/* Seção de Tracking de Horários */}
+                <Box sx={{ mb: 4 }}>
+                  <Box display="flex" alignItems="center" mb={2}>
+                    <TimerIcon sx={{ mr: 1, color: 'primary.main' }} />
+                    <Typography variant="h6" fontWeight="bold">
+                      Tracking de Horários
+                    </Typography>
+                  </Box>
+
+                  {!hasPermission(PERMISSIONS.EDIT_TRACKING) && (
+                    <Alert severity="warning" sx={{ mb: 2 }}>
+                      Você não tem permissão para configurar o tracking de horários. Entre em contato com o administrador.
+                    </Alert>
+                  )}
+
+                  <Box sx={{ mb: 3 }}>
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          checked={formData.workspaceConfig.kanbanConfig.timeTracking.enabled}
+                          onChange={(e) => handleTimeTrackingChange('enabled', e.target.checked)}
+                          color="primary"
+                          disabled={!hasPermission(PERMISSIONS.EDIT_TRACKING)}
+                        />
+                      }
+                      label={
+                        <Box>
+                          <Typography variant="subtitle1" fontWeight="bold">
+                            Habilitar Tracking de Horários
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {formData.workspaceConfig.kanbanConfig.timeTracking.enabled 
+                              ? 'Os usuários poderão registrar tempo gasto nas tarefas'
+                              : 'Tracking de horários está desabilitado para esta workspace'
+                            }
+                          </Typography>
+                        </Box>
+                      }
+                    />
+                  </Box>
+
+                  {formData.workspaceConfig.kanbanConfig.timeTracking.enabled && hasPermission(PERMISSIONS.EDIT_TRACKING) && (
+                    <Box sx={{ pl: 4, pt: 2, pb: 2, bgcolor: 'grey.50', borderRadius: 1, border: '1px solid', borderColor: 'grey.200' }}>
+                      <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+                        Modo de Funcionamento
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                        Escolha como os usuários irão registrar o tempo gasto nas tarefas.
+                      </Typography>
+
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <FormControlLabel
+                          control={
+                            <Switch
+                              checked={formData.workspaceConfig.kanbanConfig.timeTracking.mode === 'manual'}
+                              onChange={(e) => handleTimeTrackingChange('mode', e.target.checked ? 'manual' : 'session')}
+                              color="primary"
+                            />
+                          }
+                          label={
+                            <Box>
+                              <Typography variant="subtitle2" fontWeight="bold">
+                                Entradas Manuais
+                              </Typography>
+                              <Typography variant="body2" color="text.secondary">
+                                O usuário digita manualmente o tempo gasto (ex: 2h 30min)
+                              </Typography>
+                            </Box>
+                          }
+                        />
+
+                        <FormControlLabel
+                          control={
+                            <Switch
+                              checked={formData.workspaceConfig.kanbanConfig.timeTracking.mode === 'session'}
+                              onChange={(e) => handleTimeTrackingChange('mode', e.target.checked ? 'session' : 'manual')}
+                              color="primary"
+                            />
+                          }
+                          label={
+                            <Box>
+                              <Typography variant="subtitle2" fontWeight="bold">
+                                Por Sessão de Ponto
+                              </Typography>
+                              <Typography variant="body2" color="text.secondary">
+                                Sistema de cronômetro - iniciar/pausar/parar sessões de trabalho
+                              </Typography>
+                            </Box>
+                          }
+                        />
+                      </Box>
+
+                      <Alert 
+                        severity={formData.workspaceConfig.kanbanConfig.timeTracking.mode === 'manual' ? 'info' : 'success'} 
+                        sx={{ mt: 2 }}
+                      >
+                        <Typography variant="body2">
+                          <strong>Modo selecionado:</strong> {' '}
+                          {formData.workspaceConfig.kanbanConfig.timeTracking.mode === 'manual' 
+                            ? 'Entradas Manuais - Os usuários poderão inserir o tempo gasto diretamente' 
+                            : 'Por Sessão de Ponto - Os usuários usarão um cronômetro para registrar o tempo'
+                          }
+                        </Typography>
+                      </Alert>
+                    </Box>
+                  )}
+
+                  {formData.workspaceConfig.kanbanConfig.timeTracking.enabled && !hasPermission(PERMISSIONS.EDIT_TRACKING) && (
+                    <Alert severity="info" sx={{ mt: 2 }}>
+                      Tracking de horários está habilitado, mas você não pode alterar as configurações. Configuração atual: {' '}
+                      <strong>{formData.workspaceConfig.kanbanConfig.timeTracking.mode === 'manual' ? 'Entradas Manuais' : 'Por Sessão de Ponto'}</strong>
+                    </Alert>
+                  )}
+                </Box>
+
+                <Divider sx={{ my: 3 }} />
+
+                {/* Resumo das Configurações do Kanban */}
+                <Box sx={{ p: 2, bgcolor: 'grey.50', borderRadius: 1 }}>
+                  <Typography variant="subtitle2" gutterBottom>
+                    📊 Resumo das Configurações do Kanban:
+                  </Typography>
+                  <Typography variant="body2">
+                    • <strong>Tracking de Horários:</strong> {formData.workspaceConfig.kanbanConfig.timeTracking.enabled ? 'Habilitado' : 'Desabilitado'}
+                  </Typography>
+                  {formData.workspaceConfig.kanbanConfig.timeTracking.enabled && (
+                    <Typography variant="body2">
+                      • <strong>Modo de Tracking:</strong> {formData.workspaceConfig.kanbanConfig.timeTracking.mode === 'manual' ? 'Entradas Manuais' : 'Por Sessão de Ponto'}
+                    </Typography>
+                  )}
+                  <Typography variant="body2" sx={{ mt: 1, fontStyle: 'italic', color: 'text.secondary' }}>
+                    • <strong>Suas permissões:</strong> {hasPermission(PERMISSIONS.EDIT_TRACKING) ? 'Pode configurar tracking' : 'Apenas visualização'}
+                  </Typography>
+                </Box>
+              </Box>
+            )}
+
+            {activeTab === 3 && (
               <Box>
                 <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
                   <Typography variant="h6">

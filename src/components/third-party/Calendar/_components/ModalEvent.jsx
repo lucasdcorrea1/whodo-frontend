@@ -258,8 +258,10 @@ const TrackingHistorySection = ({ cardId, onHistoryUpdate, mode = 'tracker' }) =
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [users, setUsers] = useState([]);
   const { state, isAdmin } = useAuth();
+  const { currentWorkspace } = useWorkspaces();
   const userId = state.user?.id;
 
+  const configTracking  = currentWorkspace?.workspaceConfig?.kanbanConfig.timeTracking.mode === 'session' ? 'session' : 'manual';
   useEffect(() => {
     if (isAdmin) {
       UserService.getUsers().then((response) => {
@@ -825,7 +827,7 @@ const ManualTimeTracker = ({ cardId, onTimeUpdate }) => {
   const [error, setError] = useState(null);
   const [manualEntries, setManualEntries] = useState([]);
   const [loadingEntries, setLoadingEntries] = useState(false);
-
+  const { isAdmin } = useAuth();
   // Carregar entradas manuais quando o componente for montado ou cardId mudar
   useEffect(() => {
     if (cardId) {
@@ -838,8 +840,8 @@ const ManualTimeTracker = ({ cardId, onTimeUpdate }) => {
     
     try {
       setLoadingEntries(true);
-      const response = await TrackingService.getManualTimeEntries('card', cardId);
-      setManualEntries(response.manualTimeEntry || []);
+      const response = await TrackingService.getCardHistory(cardId);
+      setManualEntries(response.timeEntries || []);
     } catch (err) {
       console.error('Erro ao carregar entradas manuais:', err);
     } finally {
@@ -922,6 +924,10 @@ const ManualTimeTracker = ({ cardId, onTimeUpdate }) => {
   };
 
   const formatDate = (dateStr) => {
+    return new Date(dateStr).toLocaleString('pt-BR');
+  };
+
+  const formatDateOnly = (dateStr) => {
     return new Date(dateStr).toLocaleDateString('pt-BR');
   };
 
@@ -1097,6 +1103,12 @@ const ManualTimeTracker = ({ cardId, onTimeUpdate }) => {
                         }}
                       >
                         {entry.description}
+                        {isAdmin && entry.user && (
+                          <>
+                            <br/>
+                            Usuário: {entry.user.username}
+                          </>
+                        )}
                       </Typography>
                     </Box>
                     <Typography 
@@ -1110,7 +1122,7 @@ const ManualTimeTracker = ({ cardId, onTimeUpdate }) => {
                         fontWeight: '500'
                       }}
                     >
-                      {formatDate(entry.work_date)}
+                      {formatDateOnly(entry.created_at)}
                     </Typography>
                   </Box>
                 ))}
@@ -1375,6 +1387,415 @@ const StatusSelect = React.memo(({ value, onChange, statusConfig }) => {
   );
 });
 
+const SessionTimeTracker = ({ cardId, onTimeUpdate }) => {
+  const {
+    isTracking,
+    elapsedTime,
+    error,
+    loading,
+    startTracking,
+    stopTracking,
+  } = useTracking(cardId);
+
+  const [selectedUserId, setSelectedUserId] = useState(null);
+  const [users, setUsers] = useState([]);
+  const { state, isAdmin } = useAuth();
+  const { currentWorkspace } = useWorkspaces();
+  const userId = state.user?.id;
+
+  const [sessions, setSessions] = useState([]);
+  const [timeEntries, setTimeEntries] = useState([]);
+  const [loadingEntries, setLoadingEntries] = useState(false);
+
+  useEffect(() => {
+    if (isAdmin) {
+      UserService.getUsers().then((response) => {
+        setUsers(response);
+      });
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (cardId) {
+      loadTimeEntries();
+    }
+  }, [cardId]);
+
+  const loadTimeEntries = async () => {
+    if (!cardId) return;
+    
+    try {
+      setLoadingEntries(true);
+      const response = await TrackingService.getCardHistory(cardId);
+      setSessions(response.sessions || []);
+      setTimeEntries(response.timeEntries || []);
+    } catch (err) {
+      console.error('Erro ao carregar timeEntries:', err);
+    } finally {
+      setLoadingEntries(false);
+    }
+  };
+
+  const handleStartSession = async () => {
+    try {
+      await startTracking();
+      if (onTimeUpdate) {
+        onTimeUpdate();
+      }
+    } catch (err) {
+      console.error('Erro ao iniciar sessão:', err);
+    }
+  };
+
+  const handleStopSession = async () => {
+    try {
+      await stopTracking();
+      await loadTimeEntries();
+      if (onTimeUpdate) {
+        onTimeUpdate();
+      }
+    } catch (err) {
+      console.error('Erro ao parar sessão:', err);
+    }
+  };
+
+  function formatElapsedTime(minutes) {
+    if (!minutes && minutes !== 0) return '00:00';
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = Math.floor(minutes % 60);
+    return `${hours.toString().padStart(2, '0')}:${remainingMinutes.toString().padStart(2, '0')}`;
+  }
+
+  const formatDurationFromMinutes = (minutes) => {
+    const hours = Math.floor(Math.abs(minutes) / 60);
+    const remainingMinutes = Math.abs(minutes) % 60;
+    return `${hours}h ${remainingMinutes}m`;
+  };
+
+  const formatDate = (dateStr) => {
+    return new Date(dateStr).toLocaleString('pt-BR');
+  };
+
+  const formatDateOnly = (dateStr) => {
+    return new Date(dateStr).toLocaleDateString('pt-BR');
+  };
+
+  const getActiveSessions = () => {
+    return sessions.filter(session => session.status === 'active');
+  };
+
+  const getCompletedSessions = () => {
+    return sessions.filter(session => session.status === 'completed');
+  };
+
+  const getManualTimeEntries = () => {
+    return timeEntries.filter(entry => entry.session_id === null);
+  };
+
+  const getSessionTimeEntries = () => {
+    return timeEntries.filter(entry => entry.session_id !== null);
+  };
+
+  const getTotalSessionTime = () => {
+    return timeEntries.reduce((total, entry) => {
+      return total + (entry.duration_minutes || 0);
+    }, 0);
+  };
+
+  return (
+    <Paper 
+      elevation={0} 
+      sx={{ 
+        p: 2.5, 
+        mb: 2, 
+        border: '1px solid #e0e0e0', 
+        borderRadius: 3,
+        bgcolor: 'background.paper',
+        transition: 'all 0.2s ease',
+        '&:hover': {
+          borderColor: '#e0e0e0',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+        }
+      }}
+    >
+      {/* Linha do título e resultado */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <AccessTimeIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
+          <Typography variant="subtitle2" fontWeight="600" color="text.primary" sx={{ fontSize: '0.95rem' }}>
+            Sessão de Trabalho
+          </Typography>
+        </Box>
+        
+        {timeEntries.length > 0 && (
+          <Typography 
+            variant="body2" 
+            fontWeight="600"
+            sx={{
+              color: 'text.primary',
+              bgcolor: 'grey.50',
+              border: '1px solid #e8e8e8',
+              px: 2,
+              py: 0.75,
+              borderRadius: 2,
+              fontSize: '0.85rem'
+            }}
+          >
+            {formatDurationFromMinutes(getTotalSessionTime())}
+          </Typography>
+        )}
+      </Box>
+
+      {/* Timer ativo */}
+      {isTracking && (
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: 'column', 
+          alignItems: 'center', 
+          gap: 1, 
+          mb: 2,
+          p: 2,
+          bgcolor: 'success.50',
+          border: '1px solid',
+          borderColor: 'success.200',
+          borderRadius: 2
+        }}>
+          <Typography variant="caption" color="success.main" sx={{ fontWeight: '600', fontSize: '0.75rem' }}>
+            SESSÃO ATIVA
+          </Typography>
+          <Box sx={{
+            fontSize: 24,
+            fontWeight: 'bold',
+            letterSpacing: 1,
+            color: 'success.main',
+            fontFamily: 'monospace'
+          }}>
+            {formatElapsedTime(elapsedTime)}
+          </Box>
+        </Box>
+      )}
+
+      {/* Sessões ativas de outros usuários (para admin) */}
+      {isAdmin && getActiveSessions().length > 0 && (
+        <Box sx={{ mb: 2 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
+            Sessões Ativas
+          </Typography>
+          {getActiveSessions().map((session) => (
+            <Box key={session.id} sx={{ 
+              p: 1.5, 
+              bgcolor: 'warning.50', 
+              border: '1px solid',
+              borderColor: 'warning.200',
+              borderRadius: 1,
+              mb: 1
+            }}>
+              <Typography variant="body2" sx={{ fontWeight: '600', fontSize: '0.85rem' }}>
+                <Box component="span" sx={{ color: 'warning.main' }}>●</Box>
+                {' '}Sessão em andamento
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Iniciado em: {formatDate(session.startTime)}
+                {session.user && ` • Usuário: ${session.user.username}`}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      )}
+
+      {/* Seletor de usuário para admin */}
+      {isAdmin && users.length > 0 && (
+        <FormControl size="small" sx={{ minWidth: 200, mb: 2 }}>
+          <InputLabel id="user-select-label">Usuário</InputLabel>
+          <Select
+            labelId="user-select-label"
+            value={selectedUserId || ''}
+            onChange={(e) => setSelectedUserId(e.target.value)}
+            label="Usuário"
+            sx={{ fontSize: '0.8rem' }}
+          >
+            {users.map((user) => (
+              <MenuItem key={user.id} value={user.id} sx={{ fontSize: '0.8rem' }}>
+                {user.username}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      )}
+
+      {/* Linha dos botões */}
+      <Box sx={{ display: 'flex', gap: 1.5, mb: (timeEntries.length > 0 || getCompletedSessions().length > 0) ? 2 : 0 }}>
+        <Button
+          variant={isTracking ? "contained" : "outlined"}
+          color={isTracking ? "error" : "success"}
+          size="small"
+          startIcon={isTracking ? <PauseIcon sx={{ fontSize: 16 }} /> : <PlayArrowIcon sx={{ fontSize: 16 }} />}
+          onClick={isTracking ? handleStopSession : handleStartSession}
+          disabled={loading || (isAdmin && !selectedUserId && users.length > 0)}
+          sx={{ 
+            flex: 1,
+            py: 1,
+            fontSize: '0.8rem',
+            borderRadius: 2,
+            textTransform: 'none',
+            fontWeight: '500',
+            ...(isTracking ? {
+              bgcolor: 'error.main',
+              '&:hover': {
+                bgcolor: 'error.dark',
+              }
+            } : {
+              color: 'success.main',
+              borderColor: 'success.main',
+              bgcolor: 'background.paper',
+              '&:hover': {
+                borderColor: 'success.dark',
+                bgcolor: 'success.50',
+                boxShadow: 'none'
+              }
+            })
+          }}
+        >
+          {isTracking ? 'Parar' : 'Iniciar'}
+        </Button>
+      </Box>
+
+      {/* Erro */}
+      {error && (
+        <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
+          {error}
+        </Alert>
+      )}
+
+      {/* Accordion minimalista para histórico */}
+      {(getManualTimeEntries().length > 0 || getSessionTimeEntries().length > 0) && (
+        <Accordion 
+          elevation={0}
+          sx={{ 
+            bgcolor: 'transparent',
+            '&:before': { display: 'none' },
+            '& .MuiAccordionSummary-root': {
+              minHeight: 36,
+              px: 0,
+              '&.Mui-expanded': { minHeight: 36 }
+            },
+            '& .MuiAccordionSummary-content': {
+              margin: '8px 0',
+              '&.Mui-expanded': { margin: '8px 0' }
+            }
+          }}
+        >
+          <AccordionSummary 
+            expandIcon={<ExpandMoreIcon sx={{ fontSize: 18, color: 'text.disabled' }} />}
+            sx={{ px: 0, py: 0 }}
+          >
+            <Typography variant="caption" color="text.disabled" sx={{ fontSize: '0.75rem', fontWeight: '500' }}>
+              Ver {getManualTimeEntries().length + getSessionTimeEntries().length} entrada{(getManualTimeEntries().length + getSessionTimeEntries().length) !== 1 ? 's' : ''}
+            </Typography>
+          </AccordionSummary>
+          <AccordionDetails sx={{ px: 0, pt: 0, pb: 1 }}>
+            {loadingEntries ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+                <CircularProgress size={20} sx={{ color: 'text.disabled' }} />
+              </Box>
+            ) : (
+              <Box sx={{ maxHeight: 200, overflow: 'auto' }}>
+                {/* Mostrar apenas timeEntries - sejam manuais ou de sessão */}
+                {[
+                  ...getManualTimeEntries().map(entry => ({ ...entry, type: 'manual' })),
+                  ...getSessionTimeEntries().map(entry => ({ ...entry, type: 'session' }))
+                ]
+                  .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+                  .map((entry, index) => (
+                  <Box 
+                    key={`timeEntry-${entry.id}`}
+                    sx={{ 
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      py: 1.5,
+                      px: 2,
+                      mb: 1,
+                      borderRadius: 2,
+                      bgcolor: index % 2 === 0 ? 'grey.25' : 'transparent',
+                      border: '1px solid #f0f0f0'
+                    }}
+                  >
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          fontSize: '0.85rem',
+                          color: 'text.primary',
+                          fontWeight: '600',
+                          mb: 0.5
+                        }}
+                      >
+                        {entry.duration_minutes < 0 ? '−' : '+'}
+                        {formatDurationFromMinutes(Math.abs(entry.duration_minutes || 0))}
+                      </Typography>
+                      <Typography 
+                        variant="body2" 
+                        color="text.secondary"
+                        sx={{ 
+                          fontSize: '0.8rem',
+                          lineHeight: 1.4,
+                          wordBreak: 'break-word'
+                        }}
+                      >
+                        {entry.type === 'session' ? (
+                          (() => {
+                            const relatedSession = sessions.find(s => s.id === entry.session_id);
+                            if (relatedSession) {
+                              if (relatedSession.status === 'active') {
+                                return `Em andamento - Iniciado em: ${formatDate(relatedSession.startTime)}`;
+                              } else {
+                                return `${formatDate(relatedSession.startTime)} - ${formatDate(relatedSession.endTime)}`;
+                              }
+                            }
+                            return formatDate(entry.work_date || entry.created_at);
+                          })()
+                        ) : (
+                          formatDateOnly(entry.work_date || entry.created_at)
+                        )}
+                        {isAdmin && entry.user && (
+                          <>
+                            <br/>
+                            Usuário: {entry.user.username}
+                          </>
+                        )}
+                        {entry.description && (
+                          <>
+                            <br/>
+                            {entry.description}
+                          </>
+                        )}
+                      </Typography>
+                    </Box>
+                    <Typography 
+                      variant="caption" 
+                      color="text.disabled" 
+                      sx={{ 
+                        fontSize: '0.7rem',
+                        ml: 2,
+                        flexShrink: 0,
+                        textAlign: 'right',
+                        fontWeight: '500'
+                      }}
+                    >
+                      {entry.type === 'manual' ? 'Manual' : 'Sessão'}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            )}
+          </AccordionDetails>
+        </Accordion>
+      )}
+    </Paper>
+  );
+};
+
 const ModalEvent = ({
   open,
   onClose,
@@ -1390,7 +1811,9 @@ const ModalEvent = ({
   const { currentWorkspace, fetchWorkspaces, workspaces } = useWorkspaces();
   const workspaceId = isEditing ? (formValues.workspaceId || null) : currentWorkspace?.id;
   const statusInfo = useOptimizedStatusInfo(formValues.status, workspaceId);
-  
+
+  const configTracking = currentWorkspace?.workspaceConfig?.kanbanConfig?.timeTracking;
+
   const isScheduled = formValues.scheduled || false;
   const [assignedUsers, setAssignedUsers] = useState([]);
   const [imageUrl, setImageUrl] = useState(formValues.image || '');
@@ -1412,6 +1835,7 @@ const ModalEvent = ({
   const [allTags, setAllTags] = useState([]);
   const [tagsInputValue, setTagsInputValue] = useState('');
   const [loadingTags, setLoadingTags] = useState(false);
+  const [trackingTab, setTrackingTab] = useState(0);
 
   const handleSearch = async (value) => {
     setSearchTerm(value);
@@ -1751,8 +2175,6 @@ const ModalEvent = ({
     }
   };
 
-  const [trackingTab, setTrackingTab] = useState(0);
-
   const handleArchive = async () => {
     if (!currentEvent?.id) return;
     try {
@@ -1870,6 +2292,7 @@ const ModalEvent = ({
     }
   };
 
+  
   return (
     <Dialog 
       open={open}
@@ -1891,6 +2314,11 @@ const ModalEvent = ({
       <DialogTitle sx={{ borderBottom: '1px solid #e0e0e0', bgcolor: 'background.paper', px: 4, py: 2.5 }}>
         <Box display="flex" alignItems="center" justifyContent="space-between" gap={2}>
           <Box display="flex" alignItems="center" gap={2}>
+            <Chip
+              label={formValues.taskId}
+              size="small"
+              sx={{ fontWeight: 'bold', fontSize: 14, backgroundColor: '#272727', color: '#f2f2f2' }}
+            />
             <StatusChip statusInfo={statusInfo} />
             {formValues.taskType && (
               <Chip
@@ -2041,7 +2469,18 @@ const ModalEvent = ({
                 ))}
               </Select>
             </FormControl>
-            <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
+            {configTracking?.mode === 'manual' && (
+              <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
+            )}
+            {configTracking?.mode === 'session' && (
+              <SessionTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
+            )}
+            {!configTracking?.mode && (
+              <>
+                <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
+                <SessionTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
+              </>
+            )}
             <StatusSelect
               value={formValues.status}
               onChange={(e) => setFormValues(prev => ({ ...prev, status: e.target.value }))}
@@ -2443,28 +2882,6 @@ const ModalEvent = ({
             />
 
           </Paper>
-          {currentEvent?.id && (
-            <Paper sx={{ p: 2, mb: 2, bgcolor: 'background.default', border: '1px solid #e0e0e0' }}>
-              <Tabs value={trackingTab} onChange={(_, v) => setTrackingTab(v)} aria-label="tracking tabs" sx={{ mb: 2 }}>
-                <Tab label="Rastreio" />
-                <Tab label="Histórico" />
-              </Tabs>
-
-              {trackingTab === 0 && (
-                <TrackingHistorySection 
-                  cardId={currentEvent?.id} 
-                  mode="tracker"
-                />
-              )}  
-
-              {trackingTab === 1 && (
-                <TrackingHistorySection 
-                  cardId={currentEvent?.id} 
-                  mode="history"
-                />
-              )}
-            </Paper>
-          )}
         </Box>
       </DialogContent>
       <DialogActions sx={{ p: 3, borderTop: '1px solid #e0e0e0', bgcolor: 'background.paper', justifyContent: 'flex-end' }}>

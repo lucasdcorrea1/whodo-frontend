@@ -50,7 +50,9 @@ import {
   ExpandMore,
   TrendingUp,
   Work,
-  Timer
+  Timer,
+  ArrowBackIos,
+  ArrowForwardIos
 } from '@mui/icons-material';
 
 import { useAuth } from 'contexts/auth-reducer/auth';
@@ -76,6 +78,28 @@ const formatDateTime = (dateStr) => {
 
 const WORK_DAY_MINUTES = 8 * 60;
 
+// Função auxiliar para converter timestamp para datetime-local sem problemas de fuso horário
+const formatDateTimeLocal = (timestamp) => {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+};
+
+// Função auxiliar para extrair data local de um timestamp
+const getLocalDateString = (timestamp) => {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 function formatDatePtBr(dateStr) {
   const [year, month, day] = dateStr.split('-');
   const date = new Date(Number(year), Number(month) - 1, Number(day));
@@ -100,7 +124,47 @@ function getDayLabel(dateStr) {
   return formatDatePtBr(dateStr);
 }
 
-const FilterBar = ({ startDate, endDate, onStartDateChange, onEndDateChange, selectedUserId, onUserChange, users, usersLoading, isAdmin, timeFormat, onTimeFormatChange }) => {
+const FilterBar = ({ startDate, endDate, onStartDateChange, onEndDateChange, selectedUserId, onUserChange, users, usersLoading, isAdmin, timeFormat, onTimeFormatChange, onWeekNavigate }) => {
+  // Funções auxiliares para semanas (reutilizando do componente principal)
+  const getWeekStartDate = (date) => {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Segunda-feira
+    return new Date(d.setDate(diff));
+  };
+
+  const getWeekEndDate = (date) => {
+    const startOfWeek = getWeekStartDate(date);
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(endOfWeek.getDate() + 6); // Domingo
+    return endOfWeek;
+  };
+
+  const formatDateForInput = (date) => {
+    return date.toISOString().split('T')[0];
+  };
+
+  // Lógica para navegação de semanas do admin
+  const today = new Date();
+  const currentWeekStartDate = formatDateForInput(getWeekStartDate(today));
+  const currentWeekEndDate = formatDateForInput(getWeekEndDate(today));
+  const isCurrentWeek = startDate === currentWeekStartDate && endDate === currentWeekEndDate;
+  
+  // Verificar se a próxima semana seria futura
+  const currentWeekStart = getWeekStartDate(new Date(startDate));
+  const nextWeekStart = new Date(currentWeekStart);
+  nextWeekStart.setDate(nextWeekStart.getDate() + 7);
+  const isNextWeekFuture = formatDateForInput(nextWeekStart) > currentWeekStartDate;
+  
+  const navigateAdminWeek = (direction) => {
+    const currentStart = getWeekStartDate(new Date(startDate));
+    const newWeekStart = new Date(currentStart);
+    newWeekStart.setDate(newWeekStart.getDate() + (direction * 7));
+    
+    onStartDateChange(formatDateForInput(newWeekStart));
+    onEndDateChange(formatDateForInput(getWeekEndDate(newWeekStart)));
+  };
+
   return (
     <Card sx={{ mb: 4, boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
       <CardContent>
@@ -111,7 +175,7 @@ const FilterBar = ({ startDate, endDate, onStartDateChange, onEndDateChange, sel
               Filtros
             </Typography>
           </Box>
-          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
             <TextField
               label="Data Inicial"
               type="date"
@@ -130,6 +194,92 @@ const FilterBar = ({ startDate, endDate, onStartDateChange, onEndDateChange, sel
               inputProps={{ min: startDate }}
               sx={{ width: 200 }}
             />
+
+            {/* Navegação rápida por semanas */}
+            <Box sx={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: 1,
+              p: 1,
+              borderRadius: 2,
+              bgcolor: '#f8f9fa',
+              border: '1px solid #e9ecef'
+            }}>
+              <Typography variant="caption" color="text.secondary" sx={{ mr: 1, fontWeight: 500, fontSize: '0.7rem' }}>
+                Navegação:
+              </Typography>
+              
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => navigateAdminWeek(-1)}
+                sx={{ 
+                  minWidth: 32,
+                  height: 32,
+                  borderRadius: 2,
+                  borderColor: '#6c48e6',
+                  color: '#6c48e6',
+                  '&:hover': { 
+                    bgcolor: '#6c48e6',
+                    color: 'white'
+                  }
+                }}
+              >
+                <ArrowBackIos sx={{ fontSize: 14 }} />
+              </Button>
+              
+              <Button
+                variant={isCurrentWeek ? "contained" : "outlined"}
+                size="small"
+                onClick={() => {
+                  onStartDateChange(currentWeekStartDate);
+                  onEndDateChange(currentWeekEndDate);
+                }}
+                disabled={isCurrentWeek}
+                sx={{ 
+                  px: 2,
+                  height: 32,
+                  fontSize: '0.7rem',
+                  ...(isCurrentWeek ? {
+                    bgcolor: '#43a047',
+                    '&:hover': { bgcolor: '#388e3c' }
+                  } : {
+                    borderColor: '#6c48e6',
+                    color: '#6c48e6',
+                    '&:hover': { 
+                      bgcolor: '#6c48e6', 
+                      color: 'white'
+                    }
+                  })
+                }}
+              >
+                Hoje
+              </Button>
+              
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => navigateAdminWeek(1)}
+                disabled={isNextWeekFuture}
+                sx={{ 
+                  minWidth: 32,
+                  height: 32,
+                  borderRadius: 2,
+                  borderColor: isNextWeekFuture ? '#ddd' : '#6c48e6',
+                  color: isNextWeekFuture ? '#bbb' : '#6c48e6',
+                  '&:hover': !isNextWeekFuture ? { 
+                    bgcolor: '#6c48e6',
+                    color: 'white'
+                  } : {},
+                  '&:disabled': {
+                    borderColor: '#ddd',
+                    color: '#bbb'
+                  }
+                }}
+              >
+                <ArrowForwardIos sx={{ fontSize: 14 }} />
+              </Button>
+            </Box>
 
             {isAdmin && (
               <FormControl sx={{ minWidth: 220 }} size="small" disabled={usersLoading}>
@@ -227,7 +377,11 @@ const UserStatsAccordion = ({ users, history, timeFormat }) => {
 
     const completedDays = userEvents.reduce((days, event) => {
       if (event.details === 'Saída') {
-        const date = new Date(event.eventTimestamp).toISOString().split('T')[0];
+        // Corrigir extração da data para usar data local em vez de UTC
+        const eventDateTime = new Date(event.eventTimestamp);
+        const date = eventDateTime.getFullYear() + '-' + 
+                    String(eventDateTime.getMonth() + 1).padStart(2, '0') + '-' + 
+                    String(eventDateTime.getDate()).padStart(2, '0');
         if (!days.includes(date)) {
           days.push(date);
         }
@@ -541,7 +695,7 @@ const CardStats = ({ cards, timeFormat, history, startDate, endDate }) => {
                 </Typography>
               </Grid>
               <Grid item xs={12} md={3}>
-                <Typography variant="h6" gutterBottom>Tempo Batido</Typography>
+                <Typography variant="h6" gutterBottom>Tempo Registrado</Typography>
                 <Typography variant="h4" fontWeight="bold">
                   {formatDuration(periodStats.totalPunchedMinutes, timeFormat)}
                 </Typography>
@@ -601,7 +755,7 @@ const CardStats = ({ cards, timeFormat, history, startDate, endDate }) => {
                       <Stack spacing={1}>
                         <Box>
                           <Typography variant="body2" color="text.secondary">
-                            Tempo Batido
+                            Tempo Registrado
                           </Typography>
                           <Typography variant="h6" color="#6c48e6">
                             {formatDuration(stats.punchedMinutes, timeFormat)}
@@ -778,6 +932,208 @@ const CardStats = ({ cards, timeFormat, history, startDate, endDate }) => {
   );
 };
 
+const WeeklyComparisonChart = ({ history, cardTracking, timeFormat, startDate, endDate, userId = null, cardsEstimation = [], isAdmin = false }) => {
+  const calculateWeeklyData = () => {
+    // Calcular horas batidas de ponto - filtrar por usuário se especificado
+    const totalPunchedMinutes = (history || []).reduce((total, day) => {
+      const dayEvents = day.events || [];
+      
+      // Filtrar eventos por usuário se especificado
+      const filteredEvents = userId 
+        ? dayEvents.filter(event => event.userId === userId || event.userId === Number(userId))
+        : dayEvents;
+      
+      return total + filteredEvents.reduce((dayTotal, event, index, array) => {
+        if (event.details === 'Saída' && index > 0) {
+          const previousEvent = array[index - 1];
+          // Verificar se o evento anterior também é válido
+          if (previousEvent && previousEvent.details === 'Entrada') {
+            const startTime = new Date(previousEvent.eventTimestamp);
+            const endTime = new Date(event.eventTimestamp);
+            const diffMinutes = (endTime - startTime) / (1000 * 60);
+            
+            return dayTotal + diffMinutes;
+          }
+        }
+        return dayTotal;
+      }, 0);
+    }, 0);
+
+    // Calcular horas pontuadas em cards - filtrar por usuário se especificado
+    const totalCardMinutes = (cardTracking || []).reduce((total, day) => {
+      return total + (day.events || []).reduce((dayTotal, event) => {
+        // Se userId está especificado, só contar eventos deste usuário
+        if (userId && event.user_id !== userId && event.user_id !== Number(userId)) {
+          return dayTotal;
+        }
+        return dayTotal + (event.duration_minutes || 0);
+      }, 0);
+    }, 0);
+
+    // Calcular estimativa real baseada nos cards (manter lógica para admin)
+    const totalEstimatedMinutes = (cardsEstimation || []).reduce((total, card) => {
+      // Se userId especificado, só contar cards atribuídos a este usuário
+      if (userId) {
+        const isAssignedToUser = card.assignedUsers?.some(au => 
+          au.user_id === userId || au.user_id === Number(userId)
+        );
+        if (!isAssignedToUser) {
+          return total;
+        }
+      }
+
+      // Verificar se o card tem endDate no período selecionado
+      if (card.endDate) {
+        const cardEndDate = getLocalDateString(card.endDate);
+        const periodStart = getLocalDateString(startDate);
+        const periodEnd = getLocalDateString(endDate);
+        
+        if (cardEndDate >= periodStart && cardEndDate <= periodEnd) {
+          return total + (card.developmentHours * 60); // Converter horas para minutos
+        }
+      }
+      
+      return total;
+    }, 0);
+
+    const result = {
+      punched: totalPunchedMinutes,
+      cards: totalCardMinutes,
+      estimated: totalEstimatedMinutes,
+      difference: totalPunchedMinutes - totalCardMinutes
+    };
+
+    return result;
+  };
+
+  // Função para formatar horas de forma limpa (valores inteiros)
+  const formatHoursClean = (minutes) => {
+    const hours = minutes / 60;
+    if (hours < 1) {
+      return `${Math.round(minutes)}m`;
+    }
+    // Se tiver menos de 10 minutos de sobra, mostrar só horas inteiras
+    const wholeHours = Math.floor(hours);
+    const remainingMinutes = Math.round((hours - wholeHours) * 60);
+    
+    if (remainingMinutes < 10) {
+      return `${wholeHours}h`;
+    }
+    
+    return `${wholeHours}.${Math.round(remainingMinutes/6)}h`;
+  };
+
+  const data = calculateWeeklyData();
+
+  // Se não há dados, não mostrar nada
+  if (data.punched === 0 && data.cards === 0 && (!isAdmin || data.estimated === 0)) {
+    return null;
+  }
+
+  // Dados para o gráfico (só mostrar estimativa para admin)
+  const chartData = [
+    {
+      label: 'Tempo Registrado',
+      value: data.punched,
+      color: '#6c48e6'
+    },
+    {
+      label: 'Tempo em Cards',
+      value: data.cards,
+      color: '#4caf50'
+    }
+  ];
+
+  // Adicionar estimativa apenas para admin
+  if (isAdmin) {
+    chartData.push({
+      label: 'Estimativa',
+      value: data.estimated,
+      color: '#ff9800'
+    });
+  }
+
+  const maxValue = Math.max(...chartData.map(item => item.value), 1);
+
+  return (
+    <Card sx={{ 
+      mb: 3, 
+      borderRadius: 5,
+      background: '#fff',
+      border: '2px solid #6c48e6',
+      overflow: 'hidden'
+    }}>
+      <CardContent sx={{ p: 3 }}>
+        <Typography variant="h6" sx={{ 
+          mb: 1, 
+          fontWeight: 700, 
+          color: '#6c48e6',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1
+        }}>
+          📊 Comparativo Semanal
+        </Typography>
+        
+        <Typography variant="body2" sx={{ 
+          mb: 3, 
+          color: 'text.secondary',
+          fontWeight: 500
+        }}>
+          {new Date(startDate).toLocaleDateString('pt-BR')} a {new Date(endDate).toLocaleDateString('pt-BR')}
+        </Typography>
+
+        <Stack spacing={3}>
+          {chartData.map((item, index) => {
+            const percentage = maxValue > 0 ? (item.value / maxValue) * 100 : 0;
+            
+            return (
+              <Box key={index}>
+                <Box sx={{ 
+                  display: 'flex', 
+                  justifyContent: 'space-between', 
+                  alignItems: 'center',
+                  mb: 1
+                }}>
+                  <Typography variant="body1" sx={{ 
+                    fontWeight: 600,
+                    color: '#333',
+                    fontSize: '0.95rem'
+                  }}>
+                    {item.label}
+                  </Typography>
+                  <Typography variant="h6" sx={{ 
+                    fontWeight: 700, 
+                    color: item.color,
+                    fontSize: '1.1rem'
+                  }}>
+                    {formatHoursClean(item.value)}
+                  </Typography>
+                </Box>
+                
+                <LinearProgress
+                  variant="determinate"
+                  value={percentage}
+                  sx={{
+                    height: 10,
+                    borderRadius: 5,
+                    bgcolor: '#f0f0f0',
+                    '& .MuiLinearProgress-bar': {
+                      bgcolor: item.color,
+                      borderRadius: 5,
+                      transition: 'transform 1.8s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }
+                  }}
+                />
+              </Box>
+            );
+          })}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+};
+
 const TimeClockPage = () => {
   const navigate = useNavigate();
   const { state } = useAuth();
@@ -790,6 +1146,64 @@ const TimeClockPage = () => {
   const [timeFormat, setTimeFormat] = useState('hours');
   const [cards, setCards] = useState([]);
   const [loadingCards, setLoadingCards] = useState(false);
+  const [cardTracking, setCardTracking] = useState([]);
+  const [loadingCardTracking, setLoadingCardTracking] = useState(false);
+  const [cardsEstimation, setCardsEstimation] = useState([]);
+  const [loadingCardsEstimation, setLoadingCardsEstimation] = useState(false);
+
+  // Funções auxiliares para trabalhar com semanas
+  const getWeekStartDate = (date) => {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Segunda-feira
+    return new Date(d.setDate(diff));
+  };
+
+  const getWeekEndDate = (date) => {
+    const startOfWeek = getWeekStartDate(date);
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(endOfWeek.getDate() + 6); // Domingo
+    return endOfWeek;
+  };
+
+  const formatDateForInput = (date) => {
+    return date.toISOString().split('T')[0];
+  };
+
+  // Estado para controlar a semana atual (para usuários normais)
+  const [currentWeekStart, setCurrentWeekStart] = useState(() => {
+    return getWeekStartDate(new Date());
+  });
+
+  // Estados de data (para admin usa diretamente, para usuário normal usa baseado na semana)
+  const [startDate, setStartDate] = useState(() => {
+    if (isAdmin) {
+      const today = new Date();
+      const lastWeek = new Date(today.setDate(today.getDate() - today.getDay() - 6));
+      return lastWeek.toISOString().split('T')[0];
+    } else {
+      return formatDateForInput(getWeekStartDate(new Date()));
+    }
+  });
+  
+  const [endDate, setEndDate] = useState(() => {
+    if (isAdmin) {
+      const today = new Date();
+      return today.toISOString().split('T')[0];
+    } else {
+      return formatDateForInput(getWeekEndDate(new Date()));
+    }
+  });
+
+  // Função para navegar entre semanas (usuários normais)
+  const navigateWeek = (direction) => {
+    const newWeekStart = new Date(currentWeekStart);
+    newWeekStart.setDate(newWeekStart.getDate() + (direction * 7));
+    
+    setCurrentWeekStart(newWeekStart);
+    setStartDate(formatDateForInput(newWeekStart));
+    setEndDate(formatDateForInput(getWeekEndDate(newWeekStart)));
+  };
 
   useEffect(() => {
     if (!user?.id) {
@@ -809,27 +1223,82 @@ const TimeClockPage = () => {
     }
   }, [isAdmin]);
 
-  // useEffect(() => {
-  //   const fetchCards = async () => {
-  //     if (!isAdmin) return;
-  //     setLoadingCards(true);
-  //     try {
-  //       const data = await KanbanService.getCards();
-  //       setCards(data);
-  //     } catch (error) {
-  //       toast.error('Erro ao carregar cards');
-  //     } finally {
-  //       setLoadingCards(false);
-  //     }
-  //   };
-  //   fetchCards();
-  // }, [isAdmin]);
+  // Buscar dados de tracking de cards
+  useEffect(() => {
+    const fetchCardTracking = async () => {
+      setLoadingCardTracking(true);
+      try {
+        // Para admin: passar userId se não for 0, para usuário normal: sempre passar seu ID
+        const targetUserId = isAdmin ? (selectedUserId === 0 ? null : selectedUserId) : user?.id;
+        const data = await TimeClockService.getCardTracking(startDate, endDate, targetUserId);
+        setCardTracking(data);
+        
+        if (isAdmin) {
+          console.log('Card Tracking Data:', {
+            targetUserId,
+            data,
+            startDate,
+            endDate
+          });
+        }
+      } catch (error) {
+        console.error('Erro ao carregar tracking de cards:', error);
+        toast.error('Erro ao carregar dados de cards');
+      } finally {
+        setLoadingCardTracking(false);
+      }
+    };
+    
+    fetchCardTracking();
+  }, [startDate, endDate, isAdmin, selectedUserId, user?.id]);
+
+  // Buscar cards para estimativas
+  useEffect(() => {
+    const fetchCardsEstimation = async () => {
+      setLoadingCardsEstimation(true);
+      try {
+        const data = await KanbanService.getCards('', false, null, null, 'asc', null, startDate, endDate);
+        setCardsEstimation(data);
+      } catch (error) {
+        console.error('Erro ao carregar cards de estimativa:', error);
+        toast.error('Erro ao carregar estimativas de cards');
+      } finally {
+        setLoadingCardsEstimation(false);
+      }
+    };
+    
+    fetchCardsEstimation();
+  }, [startDate, endDate]);
+
+  // Buscar cards específicos do usuário selecionado (admin)
+  useEffect(() => {
+    if (isAdmin && selectedUserId !== 0) {
+      const fetchUserCards = async () => {
+        setLoadingCards(true);
+        try {
+          const data = await KanbanService.getCards('', false, null, null, 'asc', selectedUserId, startDate, endDate);
+          setCards(data);
+        } catch (error) {
+          console.error('Erro ao carregar cards do usuário:', error);
+          toast.error('Erro ao carregar cards do usuário');
+        } finally {
+          setLoadingCards(false);
+        }
+      };
+      
+      fetchUserCards();
+    } else {
+      setCards([]);
+    }
+  }, [isAdmin, selectedUserId, startDate, endDate]);
 
   if (!user?.id) {
     return null;
   }
 
-  const userIdForHook = isAdmin && (selectedUserId === 0 || selectedUserId === '0') ? null : selectedUserId;
+  // Para admin: usar selectedUserId se não for 0, senão null para dados gerais
+  // Para usuário normal: sempre usar seu próprio ID
+  const userIdForHook = isAdmin ? (selectedUserId === 0 || selectedUserId === '0' ? null : selectedUserId) : user?.id;
 
   const {
     isClockedIn,
@@ -840,6 +1309,16 @@ const TimeClockPage = () => {
     registerPoint,
     loadHistory,
   } = useTimeClock(userIdForHook);
+
+  // UseEffect para carregar o histórico quando as datas mudarem
+  useEffect(() => {
+    if (loadHistory && startDate && endDate && userIdForHook !== undefined) {
+      // Para admin: usar selectedUserId, para usuário normal: usar user.id
+      const targetUserId = isAdmin ? selectedUserId : user?.id;
+      
+      loadHistory(targetUserId, startDate, endDate);
+    }
+  }, [startDate, endDate, selectedUserId, loadHistory, isAdmin, user?.id, userIdForHook]);
 
   const handlePoint = async () => {
     try {
@@ -1054,45 +1533,154 @@ const TimeClockPage = () => {
     );
   };
 
-  const [startDate, setStartDate] = useState(() => {
-    const today = new Date();
-    const lasWeek = new Date(today.setDate(today.getDate() - today.getDay() - 6));
-    return lasWeek.toISOString().split('T')[0];
-  });
-  
-  const [endDate, setEndDate] = useState(() => {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
-  });
-
-  useEffect(() => {
-    loadHistory(selectedUserId, startDate, endDate);
-  }, [startDate, endDate, selectedUserId, user.id]);
-
-  const renderDateFilters = () => (
-    <Box sx={{ mb: 3, display: 'flex', gap: 2, alignItems: 'center' }}>
-      <TextField
-        label="Data Inicial"
-        type="date"
-        value={startDate}
-        onChange={(e) => setStartDate(e.target.value)}
-        InputLabelProps={{ shrink: true }}
-        inputProps={{ max: endDate }}
-        sx={{ width: 200 }}
-      />
-      {isAdmin && (
-        <TextField
-          label="Data Final"
-          type="date"
-          value={endDate}
-          onChange={(e) => setEndDate(e.target.value)}
-          InputLabelProps={{ shrink: true }}
-          inputProps={{ min: startDate }}
-          sx={{ width: 200 }}
-        /> 
-      )}
-    </Box>
-  );
+  const renderDateFilters = () => {
+    if (isAdmin) {
+      // Interface original para admin com campos de data
+      return (
+        <Box sx={{ mb: 3, display: 'flex', gap: 2, alignItems: 'center' }}>
+          <TextField
+            label="Data Inicial"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            InputLabelProps={{ shrink: true }}
+            inputProps={{ max: endDate }}
+            sx={{ width: 200 }}
+          />
+          <TextField
+            label="Data Final"
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            InputLabelProps={{ shrink: true }}
+            inputProps={{ min: startDate }}
+            sx={{ width: 200 }}
+          />
+        </Box>
+      );
+    } else {
+      // Interface de navegação por semanas para usuários normais
+      const weekStart = new Date(startDate);
+      const weekEnd = new Date(endDate);
+      const today = new Date();
+      const currentWeekStartDate = formatDateForInput(getWeekStartDate(today));
+      const isCurrentWeek = currentWeekStartDate === startDate;
+      
+      // Verificar se a próxima semana seria futura
+      const nextWeekStart = new Date(currentWeekStart);
+      nextWeekStart.setDate(nextWeekStart.getDate() + 7);
+      const isNextWeekFuture = formatDateForInput(nextWeekStart) > currentWeekStartDate;
+      
+      return (
+        <Box sx={{ 
+          mb: 3, 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'space-between', 
+          flexWrap: 'wrap', 
+          gap: 2,
+          p: 2,
+          borderRadius: 3,
+          bgcolor: '#f8f9fa',
+          border: '1px solid #e9ecef'
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <CalendarToday sx={{ fontSize: 24, color: '#6c48e6' }} />
+            <Box>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#6c48e6' }}>
+                {isCurrentWeek ? 'Semana Atual' : 'Semana Selecionada'}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {weekStart.toLocaleDateString('pt-BR', { 
+                  day: '2-digit', 
+                  month: 'short' 
+                })} - {weekEnd.toLocaleDateString('pt-BR', { 
+                  day: '2-digit', 
+                  month: 'short', 
+                  year: 'numeric' 
+                })}
+              </Typography>
+            </Box>
+          </Box>
+          
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={() => navigateWeek(-1)}
+              sx={{ 
+                minWidth: 32,
+                height: 32,
+                borderRadius: 2,
+                borderColor: '#6c48e6',
+                color: '#6c48e6',
+                '&:hover': { 
+                  bgcolor: '#6c48e6',
+                  color: 'white'
+                }
+              }}
+            >
+              <ArrowBackIos sx={{ fontSize: 14 }} />
+            </Button>
+            
+            <Button
+              variant={isCurrentWeek ? "contained" : "outlined"}
+              size="small"
+              onClick={() => {
+                const today = new Date();
+                setCurrentWeekStart(getWeekStartDate(today));
+                setStartDate(formatDateForInput(getWeekStartDate(today)));
+                setEndDate(formatDateForInput(getWeekEndDate(today)));
+              }}
+              disabled={isCurrentWeek}
+              sx={{ 
+                px: 2,
+                height: 32,
+                fontSize: '0.8rem',
+                ...(isCurrentWeek ? {
+                  bgcolor: '#43a047',
+                  '&:hover': { bgcolor: '#388e3c' }
+                } : {
+                  borderColor: '#6c48e6',
+                  color: '#6c48e6',
+                  '&:hover': { 
+                    bgcolor: '#6c48e6', 
+                    color: 'white'
+                  }
+                })
+              }}
+            >
+              Hoje
+            </Button>
+            
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={() => navigateWeek(1)}
+              disabled={isNextWeekFuture}
+              sx={{ 
+                minWidth: 32,
+                height: 32,
+                borderRadius: 2,
+                borderColor: isNextWeekFuture ? '#ddd' : '#6c48e6',
+                color: isNextWeekFuture ? '#bbb' : '#6c48e6',
+                '&:hover': !isNextWeekFuture ? { 
+                  bgcolor: '#6c48e6',
+                  color: 'white'
+                } : {},
+                '&:disabled': {
+                  borderColor: '#ddd',
+                  color: '#bbb'
+                }
+              }}
+            >
+              <ArrowForwardIos sx={{ fontSize: 14 }} />
+            </Button>
+          </Box>
+        </Box>
+      );
+    }
+  };
 
   const [adjustmentModalOpen, setAdjustmentModalOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(null);
@@ -1250,7 +1838,7 @@ const TimeClockPage = () => {
     if (position === null) {
       const newRecord = {
         id: `temp_${Date.now()}`,
-        eventTimestamp: new Date().toISOString().slice(0, 16)
+        eventTimestamp: formatDateTimeLocal(new Date())
       };
       setEditingDayRecords(prev => [...prev, newRecord].sort((a, b) => new Date(a.eventTimestamp) - new Date(b.eventTimestamp)));
     } else {
@@ -1264,7 +1852,7 @@ const TimeClockPage = () => {
         
         const newRecord = {
           id: `temp_${Date.now()}`,
-          eventTimestamp: avgTime.toISOString().slice(0, 16)
+          eventTimestamp: formatDateTimeLocal(avgTime)
         };
         
         setEditingDayRecords(prev => {
@@ -1275,7 +1863,7 @@ const TimeClockPage = () => {
       } else {
         const newRecord = {
           id: `temp_${Date.now()}`,
-          eventTimestamp: new Date().toISOString().slice(0, 16)
+          eventTimestamp: formatDateTimeLocal(new Date())
         };
         setEditingDayRecords(prev => [...prev, newRecord].sort((a, b) => new Date(a.eventTimestamp) - new Date(b.eventTimestamp)));
       }
@@ -1357,7 +1945,7 @@ const TimeClockPage = () => {
                 <TextField
                   label="Horário"
                   type="datetime-local"
-                  value={rec.eventTimestamp ? new Date(rec.eventTimestamp).toISOString().slice(0, 16) : ''}
+                  value={formatDateTimeLocal(rec.eventTimestamp)}
                   onChange={e => handleEditDayRecordChange(idx, e.target.value)}
                   InputLabelProps={{ shrink: true }}
                   fullWidth
@@ -1420,18 +2008,26 @@ const TimeClockPage = () => {
 
   const renderHistoryByDay = () => {
     if (!history || !Array.isArray(history)) return null;
+  
+    
     return history.map((dayData) => {
       const { date, events } = dayData;
       if (!events || events.length === 0) return null;
       
+      // Filtrar eventos por usuário se admin tiver selecionado um usuário específico
+      const filteredEvents = (isAdmin && selectedUserId !== 0) 
+        ? events.filter(event => event.userId === selectedUserId || event.userId === Number(selectedUserId))
+        : events;
+      
+      if (filteredEvents.length === 0) return null;
+      
       const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString().split('T')[0];
+      const today = getLocalDateString(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
       const currentHistoryIsToday = date === today;
-      const dayStatus = getDayStatus(events, currentHistoryIsToday && isClockedIn);
-      const workedTime = calculateWorkedTime(events, currentHistoryIsToday && isClockedIn);
+      const dayStatus = getDayStatus(filteredEvents, currentHistoryIsToday && isClockedIn);
+      const workedTime = calculateWorkedTime(filteredEvents, currentHistoryIsToday && isClockedIn);
       const isOvertime = workedTime > WORK_DAY_MINUTES;
       
-      if (!events.length) return null;
       return (
         <Box key={date} sx={{ mb: 3 }}>
           <Box sx={{ 
@@ -1482,8 +2078,8 @@ const TimeClockPage = () => {
               <Tooltip title="Editar todos os horários do dia">
                 <IconButton 
                   color="primary" 
-                  onClick={() => handleOpenEditDayModal(date, events)}
-                  disabled={events.length % 2 !== 0}
+                  onClick={() => handleOpenEditDayModal(date, filteredEvents)}
+                  disabled={filteredEvents.length % 2 !== 0}
                 >
                   <Edit />
                 </IconButton>
@@ -1491,7 +2087,7 @@ const TimeClockPage = () => {
             )}
           </Box>
           <Paper sx={{ borderRadius: 4, background: '#f7f8fa', overflow: 'hidden' }}>
-            {events.map((event, index) => (
+            {filteredEvents.map((event, index) => (
               <React.Fragment key={event.id}>
                 <ListItem 
                   alignItems="flex-start"
@@ -1531,7 +2127,7 @@ const TimeClockPage = () => {
                     }
                   />
                 </ListItem>
-                {index < events.length - 1 && <Divider />}
+                {index < filteredEvents.length - 1 && <Divider />}
               </React.Fragment>
             ))}
           </Paper>
@@ -1558,18 +2154,120 @@ const TimeClockPage = () => {
             onTimeFormatChange={setTimeFormat}
           />
 
-          <Card sx={{ mb: 4, boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 2 }}>
-                <TrendingUp sx={{ fontSize: 40, color: '#6c48e6' }} />
-                <Typography variant="h4" component="h1" sx={{ fontWeight: 900, color: '#6c48e6', letterSpacing: 1, flex: 1 }}>
-                  Estatísticas dos Usuários
-                </Typography>
-              </Box>
-              {selectedUserId === 0 ? (
+
+
+          {/* Comparativo Semanal */}
+          {loadingCardTracking || loadingCardsEstimation ? (
+            <Card sx={{ mb: 4, borderRadius: 4, boxShadow: 3 }}>
+              <CardContent>
+                <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
+                  <CircularProgress />
+                  <Typography sx={{ ml: 2 }}>Carregando dados comparativos...</Typography>
+                </Box>
+              </CardContent>
+            </Card>
+          ) : (
+            <WeeklyComparisonChart 
+              history={history}
+              cardTracking={cardTracking}
+              timeFormat={timeFormat}
+              startDate={startDate}
+              endDate={endDate}
+              userId={selectedUserId === 0 ? null : selectedUserId}
+              cardsEstimation={cardsEstimation}
+              isAdmin={isAdmin}
+            />
+          )}
+{/* 
+          {selectedUserId === 0 ? (
+            <Card sx={{ mb: 4, boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
+              <CardContent>
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 2 }}>
+                  <TrendingUp sx={{ fontSize: 40, color: '#6c48e6' }} />
+                  <Typography variant="h4" component="h1" sx={{ fontWeight: 900, color: '#6c48e6', letterSpacing: 1, flex: 1 }}>
+                    Estatísticas dos Usuários
+                  </Typography>
+                </Box>
                 <UserStatsAccordion users={users} history={history} timeFormat={timeFormat} />
-              ) : (
-                <Box>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              {(() => {
+                const selectedUser = users.find(u => u.id === Number(selectedUserId));
+                if (!selectedUser) return null;
+
+                const today = new Date().toLocaleDateString('pt-BR', {
+                  year: 'numeric',
+                  month: '2-digit',
+                  day: '2-digit'
+                }).split('/').reverse().join('-');
+                
+                const todayData = history.filter(day => day.date === today);
+                const todayEvents = todayData[0]?.events?.filter(event => event.userId === Number(selectedUserId)) || [];
+                const workedTime = calculateWorkedTime(todayEvents, false);
+                const percent = Math.min(100, Math.round((workedTime / WORK_DAY_MINUTES) * 100));
+                const isOvertime = workedTime > WORK_DAY_MINUTES;
+                const dayStatus = getDayStatus(todayEvents, false);
+                
+                return (
+                  <Box sx={{ mb: 4 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 900, color: '#6c48e6', mb: 2 }}>
+                      Progresso de {selectedUser.username}
+                    </Typography>
+                    <Card sx={{ p: 3, borderRadius: 4, boxShadow: 2, background: '#fff', border: '2px solid #6c48e6' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                        <Avatar src={selectedUser.profile?.image_profile} sx={{ width: 48, height: 48, mr: 2 }} />
+                        <Box>
+                          <Typography variant="h6" sx={{ fontWeight: 700 }}>{selectedUser.username || selectedUser.profile?.full_name}</Typography>
+                          <Typography variant="body2" color={dayStatus.color}>
+                            {dayStatus.label}
+                          </Typography>
+                        </Box>
+                      </Box>
+                      <Box sx={{ mb: 1 }}>
+                        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+                          Tempo total: {formatWorkedTime(workedTime)} / 8h
+                        </Typography>
+                      </Box>
+                      <LinearProgress
+                        variant="determinate"
+                        value={Math.min(100, percent)}
+                        sx={{
+                          height: 18,
+                          borderRadius: 9,
+                          background: '#e9e4f0',
+                          transition: 'all 0.7s cubic-bezier(.4,0,.2,1)',
+                          '& .MuiLinearProgress-bar': {
+                            background: isOvertime ? '#f44336' : (percent >= 100 ? '#43a047' : '#6c48e6'),
+                            transition: 'width 1s cubic-bezier(.4,0,.2,1)'
+                          }
+                        }}
+                      />
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                        <Typography variant="caption" color={isOvertime ? 'error' : (percent >= 100 ? 'success.main' : 'text.secondary')}>
+                          {percent}%
+                        </Typography>
+                        <Typography variant="caption" color={isOvertime ? 'error' : (percent < 100 ? 'warning.main' : 'success.main')}>
+                          {isOvertime 
+                            ? `${formatWorkedTime(workedTime - WORK_DAY_MINUTES)} de hora extra`
+                            : (percent < 100 ? `${formatWorkedTime(WORK_DAY_MINUTES - workedTime)} restantes` : 'Meta atingida')}
+                        </Typography>
+                      </Box>
+                    </Card>
+                  </Box>
+                );
+              })()} */}
+
+              {/* Estatísticas de Cards para o usuário selecionado */}
+              {/* <Card sx={{ mb: 4, boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
+                <CardContent>
+                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 2 }}>
+                    <Work sx={{ fontSize: 40, color: '#6c48e6' }} />
+                    <Typography variant="h4" component="h1" sx={{ fontWeight: 900, color: '#6c48e6', letterSpacing: 1, flex: 1 }}>
+                      Estatísticas de Cards
+                    </Typography>
+                  </Box>
                   {loadingCards ? (
                     <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
                       <CircularProgress />
@@ -1585,17 +2283,18 @@ const TimeClockPage = () => {
                       endDate={endDate}
                     />
                   )}
-                </Box>
-              )}
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card> */}
+            {/* </> */}
+          {/* )} */}
 
+          {/* Histórico do Dia sempre visível */}
           <Card sx={{ boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 2 }}>
                 <CalendarToday sx={{ fontSize: 40, color: '#6c48e6' }} />
                 <Typography variant="h4" component="h1" sx={{ fontWeight: 900, color: '#6c48e6', letterSpacing: 1, flex: 1 }}>
-                  Histórico do Dia
+                  {selectedUserId === 0 ? 'Histórico Geral' : `Histórico de ${users.find(u => u.id === Number(selectedUserId))?.username || 'Usuário'}`}
                 </Typography>
               </Box>
 
@@ -1616,6 +2315,7 @@ const TimeClockPage = () => {
           </Card>
         </>
       ) : (
+        // Visualização do usuário normal (sem alterações)
         <Grid container spacing={4}>
           <Grid item xs={12} md={7}>
             <Card sx={{ height: '100%', boxShadow: 4, borderRadius: 5, p: 2, border: '2px solid #6c48e6' }}>
@@ -1629,6 +2329,29 @@ const TimeClockPage = () => {
 
                 {renderDateFilters()}
                 {renderUserProgress()}
+
+                {/* Comparativo Semanal para usuário */}
+                {loadingCardTracking || loadingCardsEstimation ? (
+                  <Card sx={{ mb: 4, borderRadius: 4, boxShadow: 3 }}>
+                    <CardContent>
+                      <Box display="flex" justifyContent="center" alignItems="center" minHeight="100px">
+                        <CircularProgress size={24} />
+                        <Typography sx={{ ml: 2 }} variant="body2">Carregando comparativo...</Typography>
+                      </Box>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <WeeklyComparisonChart 
+                    history={history}
+                    cardTracking={cardTracking}
+                    timeFormat={timeFormat}
+                    startDate={startDate}
+                    endDate={endDate}
+                    userId={user?.id}
+                    cardsEstimation={cardsEstimation}
+                    isAdmin={false}
+                  />
+                )}
 
                 {loading ? (
                   <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
