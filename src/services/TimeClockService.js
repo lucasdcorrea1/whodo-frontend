@@ -10,6 +10,15 @@ class TimeClockService {
     return response.data;
   };
 
+  getPoint = async (userId) => {
+    if (!userId) {
+      throw new Error('userId é obrigatório');
+    }
+
+    const response = await api.get(`/api/v1/tracking/ponto/${userId}`);
+    return response.data;
+  };
+
   getPointHistory = async (startDate, endDate, userId = null) => {
     const url = '/api/v1/tracking/ponto/users';
     const params = new URLSearchParams();
@@ -120,6 +129,35 @@ class TimeClockService {
 
   addTimeRecord = async (data) => {
     const response = await api.post('/api/v1/tracking/work/record', data);
+    return response.data;
+  };
+
+  getCardTracking = async (startDate, endDate, userId = null) => {
+    const params = new URLSearchParams();
+    if (startDate) params.append('startDate', startDate);
+    if (endDate) params.append('endDate', endDate);
+    if (userId) params.append('userId', userId);
+    
+    const response = await api.get(`/api/v1/tracking/card/users?${params.toString()}`);
+    return response.data;
+  };
+
+  getPointHistoryByUser = async (userId, startDate = null, endDate = null) => {
+    if (!userId) {
+      throw new Error('userId é obrigatório');
+    }
+
+    let url = `/api/v1/tracking/ponto/${userId}`;
+    const params = new URLSearchParams();
+    
+    if (startDate) params.append('startDate', startDate);
+    if (endDate) params.append('endDate', endDate);
+    
+    if (params.toString()) {
+      url += `?${params.toString()}`;
+    }
+
+    const response = await api.get(url);
     return response.data;
   };
 }

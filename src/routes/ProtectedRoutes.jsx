@@ -16,7 +16,7 @@ import KanbanStatusPage from 'pages/kanban-status';
 import WorkspacesPage from 'pages/workspaces';
 import TrackingCalendar from 'pages/tracking-calendar';
 import TaskListPage from 'pages/task-list';
-import TimeClockPage from 'pages/time-clock';
+import PurchaseOrder from 'pages/PurchaseOrder';import TimeClockPage from 'pages/time-clock';
 import PermissionsListPage from 'pages/permissions-list';
 import TaskDetailPage from 'pages/task-detail';
 
@@ -55,6 +55,8 @@ const getComponent = (id) => {
       return <UsersDefault />;
     case 'task-detail':
       return <TaskDetailPage />;
+    case 'purchase_order':
+      return <PurchaseOrder />;
     default:
       return <DashboardDefault />;
   }

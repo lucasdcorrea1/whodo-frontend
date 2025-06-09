@@ -1,7 +1,7 @@
 import api from 'utils/api_tracking';
 import axios from 'axios';
 
-const API_URL = 'http://tracking.api.whodo.com.br';
+const API_URL = 'https://tracking.api.whodo.com.br';
 
 class TrackingService {
   // Iniciar tracking
@@ -218,6 +218,36 @@ class TrackingService {
       throw this.handleError(error);
     }
   }
+
+  // Adicionar tempo manual
+  addManualTime = async (type, id, data) => {
+    const response = await api.post(`/api/v1/tracking/${type}/${id}/manual`, {
+      work_date: data.workDate,
+      duration: data.duration, // em minutos
+      description: data.description,
+      entity_id: parseInt(id),
+      entity_type: type
+    });
+    return response.data;
+  };
+
+  // Remover tempo manual (usando duração negativa)
+  removeManualTime = async (type, id, data) => {
+    const response = await api.post(`/api/v1/tracking/${type}/${id}/manual`, {
+      work_date: data.workDate,
+      duration: -Math.abs(data.duration), // duração negativa em minutos para remoção
+      description: data.description,
+      entity_id: parseInt(id),
+      entity_type: type
+    });
+    return response.data;
+  };
+
+  // Buscar entradas manuais de tempo
+  getManualTimeEntries = async (type, id) => {
+    const response = await api.get(`/api/v1/tracking/${type}/${id}/manual`);
+    return response.data;
+  };
 
   handleError(error) {
     if (error.response) {

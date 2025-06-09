@@ -40,6 +40,7 @@ import SupplierService from 'services/SupplierService';
 import DialogOrderEdit from './_components/DialogOrderEdit';
 import DialogMovementHistoryOrder from './_components/DialogMovementHistoryOrder';
 import UnifiedBulkOrderModal from '../../_shared/modal/UnifiedBulkOrderModal';
+import { usePermissions } from 'contexts/permissions/PermissionsContext';
 
 const headCells = [
   { id: 'id', align: 'left', label: 'ID' },
@@ -158,11 +159,18 @@ const OrderDetailsModal = ({ open, onClose, order }) => {
 };
 
 const MemoizedTableRow = React.memo(({ order, onClick, onEdit, onDelete, onHistory }) => {
+  const { hasPermission, PERMISSIONS } = usePermissions();
+
   const formatDate = useCallback((dateString) => {
     if (!dateString) return '-';
     const date = new Date(dateString);
     return isNaN(date.getTime()) ? '-' : date.toLocaleDateString('pt-BR');
   }, []);
+
+  // Verificações de permissão específicas
+  const canEdit = hasPermission(PERMISSIONS.EDIT_PURCHASE_ORDER);
+  const canDelete = hasPermission(PERMISSIONS.EDIT_PURCHASE_ORDER);
+  const canHistory = hasPermission(PERMISSIONS.EDIT_PURCHASE_ORDER);
 
   return (
     <TableRow hover onClick={onClick} sx={{ cursor: 'pointer' }}>
@@ -179,15 +187,28 @@ const MemoizedTableRow = React.memo(({ order, onClick, onEdit, onDelete, onHisto
       <TableCell>{formatDate(order.created_at)}</TableCell>
       <TableCell>{formatDate(order.updated_at)}</TableCell>
       <TableCell onClick={(e) => e.stopPropagation()}>
-        <IconButton onClick={onEdit}><EditOutlined /></IconButton>
-        <IconButton onClick={onDelete}><DeleteOutlined /></IconButton>
-        <IconButton onClick={onHistory}><HistoryOutlined /></IconButton>
+        {canEdit && (
+          <IconButton onClick={onEdit}>
+            <EditOutlined />
+          </IconButton>
+        )}
+        {canDelete && (
+          <IconButton onClick={onDelete}>
+            <DeleteOutlined />
+          </IconButton>
+        )}
+        {canHistory && (
+          <IconButton onClick={onHistory}>
+            <HistoryOutlined />
+          </IconButton>
+        )}
       </TableCell>
     </TableRow>
   );
 });
 
 const PurchaseOrderList = () => {
+  const { hasPermission, PERMISSIONS, isLoading: permissionsLoading } = usePermissions();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [pagination, setPagination] = useState({
@@ -248,8 +269,10 @@ const PurchaseOrderList = () => {
   }, [pagination.page, pagination.limit, selectedSupplier, selectedStockGroup, debouncedSearchTerm, orderBy]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    if (!permissionsLoading) {
+      fetchData();
+    }
+  }, [fetchData, permissionsLoading]);
 
   const stockGroupsOptions = useMemo(() => {
     const groups = (orders ?? []).flatMap(order => 
@@ -281,6 +304,10 @@ const PurchaseOrderList = () => {
     }
   }, []);
 
+  if (permissionsLoading) {
+    return <CircularProgress />;
+  }
+
   return (
     <Box>
       {error && <Alert severity="error" onClose={() => setError(null)} sx={{ mb: 2 }}>{error}</Alert>}
@@ -299,13 +326,13 @@ const PurchaseOrderList = () => {
         order={selectedOrderDetails}
       />
 
-{selectedOrderDetails && (
-  <DialogMovementHistoryOrder
-    open={openHistoryModal}
-    onClose={() => setOpenHistoryModal(false)}
-    purchaseOrderId={selectedOrderDetails.id}
-  />
-)}
+      {selectedOrderDetails && (
+        <DialogMovementHistoryOrder
+          open={openHistoryModal}
+          onClose={() => setOpenHistoryModal(false)}
+          purchaseOrderId={selectedOrderDetails.id}
+        />
+      )}
 
       <UnifiedBulkOrderModal
         open={openBulkModal}
@@ -317,14 +344,16 @@ const PurchaseOrderList = () => {
 
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid item xs={12}>
-          <Button
-            variant="contained"
-            color="secondary"
-            onClick={() => setOpenBulkModal(true)}
-            sx={{ minWidth: 200 }}
-          >
-            Criar Ordem em Lista
-          </Button>
+          {hasPermission(PERMISSIONS.EDIT_PURCHASE_ORDER) && (
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={() => setOpenBulkModal(true)}
+              sx={{ minWidth: 200 }}
+            >
+              Criar Ordem em Lista
+            </Button>
+          )}
         </Grid>
         
         <Grid item xs={12}>
@@ -429,24 +458,35 @@ const PurchaseOrderList = () => {
                   Nenhum pedido encontrado
                 </TableCell>
               </TableRow>
-            ) : stableSort(orders, getComparator(order, orderBy))
-              .slice((pagination.page - 1) * pagination.limit, pagination.page * pagination.limit)
-              .map((order) => (
-                <MemoizedTableRow
-                  key={order.id}
-                  order={order}
-                  onClick={() => {
-                    setSelectedOrderDetails(order);
-                    setOpenDetailsModal(true);
-                  }}
-                  onEdit={() => handleEdit(order)}
-                  onDelete={() => handleDelete(order.id)}
-                  onHistory={() => {
-                    setSelectedOrderDetails(order);
-                    setOpenHistoryModal(true);
-                  }}
-                />
-              ))}
+              ) : stableSort(orders, getComparator(order, orderBy))
+                    .slice((pagination.page - 1) * pagination.limit, pagination.page * pagination.limit)
+                    .map((order) => {
+                      const onRowClick = () => {
+                        setSelectedOrderDetails(order);
+                        setOpenDetailsModal(true);
+                      };
+                      const onRowEdit = () => handleEdit(order);
+                      const onRowDelete = () => handleDelete(order.id);
+                      const onRowHistory = () => {
+                        setSelectedOrderDetails(order);
+                        setOpenHistoryModal(true);
+                      };
+
+                      const canEdit = hasPermission(PERMISSIONS.EDIT_PURCHASE_ORDER);
+                      const canDelete = hasPermission(PERMISSIONS.EDIT_PURCHASE_ORDER);
+                      const canHistory = hasPermission(PERMISSIONS.EDIT_PURCHASE_ORDER);
+
+                      return (
+                        <MemoizedTableRow
+                          key={order.id}
+                          order={order}
+                          onClick={onRowClick}
+                          {...(canEdit    && { onEdit: onRowEdit })}
+                          {...(canDelete  && { onDelete: onRowDelete })}
+                          {...(canHistory && { onHistory: onRowHistory })}
+                        />
+                      );
+                    })}
           </TableBody>
         </Table>
       </TableContainer>

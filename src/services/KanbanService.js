@@ -1,7 +1,7 @@
 import api from "utils/api_kanban";
 import apiTracking from "utils/api_tracking";
 const KanbanService = {
-  getCards: async (search = '', showArchived = null, workspaceId = null, sortBy = null, sortOrder = 'asc') => {
+  getCards: async (search = '', showArchived = null, workspaceId = null, sortBy = null, sortOrder = 'asc', userId = null, startDate = null, endDate = null) => {
     let url = '/api/v1/tasks';
     
     const params = new URLSearchParams();
@@ -10,6 +10,9 @@ const KanbanService = {
     if (workspaceId) params.append('workspaceId', workspaceId);
     if (sortBy) params.append('sortBy', sortBy);
     if (sortOrder) params.append('sortOrder', sortOrder);
+    if (userId) params.append('userId', userId);
+    if (startDate) params.append('startDate', startDate);
+    if (endDate) params.append('endDate', endDate);
     
     const queryString = params.toString();
     if (queryString) {

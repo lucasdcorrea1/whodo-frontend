@@ -88,10 +88,11 @@ const useTracking = (cardId = null) => {
     try {
       setLoading(true);
       const response = await TrackingService.getCardHistory(cardId);
-      setHistory(response);
+      setHistory(response.sessions || response || []); // Fallback para compatibilidade
       
       // Verificar se há sessão ativa para o usuário atual
-      const activeSession = response.find(
+      const sessions = response.sessions || response || [];
+      const activeSession = sessions.find(
         session => session.status === 'active' && session.userId === userId
       );
       
