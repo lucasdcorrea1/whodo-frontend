@@ -271,6 +271,11 @@ const KanbanStatusView = ({
       setUnknownCards(cardsWithoutWorkspace);
       setLoadingUnknownCards(false);
     }
+
+    if (state.unknownCards.length === 0) {
+      setLoadingUnknownCards(false);
+      setUnknownCards([])
+    }
   }, [state.unknownCards, unknownColumnExpanded, currentWorkspace]);
 
   useEffect(() => {
