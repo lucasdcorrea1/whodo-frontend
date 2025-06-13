@@ -18,11 +18,8 @@ import { getInitials } from '../utils/profileUtils';
 import { useAuth } from 'contexts/auth-reducer/auth';
 import { useWorkspaceStatus } from 'contexts/workspace/WorkspaceStatusContext';
 
-function getProjectName(projectId) {
-  if (projectId === 1) return 'Costtano';
-  if (projectId === 2) return 'House of Caju';
-  if (projectId === 3) return 'Cirsence';
-  return 'Sem Projeto';
+function getProjectName(workspace) {
+  return workspace?.workspace?.name || 'Sem Workspace';
 }
 
 function formatEstimatedDate(date) {
@@ -61,10 +58,10 @@ const CustomAppointmentAlternative = (props) => {
   } = props;
 
   const { state } = useAuth();
-  const { getStatusInfo } = useWorkspaceStatus();
+  const { getStatusInfo, workspaces } = useWorkspaceStatus();
   const userId = state.user?.id;
   const appointmentRef = useRef(null);
-  const statusInfo = getStatusInfo(data?.status, data?.workspaceId);
+  const statusInfo = getStatusInfo(data?.status, data?.taskWorkspace[0]?.workspaceId);
   const borderColor = statusInfo.color;
 
   const cardStyle = {
@@ -191,7 +188,7 @@ const CustomAppointmentAlternative = (props) => {
         </Box>
 
         <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
-          {getProjectName(data?.companyId)}
+          {getProjectName(data?.taskWorkspace[0])}
         </Typography>
 
         {data?.estimatedDelivery && (

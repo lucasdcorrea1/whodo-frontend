@@ -2291,7 +2291,6 @@ const ModalEvent = ({
       setFormValues(prev => ({ ...prev, workspaceId: newWorkspaceId || null }));
     }
   };
-
   
   return (
     <Dialog 
@@ -2469,18 +2468,14 @@ const ModalEvent = ({
                 ))}
               </Select>
             </FormControl>
+
             {configTracking?.mode === 'manual' && (
               <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
             )}
             {configTracking?.mode === 'session' && (
               <SessionTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
             )}
-            {!configTracking?.mode && (
-              <>
-                <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
-                <SessionTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
-              </>
-            )}
+
             <StatusSelect
               value={formValues.status}
               onChange={(e) => setFormValues(prev => ({ ...prev, status: e.target.value }))}

@@ -185,7 +185,13 @@ const CalendarScheduler = (props) => {
       const newEnd = new Date(startDate);
       newEnd.setHours(endHours, 0, 0, 0);
 
-      let newCard = { ...card, startDate: toLocalISOString(newStart), endDate: toLocalISOString(newEnd) };
+      let newCard = { 
+        ...card,
+        startDate: toLocalISOString(newStart),
+        endDate: toLocalISOString(newEnd),
+        workspaceId: card.taskWorkspace[0]?.workspaceId
+      };
+
       updateCard(newCard);
     }
   }
@@ -195,7 +201,8 @@ const CalendarScheduler = (props) => {
       const changedKeys = Object.keys(changed.changed);
 
       const card = data.find((ev) => ev.id === Number(changedKeys));
-      let newCard = { ...card, ...changed.changed[changedKeys] };
+      let newCard = { ...card, ...changed.changed[changedKeys], workspaceId: card.taskWorkspace[0]?.workspaceId };
+
       updateCard(newCard);
     }
   }
