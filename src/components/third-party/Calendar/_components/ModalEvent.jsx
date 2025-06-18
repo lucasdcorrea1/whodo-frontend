@@ -2034,13 +2034,15 @@ const ModalEvent = ({
     };
 
     if (!currentEvent) {
-      const firstStatus = currentWorkspace?.statusConfig
-      const status = Object.keys(firstStatus)[0] || 'todo';
-      if (formValues.status) {
-        setFormValues(prev => ({ ...prev, status: formValues.status }));
-      } else {
-        setFormValues(prev => ({ ...prev, status: status }));
-      }
+      if (currentWorkspace) {
+        const firstStatus = currentWorkspace?.statusConfig
+        const status = Object.keys(firstStatus)[0] || 'todo';
+        if (formValues.status) {
+          setFormValues(prev => ({ ...prev, status: formValues.status }));
+        } else {
+          setFormValues(prev => ({ ...prev, status: status }));
+        }
+      };
       setAssignedUsers([state.user.id]);
     } else {
       setAssignedUsers(currentEvent?.assignedUsers?.map(u => u.user_id) || []);
@@ -2388,7 +2390,7 @@ const ModalEvent = ({
                 sx={{ cursor: 'pointer', color: 'text.primary', '&:hover': { textDecoration: 'underline' }, mb: 2 }}
                 onClick={() => setIsEditingTitle(true)}
               >
-                {formValues.title || 'Novo Evento'}
+                {formValues.title || 'Sem Título (Clique para adicionar)'} 
               </Typography>
             )}
             
