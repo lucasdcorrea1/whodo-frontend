@@ -8,6 +8,7 @@ import { useCompany } from 'contexts/company/CompanyContext';
 import { useWorkspaces } from 'contexts/workspace/WorkspaceStatusContext';
 import { sortTasks } from 'hooks/useSortedTasks';
 import SortControl from 'components/common/SortControl';
+import { useAuth } from 'contexts/auth-reducer/auth';
 
 const parseUTCDateToLocal = (dateStr) => {
   if (!dateStr) return null;
@@ -118,6 +119,8 @@ const KanbanWeeklyView = ({
   const { updateCard } = useCards();
   const [sortBy, setSortBy] = useState('kanbanWeekly');
   const [sortOrder, setSortOrder] = useState('asc');
+  const { currentWorkspace } = useWorkspaces();
+  const { state } = useAuth();
 
   const now = new Date();
   const defaultFilterStart = filterStart || new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -162,6 +165,7 @@ const KanbanWeeklyView = ({
       ...card,
       estimatedDelivery: newEstimatedDelivery.toISOString(),
       userIds: null,
+      workspaceId: currentWorkspace?.id || null,
     };
 
     await updateCard(updatedCard);
@@ -191,8 +195,8 @@ const KanbanWeeklyView = ({
       title: '',
       customData: '',
       comments: '',
-      status: 'todo',
-      priority: 2,
+      status: '',
+      priority: 3,
       developmentHours: 1,
       companyId: null,
       isRecurring: false,
@@ -202,7 +206,14 @@ const KanbanWeeklyView = ({
       trackingStartedAt: null,
       totalTrackedTime: 0,
       toggleCount: 0,
-      scheduled: false
+      scheduled: false,
+      assignedUsers: [
+        {
+          user_id: state.user.id,
+          user: state.user,
+        }
+      ],
+      workspaceId: currentWorkspace?.id || null,
     };
 
     openCreateModal(initialCardValues);

@@ -203,7 +203,7 @@ const StatusConfigManager = ({
         sx={isEmbedded ? { zIndex: 1400 } : {}}
       >
         <DialogTitle>
-          <Box display="flex" alignItems="center" justifyContent="space-between">
+          {/* <Box display="flex" alignItems="center" justifyContent="space-between">
             <Box display="flex" alignItems="center" gap={1}>
               <PaletteIcon />
               {isEmbedded ? 'Configurar Status da Workspace' : 'Configurar Fluxo de Trabalho'}
@@ -224,7 +224,7 @@ const StatusConfigManager = ({
                 Reset
               </Button>
             </Box>
-          </Box>
+          </Box> */}
         </DialogTitle>
         
         <DialogContent>

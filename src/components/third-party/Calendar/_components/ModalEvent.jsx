@@ -35,6 +35,7 @@ import {
   Accordion,
   AccordionSummary,
   AccordionDetails,
+  Tooltip,
 } from '@mui/material';
 
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
@@ -1807,7 +1808,7 @@ const ModalEvent = ({
 }) => {
   const isEditing = formValues.isEditing || false;
   const { updateCard, createCard, updateCardAssignment } = useCards();
-  const { getStatusConfigByWorkspaceId, getStatusInfo } = useWorkspaceStatus();
+  const { getStatusConfigByWorkspaceId } = useWorkspaceStatus();
   const { currentWorkspace, fetchWorkspaces, workspaces } = useWorkspaces();
   const workspaceId = isEditing ? (formValues.workspaceId || null) : currentWorkspace?.id;
   const statusInfo = useOptimizedStatusInfo(formValues.status, workspaceId);
@@ -1818,7 +1819,7 @@ const ModalEvent = ({
   const [assignedUsers, setAssignedUsers] = useState([]);
   const [imageUrl, setImageUrl] = useState(formValues.image || '');
   const [uploadingImage, setUploadingImage] = useState(false);
-  const { state, isAdmin, isSuperAdmin, isUser } = useAuth();
+  const { state, isAdmin, isSuperAdmin } = useAuth();
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [openArchiveModal, setOpenArchiveModal] = useState(false);
@@ -1835,7 +1836,6 @@ const ModalEvent = ({
   const [allTags, setAllTags] = useState([]);
   const [tagsInputValue, setTagsInputValue] = useState('');
   const [loadingTags, setLoadingTags] = useState(false);
-  const [trackingTab, setTrackingTab] = useState(0);
 
   const handleSearch = async (value) => {
     setSearchTerm(value);
@@ -1867,14 +1867,12 @@ const ModalEvent = ({
     setSearchResults([]);
   };
 
-
   useEffect(() => {
     if (open) {
       fetchWorkspaces();
       setImageUrl(currentEvent?.imageUrl || '');
     }
   }, [open, currentEvent]);
-
 
   const handleStartDateChange = (e) => {
     const newStart = e.target.value;
@@ -2035,7 +2033,19 @@ const ModalEvent = ({
       return;
     };
 
-    setAssignedUsers(currentEvent?.assignedUsers?.map(u => u.user_id) || []);
+    if (!currentEvent) {
+      const firstStatus = currentWorkspace?.statusConfig
+      const status = Object.keys(firstStatus)[0] || 'todo';
+      if (formValues.status) {
+        setFormValues(prev => ({ ...prev, status: formValues.status }));
+      } else {
+        setFormValues(prev => ({ ...prev, status: status }));
+      }
+      setAssignedUsers([state.user.id]);
+    } else {
+      setAssignedUsers(currentEvent?.assignedUsers?.map(u => u.user_id) || []);
+      setFormValues(prev => ({ ...prev, status: currentEvent.status }));
+    }
 
     if (currentEvent?.taskWorkspace && currentEvent.taskWorkspace.length > 0) {
       const currentWorkspaceId = currentEvent.taskWorkspace[0].workspaceId;
@@ -2313,12 +2323,16 @@ const ModalEvent = ({
       <DialogTitle sx={{ borderBottom: '1px solid #e0e0e0', bgcolor: 'background.paper', px: 4, py: 2.5 }}>
         <Box display="flex" alignItems="center" justifyContent="space-between" gap={2}>
           <Box display="flex" alignItems="center" gap={2}>
-            <Chip
-              label={formValues.taskId}
-              size="small"
-              sx={{ fontWeight: 'bold', fontSize: 14, backgroundColor: '#272727', color: '#f2f2f2' }}
-            />
-            <StatusChip statusInfo={statusInfo} />
+            {formValues.taskId && (
+              <Chip
+                label={formValues.taskId}
+                size="small"
+                sx={{ fontWeight: 'bold', fontSize: 14, backgroundColor: '#272727', color: '#f2f2f2' }}
+              />
+            )}
+            {formValues.status && (
+              <StatusChip statusInfo={statusInfo} />
+            )}
             {formValues.taskType && (
               <Chip
                 label={
@@ -2443,7 +2457,9 @@ const ModalEvent = ({
               </Box>
             )}
           </Box>
-          <CommentsSection cardId={currentEvent?.id} />
+          {isEditingTitle && (
+            <CommentsSection cardId={currentEvent?.id} />
+          )}
         </Box>
         <Box flex={1} minWidth={320}>
           <Paper sx={{ p: 2, mb: 2 }}>
@@ -2469,11 +2485,15 @@ const ModalEvent = ({
               </Select>
             </FormControl>
 
-            {configTracking?.mode === 'manual' && (
-              <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
-            )}
-            {configTracking?.mode === 'session' && (
-              <SessionTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
+            {isEditingTitle && (
+              <>
+                {configTracking?.mode === 'manual' && (
+                  <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
+                )}
+                {configTracking?.mode === 'session' && (
+                  <SessionTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
+                )}
+              </>
             )}
 
             <StatusSelect
@@ -2881,9 +2901,18 @@ const ModalEvent = ({
       </DialogContent>
       <DialogActions sx={{ p: 3, borderTop: '1px solid #e0e0e0', bgcolor: 'background.paper', justifyContent: 'flex-end' }}>
         <Button onClick={onClose}>Cancelar</Button>
-        <Button onClick={onSave} variant="contained" color="primary">
-          Salvar
-        </Button>
+        <Tooltip title={!formValues.title ? 'Preencha o título da tarefa' : ''}>
+          <div>
+            <Button
+                onClick={onSave}
+                variant="contained"
+                color="primary"
+                disabled={!formValues.title}
+              >
+                Salvar
+              </Button>
+          </div>
+      </Tooltip>
       </DialogActions>
       <Dialog open={openArchiveModal} onClose={() => setOpenArchiveModal(false)}>
         <DialogTitle>Confirmar arquivamento</DialogTitle>

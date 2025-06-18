@@ -327,7 +327,7 @@ const KanbanStatusView = ({
             showLabel={false}
           />
 
-          {canManageWorkspaces && (
+          {/* {canManageWorkspaces && (
             <Tooltip title="Configurar Fluxo de Trabalho">
               <IconButton 
                 onClick={() => setConfigModalOpen(true)}
@@ -339,7 +339,7 @@ const KanbanStatusView = ({
                 <SettingsIcon />
               </IconButton>
             </Tooltip>
-          )}
+          )} */}
         </Box>
       </Box>
 
