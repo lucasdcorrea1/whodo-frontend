@@ -2459,7 +2459,7 @@ const ModalEvent = ({
               </Box>
             )}
           </Box>
-          {isEditingTitle && (
+          {isEditing && (
             <CommentsSection cardId={currentEvent?.id} />
           )}
         </Box>
@@ -2487,7 +2487,7 @@ const ModalEvent = ({
               </Select>
             </FormControl>
 
-            {isEditingTitle && (
+            {isEditing && (
               <>
                 {configTracking?.mode === 'manual' && (
                   <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
