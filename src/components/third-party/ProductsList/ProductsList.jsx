@@ -29,6 +29,7 @@ import StockService from 'services/StockService';
 import { CloseCircleFilled, DeleteFilled, EditOutlined, SearchOutlined } from '@ant-design/icons';
 import DeleteConfirmDialog from 'components/_shared/modal/DeleteConfirmDialog';
 import { toast } from 'react-toastify';
+import ProductImportExportCard from './_components/ExcelButtonCard';
 
 function distinctValues(array, fieldPath) {
   const set = new Set();
@@ -295,6 +296,8 @@ export default function ProductsList() {
           Novo Produto
         </Button>
       </Box>
+
+      <ProductImportExportCard />
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2}>
         <TextField
