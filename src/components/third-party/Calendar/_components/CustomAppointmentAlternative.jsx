@@ -61,7 +61,7 @@ const CustomAppointmentAlternative = (props) => {
   const { getStatusInfo, workspaces } = useWorkspaceStatus();
   const userId = state.user?.id;
   const appointmentRef = useRef(null);
-  const statusInfo = getStatusInfo(data?.status, data?.taskWorkspace[0]?.workspaceId);
+  const statusInfo = data?.taskWorkspace && data?.taskWorkspace.length > 0 ? getStatusInfo(data?.status, data?.taskWorkspace[0]?.workspaceId) : '#000';
   const borderColor = statusInfo.color;
 
   const cardStyle = {

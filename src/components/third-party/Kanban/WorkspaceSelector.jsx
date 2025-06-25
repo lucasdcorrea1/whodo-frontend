@@ -24,7 +24,6 @@ const WorkspaceSelector = ({
 }) => {
   const handleChange = (event) => {
     const workspaceId = event.target.value;
-    console.log({workspaces});
     
     const workspace = workspaces.find(ws => ws.id === workspaceId);
     onWorkspaceChange(workspace);

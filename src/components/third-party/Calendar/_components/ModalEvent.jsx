@@ -1813,6 +1813,38 @@ const ModalEvent = ({
   const workspaceId = isEditing ? (formValues.workspaceId || null) : currentWorkspace?.id;
   const statusInfo = useOptimizedStatusInfo(formValues.status, workspaceId);
 
+  // Obtém as configurações de visibilidade dos campos
+  const visibleFields = useMemo(() => {
+    const workspace = workspaces.find(w => w.id === workspaceId);
+    if (!workspace?.workspaceConfig?.kanbanConfig?.visibleFields) {
+      // Se não houver configuração, mostra todos os campos por padrão
+      return {
+        taskType: { visible: true, order: 0 },
+        timeWorked: { visible: true, order: 1 },
+        status: { visible: true, order: 2 },
+        priority: { visible: true, order: 3 },
+        assignees: { visible: true, order: 4 },
+        workspace: { visible: true, order: 5 },
+        tags: { visible: true, order: 6 },
+        attachments: { visible: true, order: 7 },
+        dueDate: { visible: true, order: 8 },
+        estimatedHours: { visible: true, order: 9 },
+        scheduledEvent: { visible: true, order: 10 },
+        parentChildTask: { visible: true, order: 11 }
+      };
+    }
+    return workspace.workspaceConfig.kanbanConfig.visibleFields;
+  }, [workspaceId, workspaces]);
+
+  // Função para ordenar os campos visíveis
+  const getOrderedVisibleFields = () => {
+    if (!visibleFields) return [];
+    
+    return Object.entries(visibleFields)
+      .filter(([_, config]) => config.visible)
+      .sort((a, b) => (a[1].order || 0) - (b[1].order || 0));
+  };
+
   const configTracking = currentWorkspace?.workspaceConfig?.kanbanConfig?.timeTracking;
 
   const isScheduled = formValues.scheduled || false;
@@ -1946,10 +1978,10 @@ const ModalEvent = ({
   }
 
   const onSave = async () => {
-    const { isEditing } = formValues;
+    const { isEditing, scheduled } = formValues;
 
-    const originalDate = new Date(formValues.estimatedDelivery);
-    const newEstimatedDelivery = new Date(formValues.estimatedDelivery);
+    const originalDate = new Date(scheduled ? formValues.startDate : formValues.estimatedDelivery);
+    const newEstimatedDelivery = new Date(scheduled ? formValues.endDate : formValues.estimatedDelivery);
 
     newEstimatedDelivery.setHours(
       originalDate.getHours(),
@@ -1963,7 +1995,6 @@ const ModalEvent = ({
       ...formValues,
       startDate: new Date(formValues.startDate),
       endDate: new Date(formValues.endDate),
-      estimatedDelivery: newEstimatedDelivery.toISOString(),
       developmentHours: Number(formValues.developmentHours),
       companyId: getCompanyId(),
       isEditing: !!formValues.isEditing,
@@ -1974,9 +2005,12 @@ const ModalEvent = ({
       tagIds: selectedTags?.map(tag => tag.id).filter(id => id) || [],
     };
 
+    if (scheduled) {
+      updatedCards.estimatedDelivery = newEstimatedDelivery.toISOString();
+    }
+
     if (!isEditing) {
       updatedCards.workspaceId = currentWorkspace?.id;
-      
     }
 
     try {
@@ -1986,10 +2020,19 @@ const ModalEvent = ({
         await updateCard(updatedCards);
         cardId = updatedCards.id;
         
+      
         if (assignedUsers && assignedUsers.length > 0) {
+          console.log('assignedUsers');
           await updateCardAssignment({
             task_id: updatedCards.id,
             user_ids: assignedUsers
+          });
+          
+        } else {
+          console.log('assignedUsers');
+          await updateCardAssignment({
+            task_id: updatedCards.id,
+            user_ids: []
           });
         }
       } else {
@@ -2304,447 +2347,269 @@ const ModalEvent = ({
     }
   };
   
-  return (
-    <Dialog 
-      open={open}
-      onClose={onClose}
-      maxWidth="xl"
-      fullWidth
-      PaperProps={{
-        sx: {
-          minHeight: '85vh',
-          maxHeight: '95vh',
-          display: 'flex',
-          flexDirection: 'column',
-          borderRadius: 3,
-          boxShadow: 8,
-          bgcolor: 'background.default',
-        }
-      }}
-    >
-      <DialogTitle sx={{ borderBottom: '1px solid #e0e0e0', bgcolor: 'background.paper', px: 4, py: 2.5 }}>
-        <Box display="flex" alignItems="center" justifyContent="space-between" gap={2}>
-          <Box display="flex" alignItems="center" gap={2}>
-            {formValues.taskId && (
-              <Chip
-                label={formValues.taskId}
-                size="small"
-                sx={{ fontWeight: 'bold', fontSize: 14, backgroundColor: '#272727', color: '#f2f2f2' }}
-              />
-            )}
-            {formValues.status && (
-              <StatusChip statusInfo={statusInfo} />
-            )}
-            {formValues.taskType && (
-              <Chip
-                label={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Typography component="span" sx={{ fontSize: '0.9rem' }}>
-                      {taskTypeOptions.find(t => t.value === formValues.taskType)?.icon || '✅'}
+  // Função para renderizar cada campo
+  const renderField = (fieldName) => {
+    switch (fieldName) {
+      case 'taskType':
+        return (
+          <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+            <InputLabel id="task-type-label">Tipo da Task</InputLabel>
+            <Select
+              labelId="task-type-label"
+              name="taskType"
+              value={formValues.taskType || 'task'}
+              onChange={e => setFormValues(prev => ({ ...prev, taskType: e.target.value }))}
+              label="Tipo da Task"
+            >
+              {taskTypeOptions.map((type) => (
+                <MenuItem key={type.value} value={type.value}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Typography component="span" sx={{ fontSize: '1.2rem' }}>
+                      {type.icon}
                     </Typography>
-                    {taskTypeOptions.find(t => t.value === formValues.taskType)?.label || 'Tarefa'}
+                    {type.label}
                   </Box>
-                }
-                size="small"
-                sx={{
-                  fontWeight: 'bold',
-                  fontSize: 14,
-                  backgroundColor: '#e3f2fd',
-                  color: '#1976d2',
-                  '& .MuiChip-label': {
-                    color: '#1976d2 !important'
-                  }
-                }}
-              />
-            )}
-          </Box>
-          <Box display="flex" alignItems="center" gap={1}>
-            <IconButton onClick={() => setOpenArchiveModal(true)} color="warning">
-              <ArchiveIcon />
-            </IconButton>
-            <IconButton onClick={onClose} color="inherit">
-              <CloseIcon />
-            </IconButton>
-          </Box>
-        </Box>
-      </DialogTitle>
-      <DialogContent sx={{ p: 4, flex: 1, overflow: 'auto', display: 'flex', flexDirection: 'row', gap: 4 }}>
-        <Box flex={2} minWidth={0}>
-          <Box mt={3}>
-            {isEditingTitle ? (
-              <TextField
-                value={formValues.title || ''}
-                onChange={(e) => setFormValues(prev => ({ ...prev, title: e.target.value }))}
-                variant="standard"
-                autoFocus
-                onBlur={() => setIsEditingTitle(false)}
-                onKeyDown={e => { if (e.key === 'Enter') setIsEditingTitle(false); }}
-                fullWidth
-                inputProps={{ style: { fontSize: 32, fontWeight: 700 } }}
-                sx={{ fontSize: '2.2rem', fontWeight: 700, bgcolor: 'background.default', borderRadius: 1, px: 1, mb: 2 }}
-              />
-            ) : (
-              <Typography
-                variant="h3"
-                fontWeight={700}
-                sx={{ cursor: 'pointer', color: 'text.primary', '&:hover': { textDecoration: 'underline' }, mb: 2 }}
-                onClick={() => setIsEditingTitle(true)}
-              >
-                {formValues.title || 'Sem Título (Clique para adicionar)'} 
-              </Typography>
-            )}
-            
-            {/* Seção visual das tags */}
-            {selectedTags.length > 0 && (
-              <Box sx={{ mb: 3 }}>
-                <Typography variant="subtitle2" sx={{ mb: 1, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <LocalOfferIcon fontSize="small" />
-                  Tags
-                </Typography>
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                  {selectedTags.map((tag, index) => (
-                    <Chip
-                      key={tag.id || index}
-                      label={tag.name}
-                      size="medium"
-                      sx={{
-                        backgroundColor: tag.color,
-                        color: '#fff',
-                        fontWeight: 'bold',
-                        fontSize: '0.875rem',
-                        '& .MuiChip-label': {
-                          color: '#fff !important'
-                        }
-                      }}
-                    />
-                  ))}
-                </Box>
-              </Box>
-            )}
-          </Box>
-          <Box mb={3}>
-            <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 1, color: 'text.secondary' }}>Descrição</Typography>
-            {isEditingDescription ? (
-              <RichTextEditor
-                value={formValues.description || ''}
-                onChange={value => {
-                  setFormValues(prev => ({ ...prev, description: value }));
-                }}
-                onSave={value => {
-                  setIsEditingDescription(false);
-                }}
-                onCancel={() => setIsEditingDescription(false)}
-              />
-            ) : (
-              <Box
-                sx={{
-                  minHeight: 120,
-                  px: 2,
-                  py: 1.5,
-                  border: '1px solid #e0e0e0',
-                  borderRadius: 2,
-                  cursor: 'pointer',
-                  bgcolor: formValues.description ? 'inherit' : 'background.paper',
-                  '&:hover': { borderColor: 'primary.main', boxShadow: 2 }
-                }}
-                onClick={() => setIsEditingDescription(true)}
-              >
-                {formValues.description ? (
-                  <Box sx={{ color: 'text.primary', fontSize: 16 }} dangerouslySetInnerHTML={{ __html: formValues.description }} />
-                  ) : (
-                    <Box>
-                      <Typography color="text.disabled" sx={{ mb: 1 }}>Clique para adicionar uma descrição...</Typography>
-                    </Box>
-                  )}
-              </Box>
-            )}
-          </Box>
-          {isEditing && (
-            <CommentsSection cardId={currentEvent?.id} />
-          )}
-        </Box>
-        <Box flex={1} minWidth={320}>
-          <Paper sx={{ p: 2, mb: 2 }}>
-           <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-              <InputLabel id="task-type-label">Tipo da Task</InputLabel>
-              <Select
-                labelId="task-type-label"
-                name="taskType"
-                value={formValues.taskType || 'task'}
-                onChange={e => setFormValues(prev => ({ ...prev, taskType: e.target.value }))}
-                label="Tipo da Task"
-              >
-                {taskTypeOptions.map((type) => (
-                  <MenuItem key={type.value} value={type.value}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography component="span" sx={{ fontSize: '1.2rem' }}>
-                        {type.icon}
-                      </Typography>
-                      {type.label}
-                    </Box>
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            {isEditing && (
-              <>
-                {configTracking?.mode === 'manual' && (
-                  <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
-                )}
-                {configTracking?.mode === 'session' && (
-                  <SessionTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
-                )}
-              </>
-            )}
-
-            <StatusSelect
-              value={formValues.status}
-              onChange={(e) => setFormValues(prev => ({ ...prev, status: e.target.value }))}
-              statusConfig={getStatusConfigByWorkspaceId(workspaceId)}
-            />
-            <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-              <InputLabel id="priority-label">Prioridade</InputLabel>
-              <Select
-                labelId="priority-label"
-                name="priority"
-                value={formValues.priority}
-                onChange={e => setFormValues(prev => ({ ...prev, priority: e.target.value }))}
-                label="Prioridade"
-              >
-                {priorityOptions.map((p) => (
-                  <MenuItem key={p.value} value={p.value}>{p.label}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            {isAdmin || isSuperAdmin && (
-              <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-                <InputLabel id="project-label">Projeto</InputLabel>
-                <Select
-                labelId="project-label"
-                name="company"
-                value={formValues.companyId}
-                onChange={e => setFormValues(prev => ({ ...prev, companyId: e.target.value }))}
-                label="Projeto"
-              >
-                {companies && companies.map((company) => (
-                  <MenuItem key={company.id} value={company.id}>{company.name}</MenuItem>
-                ))}
-                </Select>
-              </FormControl>
-            )}
-            <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-              <Autocomplete
-                multiple
-                id="assigned-users"
-                options={users || []}
-                value={users?.filter(u => assignedUsers.includes(u.id)) || []}
-                onChange={(event, newValue) => setAssignedUsers(newValue.map(u => u.id))}
-                getOptionLabel={(option) => option.username}
-                renderOption={(props, option) => (
-                  <li {...props} key={option.id}>
-                    <Avatar src={option.avatarUrl} sx={{ width: 24, height: 24, mr: 1 }}>
-                      {!option.avatarUrl && option.username[0]}
-                    </Avatar>
-                    {option.username}
-                  </li>
-                )}
-                renderTags={(selected, getTagProps) =>
-                  selected.map((option, index) => (
-                    <Chip
-                      key={option.id}
-                      avatar={<Avatar src={option.avatarUrl}>{!option.avatarUrl && option.username[0]}</Avatar>}
-                      label={option.username}
-                      {...getTagProps({ index })}
-                      sx={{ fontSize: 13 }}
-                    />
-                  ))
-                }
-                isOptionEqualToValue={(option, value) => option.id === value.id}
-                disableCloseOnSelect
-                fullWidth
-                size="small"
-                renderInput={(params) => (
-                  <TextField {...params} label="Responsáveis" placeholder="Selecione os responsáveis..." />
-                )}
-              />
-            </FormControl>
-            <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-              <InputLabel id="workspace-label">Workspace</InputLabel>
-              <Select
-                labelId="workspace-label"
-                name="workspace"
-                value={formValues.workspaceId || ''}
-                onChange={e => handleWorkspaceChange(e.target.value || null)}
-                label="Workspace"
-              >
-                <MenuItem value="">
-                  <Typography color="text.secondary">Nenhuma workspace</Typography>
                 </MenuItem>
-                {workspaces.map((workspace) => (
-                  <MenuItem key={workspace.id} value={workspace.id}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <BusinessIcon fontSize="small" />
-                      {workspace.name}
-                    </Box>
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            {workspaceChangeAlert && (
-              <Alert 
-                severity={workspaceChangeAlert.type} 
-                sx={{ mb: 2 }}
-                onClose={() => setWorkspaceChangeAlert(null)}
-              >
-                {workspaceChangeAlert.message}
-              </Alert>
-            )}
-            
-            <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-              <Autocomplete
-                multiple
-                id="tags-autocomplete"
-                options={allTags || []}
-                value={selectedTags || []}
-                onChange={handleTagsChange}
-                inputValue={tagsInputValue}
-                onInputChange={(event, newInputValue, reason) => {
-                  if (reason !== 'reset') {
-                    setTagsInputValue(newInputValue);
-                  }
-                }}
-                getOptionLabel={(option) => option.name || ''}
-                filterOptions={filterTagOptions}
-                isOptionEqualToValue={(option, value) => option.id === value.id}
-                loading={loadingTags}
-                renderOption={(props, option) => (
-                  <li {...props} key={option.id || option.name}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
-                      <Box
-                        sx={{
-                          width: 20,
-                          height: 20,
-                          borderRadius: '50%',
-                          backgroundColor: option.color,
-                          flexShrink: 0,
-                          border: '1px solid rgba(0,0,0,0.1)'
-                        }}
-                      />
-                      <Typography variant="body2" sx={{ flex: 1 }}>
-                        {option.isNewTag ? `Criar "${option.name}"` : option.name}
-                      </Typography>
-                      {option.isNewTag && (
-                        <Typography variant="caption" color="text.secondary">
-                          Nova
-                        </Typography>
-                      )}
-                    </Box>
-                  </li>
-                )}
-                renderTags={(selected, getTagProps) =>
-                  selected.map((option, index) => (
-                    <Chip
-                      key={option.id || index}
-                      label={option.name}
-                      size="small"
-                      sx={{
-                        backgroundColor: option.color,
-                        color: '#fff',
-                        fontWeight: 'bold',
-                        '& .MuiChip-label': {
-                          color: '#fff !important'
-                        },
-                        '& .MuiChip-deleteIcon': {
-                          color: '#fff !important',
-                          '&:hover': {
-                            color: 'rgba(255,255,255,0.8) !important'
-                          }
-                        }
-                      }}
-                      {...getTagProps({ index })}
-                    />
-                  ))
-                }
-                fullWidth
-                size="small"
-                renderInput={(params) => (
-                  <TextField 
-                    {...params} 
-                    label="Tags" 
-                    placeholder="Selecione ou crie tags..."
-                    onKeyDown={handleKeyDown}
-                    InputProps={{
-                      ...params.InputProps,
-                      startAdornment: (
-                        <>
-                          <LocalOfferIcon sx={{ color: 'text.secondary', mr: 1 }} />
-                          {params.InputProps.startAdornment}
-                        </>
-                      ),
-                      endAdornment: (
-                        <>
-                          {loadingTags ? <CircularProgress color="inherit" size={20} /> : null}
-                          {params.InputProps.endAdornment}
-                        </>
-                      ),
-                    }}
-                  />
-                )}
-                noOptionsText={tagsInputValue.trim() ? `Pressione Enter para criar "${tagsInputValue.trim()}"` : "Nenhuma tag encontrada"}
-              />
-            </FormControl>
+              ))}
+            </Select>
+          </FormControl>
+        );
 
-            <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Button
-                variant="outlined"
-                component="label"
-                size="small"
-                disabled={uploadingImage}
-                sx={{ minWidth: 0, p: 0.5 }}
-              >
-                {uploadingImage ? 'Enviando...' : 'Anexar Imagem'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={handleImageChange}
-                />
-              </Button>
-              {imageUrl && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Box sx={{ width: 36, height: 36, borderRadius: 1, overflow: 'hidden', border: '1px solid #eee', ml: 1 }}>
-                    <img src={imageUrl} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  </Box>
-                  <Button size="small" onClick={handleRemoveImage} color="error">Remover</Button>
-                </Box>
+      case 'timeWorked':
+        return isEditing && (
+          <>
+            {configTracking?.mode === 'manual' && (
+              <ManualTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
+            )}
+            {configTracking?.mode === 'session' && (
+              <SessionTimeTracker cardId={currentEvent?.id} onTimeUpdate={loadTaskTags} />
+            )}
+          </>
+        );
+
+      case 'status':
+        return (
+          <StatusSelect
+            value={formValues.status}
+            onChange={(e) => setFormValues(prev => ({ ...prev, status: e.target.value }))}
+            statusConfig={getStatusConfigByWorkspaceId(workspaceId)}
+          />
+        );
+
+      case 'priority':
+        return (
+          <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+            <InputLabel id="priority-label">Prioridade</InputLabel>
+            <Select
+              labelId="priority-label"
+              name="priority"
+              value={formValues.priority}
+              onChange={e => setFormValues(prev => ({ ...prev, priority: e.target.value }))}
+              label="Prioridade"
+            >
+              {priorityOptions.map((p) => (
+                <MenuItem key={p.value} value={p.value}>{p.label}</MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        );
+
+      case 'assignees':
+        return (
+          <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+            <Autocomplete
+              multiple
+              id="assigned-users"
+              options={users || []}
+              value={users?.filter(u => assignedUsers.includes(u.id)) || []}
+              onChange={(event, newValue) => setAssignedUsers(newValue.map(u => u.id))}
+              getOptionLabel={(option) => option.username}
+              renderOption={(props, option) => (
+                <li {...props} key={option.id}>
+                  <Avatar src={option.avatarUrl} sx={{ width: 24, height: 24, mr: 1 }}>
+                    {!option.avatarUrl && option.username[0]}
+                  </Avatar>
+                  {option.username}
+                </li>
               )}
-            </Box>
+              renderTags={(selected, getTagProps) =>
+                selected.map((option, index) => (
+                  <Chip
+                    key={option.id}
+                    avatar={<Avatar src={option.avatarUrl}>{!option.avatarUrl && option.username[0]}</Avatar>}
+                    label={option.username}
+                    {...getTagProps({ index })}
+                    sx={{ fontSize: 13 }}
+                  />
+                ))
+              }
+              isOptionEqualToValue={(option, value) => option.id === value.id}
+              disableCloseOnSelect
+              fullWidth
+              size="small"
+              renderInput={(params) => (
+                <TextField {...params} label="Responsáveis" placeholder="Selecione os responsáveis..." />
+              )}
+            />
+          </FormControl>
+        );
+
+      case 'workspace':
+        return (
+          <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+            <InputLabel id="workspace-label">Workspace</InputLabel>
+            <Select
+              labelId="workspace-label"
+              name="workspace"
+              value={formValues.workspaceId || ''}
+              onChange={e => handleWorkspaceChange(e.target.value || null)}
+              label="Workspace"
+            >
+              <MenuItem value="">
+                <Typography color="text.secondary">Nenhuma workspace</Typography>
+              </MenuItem>
+              {workspaces.map((workspace) => (
+                <MenuItem key={workspace.id} value={workspace.id}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <BusinessIcon fontSize="small" />
+                    {workspace.name}
+                  </Box>
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        );
+
+      case 'tags':
+        return (
+          <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+            <Autocomplete
+              multiple
+              id="tags-autocomplete"
+              options={allTags || []}
+              value={selectedTags || []}
+              onChange={handleTagsChange}
+              inputValue={tagsInputValue}
+              onInputChange={(event, newInputValue, reason) => {
+                if (reason !== 'reset') {
+                  setTagsInputValue(newInputValue);
+                }
+              }}
+              getOptionLabel={(option) => option.name || ''}
+              filterOptions={filterTagOptions}
+              isOptionEqualToValue={(option, value) => option.id === value.id}
+              loading={loadingTags}
+              renderOption={(props, option) => (
+                <li {...props} key={option.id || option.name}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
+                    <Box
+                      sx={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: '50%',
+                        backgroundColor: option.color,
+                        flexShrink: 0,
+                        border: '1px solid rgba(0,0,0,0.1)'
+                      }}
+                    />
+                    <Typography variant="body2" sx={{ flex: 1 }}>
+                      {option.isNewTag ? `Criar "${option.name}"` : option.name}
+                    </Typography>
+                    {option.isNewTag && (
+                      <Typography variant="caption" color="text.secondary">
+                        Nova
+                      </Typography>
+                    )}
+                  </Box>
+                </li>
+              )}
+              renderTags={(selected, getTagProps) =>
+                selected.map((option, index) => (
+                  <Chip
+                    key={option.id || index}
+                    label={option.name}
+                    size="small"
+                    sx={{
+                      backgroundColor: option.color,
+                      color: '#fff',
+                      fontWeight: 'bold',
+                      '& .MuiChip-label': {
+                        color: '#fff !important'
+                      },
+                      '& .MuiChip-deleteIcon': {
+                        color: '#fff !important',
+                        '&:hover': {
+                          color: 'rgba(255,255,255,0.8) !important'
+                        }
+                      }
+                    }}
+                    {...getTagProps({ index })}
+                  />
+                ))
+              }
+              fullWidth
+              size="small"
+              renderInput={(params) => (
+                <TextField 
+                  {...params} 
+                  label="Tags" 
+                  placeholder="Selecione ou crie tags..."
+                  onKeyDown={handleKeyDown}
+                  InputProps={{
+                    ...params.InputProps,
+                    startAdornment: (
+                      <>
+                        <LocalOfferIcon sx={{ color: 'text.secondary', mr: 1 }} />
+                        {params.InputProps.startAdornment}
+                      </>
+                    ),
+                    endAdornment: (
+                      <>
+                        {loadingTags ? <CircularProgress color="inherit" size={20} /> : null}
+                        {params.InputProps.endAdornment}
+                      </>
+                    ),
+                  }}
+                />
+              )}
+              noOptionsText={tagsInputValue.trim() ? `Pressione Enter para criar "${tagsInputValue.trim()}"` : "Nenhuma tag encontrada"}
+            />
+          </FormControl>
+        );
+
+      case 'attachments':
+        return (
+          <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Button
+              variant="outlined"
+              component="label"
+              size="small"
+              disabled={uploadingImage}
+              sx={{ minWidth: 0, p: 0.5 }}
+            >
+              {uploadingImage ? 'Enviando...' : 'Anexar Imagem'}
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={handleImageChange}
+              />
+            </Button>
+            {imageUrl && (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ width: 36, height: 36, borderRadius: 1, overflow: 'hidden', border: '1px solid #eee', ml: 1 }}>
+                  <img src={imageUrl} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                </Box>
+                <Button size="small" onClick={handleRemoveImage} color="error">Remover</Button>
+              </Box>
+            )}
+          </Box>
+        );
+
+      case 'dueDate':
+        return (
+          <>
             <Divider sx={{ my: 2 }} />
-            <TextField
-              size="small"
-              name="startDate"
-              label="Início"
-              type="datetime-local"
-              variant="outlined"
-              value={formValues.startDate}
-              onChange={handleStartDateChange}
-              InputLabelProps={{ shrink: true }}
-              fullWidth
-              sx={{ mb: 2 }}
-            />
-            <TextField
-              size="small"
-              name="endDate"
-              label="Término"
-              type="datetime-local"
-              variant="outlined"
-              value={formValues.endDate}
-              onChange={handleEndDateChange}
-              InputLabelProps={{ shrink: true }}
-              fullWidth
-              sx={{ mb: 2 }}
-            />
             <TextField
               size="small"
               name="estimatedDelivery"
@@ -2757,18 +2622,28 @@ const ModalEvent = ({
               fullWidth
               sx={{ mb: 2 }}
             />
-            <TextField
-              size="small"
-              name="developmentHours"
-              label="Horas Previstas"
-              type="number"
-              variant="outlined"
-              value={formValues.developmentHours}
-              onChange={handleDevelopmentHoursChange}
-              InputLabelProps={{ shrink: true }}
-              fullWidth
-              sx={{ mb: 2 }}
-            />
+          </>
+        );
+
+      case 'estimatedHours':
+        return (
+          <TextField
+            size="small"
+            name="developmentHours"
+            label="Horas Previstas"
+            type="number"
+            variant="outlined"
+            value={formValues.developmentHours}
+            onChange={handleDevelopmentHoursChange}
+            InputLabelProps={{ shrink: true }}
+            fullWidth
+            sx={{ mb: 2 }}
+          />
+        );
+
+      case 'scheduledEvent':
+        return (
+          <>
             <FormControlLabel
               control={
                 <Switch
@@ -2787,6 +2662,40 @@ const ModalEvent = ({
               sx={{ mt: 1, mb: 2 }}
             />
 
+            {formValues.scheduled && (
+              <>
+                <TextField
+                  size="small"
+                  name="startDate"
+                  label="Início"
+                  type="datetime-local"
+                  variant="outlined"
+                  value={formValues.startDate}
+                  onChange={handleStartDateChange}
+                  InputLabelProps={{ shrink: true }}
+                  fullWidth
+                  sx={{ mb: 2 }}
+                />
+                <TextField
+                  size="small"
+                  name="endDate"
+                  label="Término"
+                  type="datetime-local"
+                  variant="outlined"
+                  value={formValues.endDate}
+                  onChange={handleEndDateChange}
+                  InputLabelProps={{ shrink: true }}
+                  fullWidth
+                  sx={{ mb: 2 }}
+                />
+              </>
+            )}
+          </>
+        );
+
+      case 'parentChildTask':
+        return (
+          <>
             <Divider sx={{ my: 2 }} />
             <Box sx={{ mb: 2 }}>
               <Typography variant="subtitle2" color="primary" sx={{ mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -2897,8 +2806,202 @@ const ModalEvent = ({
               onOpenRelatedCard={onOpenRelatedCard}
               updatingRelationships={updatingRelationships}
             />
+          </>
+        );
 
-          </Paper>
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <Dialog 
+      open={open}
+      onClose={onClose}
+      maxWidth="xl"
+      fullWidth
+      PaperProps={{
+        sx: {
+          minHeight: '85vh',
+          maxHeight: '95vh',
+          display: 'flex',
+          flexDirection: 'column',
+          borderRadius: 3,
+          boxShadow: 8,
+          bgcolor: 'background.default',
+        }
+      }}
+    >
+      <DialogTitle sx={{ borderBottom: '1px solid #e0e0e0', bgcolor: 'background.paper', px: 4, py: 2.5 }}>
+        <Box display="flex" alignItems="center" justifyContent="space-between" gap={2}>
+          <Box display="flex" alignItems="center" gap={2}>
+            {formValues.taskId && (
+              <Chip
+                label={formValues.taskId}
+                size="small"
+                sx={{ fontWeight: 'bold', fontSize: 14, backgroundColor: '#272727', color: '#f2f2f2' }}
+              />
+            )}
+            {formValues.status && (
+              <StatusChip statusInfo={statusInfo} />
+            )}
+            {formValues.taskType && (
+              <Chip
+                label={
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <Typography component="span" sx={{ fontSize: '0.9rem' }}>
+                      {taskTypeOptions.find(t => t.value === formValues.taskType)?.icon || '✅'}
+                    </Typography>
+                    {taskTypeOptions.find(t => t.value === formValues.taskType)?.label || 'Tarefa'}
+                  </Box>
+                }
+                size="small"
+                sx={{
+                  fontWeight: 'bold',
+                  fontSize: 14,
+                  backgroundColor: '#e3f2fd',
+                  color: '#1976d2',
+                  '& .MuiChip-label': {
+                    color: '#1976d2 !important'
+                  }
+                }}
+              />
+            )}
+          </Box>
+          <Box display="flex" alignItems="center" gap={1}>
+            <IconButton onClick={() => setOpenArchiveModal(true)} color="warning">
+              <ArchiveIcon />
+            </IconButton>
+            <IconButton onClick={onClose} color="inherit">
+              <CloseIcon />
+            </IconButton>
+          </Box>
+        </Box>
+      </DialogTitle>
+      <DialogContent sx={{ p: 4, flex: 1, overflow: 'auto', display: 'flex', flexDirection: 'row', gap: 4 }}>
+        <Box flex={2} minWidth={0}>
+          <Box mt={3}>
+            {isEditingTitle ? (
+              <TextField
+                value={formValues.title || ''}
+                onChange={(e) => setFormValues(prev => ({ ...prev, title: e.target.value }))}
+                variant="standard"
+                autoFocus
+                onBlur={() => setIsEditingTitle(false)}
+                onKeyDown={e => { if (e.key === 'Enter') setIsEditingTitle(false); }}
+                fullWidth
+                inputProps={{ style: { fontSize: 32, fontWeight: 700 } }}
+                sx={{ fontSize: '2.2rem', fontWeight: 700, bgcolor: 'background.default', borderRadius: 1, px: 1, mb: 2 }}
+              />
+            ) : (
+              <Typography
+                variant="h3"
+                fontWeight={700}
+                sx={{ cursor: 'pointer', color: 'text.primary', '&:hover': { textDecoration: 'underline' }, mb: 2 }}
+                onClick={() => setIsEditingTitle(true)}
+              >
+                {formValues.title || 'Sem Título (Clique para adicionar)'} 
+              </Typography>
+            )}
+            
+            {/* Seção visual das tags */}
+            {selectedTags.length > 0 &&  (
+              <Box sx={{ mb: 3 }}>
+                <Typography variant="subtitle2" sx={{ mb: 1, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <LocalOfferIcon fontSize="small" />
+                  Tags
+                </Typography>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                  {selectedTags.map((tag, index) => (
+                    <Chip
+                      key={tag.id || index}
+                      label={tag.name}
+                      size="medium"
+                      sx={{
+                        backgroundColor: tag.color,
+                        color: '#fff',
+                        fontWeight: 'bold',
+                        fontSize: '0.875rem',
+                        '& .MuiChip-label': {
+                          color: '#fff !important'
+                        }
+                      }}
+                    />
+                  ))}
+                </Box>
+              </Box>
+            )}
+          </Box>
+          <Box mb={3}>
+            <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 1, color: 'text.secondary' }}>Descrição</Typography>
+            {isEditingDescription ? (
+              <RichTextEditor
+                value={formValues.description || ''}
+                onChange={value => {
+                  setFormValues(prev => ({ ...prev, description: value }));
+                }}
+                onSave={value => {
+                  setIsEditingDescription(false);
+                }}
+                onCancel={() => setIsEditingDescription(false)}
+              />
+            ) : (
+              <Box
+                sx={{
+                  minHeight: 120,
+                  px: 2,
+                  py: 1.5,
+                  border: '1px solid #e0e0e0',
+                  borderRadius: 2,
+                  cursor: 'pointer',
+                  bgcolor: formValues.description ? 'inherit' : 'background.paper',
+                  '&:hover': { borderColor: 'primary.main', boxShadow: 2 }
+                }}
+                onClick={() => setIsEditingDescription(true)}
+              >
+                {formValues.description ? (
+                  <Box sx={{ color: 'text.primary', fontSize: 16 }} dangerouslySetInnerHTML={{ __html: formValues.description }} />
+                  ) : (
+                    <Box>
+                      <Typography color="text.disabled" sx={{ mb: 1 }}>Clique para adicionar uma descrição...</Typography>
+                    </Box>
+                  )}
+              </Box>
+            )}
+          </Box>
+
+          {isEditing && (
+            <CommentsSection cardId={currentEvent?.id} />
+          )}
+        </Box>
+        <Box flex={1} minWidth={320}>
+          <Box sx={{ 
+            mt: 3,
+            p: 2,
+            minHeight: '120px',
+            paddingLeft: '16px',
+            paddingRight: '16px',
+            paddingTop: '12px',
+            paddingBottom: '12px',
+            border: '1px solid #e0e0e0',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            backgroundColor: '#ffffff',
+            }}>
+              <Typography variant="subtitle1" fontWeight={600} sx={{
+                mb: 3,
+                mt: 2,	
+                color: 'text.primary',
+                fontSize: '1.2rem'
+              }}>
+                Dados da tarefa
+              </Typography>
+            {getOrderedVisibleFields().map(([fieldName, config]) => (
+              <React.Fragment key={fieldName}>
+                {renderField(fieldName)}
+              </React.Fragment>
+            ))}
+          </Box>
         </Box>
       </DialogContent>
       <DialogActions sx={{ p: 3, borderTop: '1px solid #e0e0e0', bgcolor: 'background.paper', justifyContent: 'flex-end' }}>

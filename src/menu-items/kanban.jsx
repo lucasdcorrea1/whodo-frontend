@@ -1,10 +1,11 @@
+import React from 'react';
+
 // assets
 import { CodeSandboxSquareFilled, CalendarOutlined, AppstoreOutlined, BarChartOutlined, SettingOutlined } from '@ant-design/icons';
 
-// icons
 const icons = {
-  CalendarOutlined,
   CodeSandboxSquareFilled,
+  CalendarOutlined,
   AppstoreOutlined,
   BarChartOutlined,
   SettingOutlined
@@ -17,6 +18,13 @@ const kanban = {
   title: 'Kanban',
   type: 'group',
   children: [
+    {
+      id: 'workspace-selector',
+      title: 'Workspace',
+      type: 'workspace-selector',
+      component: 'workspace-selector',
+      icon: icons.SettingOutlined,
+    },
     {
       id: 'calendar',
       title: 'Calendário',

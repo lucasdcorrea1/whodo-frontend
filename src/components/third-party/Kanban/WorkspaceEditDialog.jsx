@@ -38,7 +38,8 @@ import {
   Refresh as ResetIcon,
   People as PeopleIcon,
   Dashboard as KanbanIcon,
-  Timer as TimerIcon
+  Timer as TimerIcon,
+  ViewModule as ViewModuleIcon
 } from '@mui/icons-material';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import WorkflowTemplates from './WorkflowTemplates';
@@ -91,7 +92,21 @@ const DEFAULT_WORKSPACE_CONFIG = {
   kanbanConfig: {
     timeTracking: {
       enabled: false,
-      mode: 'manual' // 'manual' ou 'session'
+      mode: 'manual'
+    },
+    visibleFields: {
+      taskType: { visible: true, order: 0, label: 'Tipo de Task' },
+      timeWorked: { visible: true, order: 1, label: 'Tempo Trabalhado' },
+      status: { visible: true, order: 2, label: 'Status' },
+      priority: { visible: true, order: 3, label: 'Prioridade' },
+      assignees: { visible: true, order: 4, label: 'Responsáveis' },
+      workspace: { visible: true, order: 5, label: 'Workspace' },
+      tags: { visible: true, order: 6, label: 'Tags' },
+      attachments: { visible: true, order: 7, label: 'Anexos' },
+      dueDate: { visible: true, order: 8, label: 'Entrega' },
+      estimatedHours: { visible: true, order: 9, label: 'Horas Previstas' },
+      scheduledEvent: { visible: true, order: 10, label: 'Evento Agendado' },
+      parentChildTask: { visible: true, order: 11, label: 'Tarefa Pai/Filho' }
     }
   }
 };
@@ -431,11 +446,11 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
 
             <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
               <Tabs value={activeTab} onChange={handleTabChange}>
-                <Tab 
+                {/* <Tab 
                   label="Templates Rápidos" 
                   icon={<TemplateIcon />}
                   iconPosition="start"
-                />
+                /> */}
                 <Tab 
                   label="Configuração de Status" 
                   icon={<SettingsIcon />}
@@ -454,7 +469,7 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
               </Tabs>
             </Box>
 
-            {activeTab === 0 && (
+            {/* {activeTab === 0 && (
               <Box>
                 <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
                   <Typography variant="h6">
@@ -490,9 +505,9 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
                   ))}
                 </Box>
               </Box>
-            )}
+            )} */}
 
-            {activeTab === 1 && (
+            {activeTab === 0 && (
               <Box>
                 <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
                   <Typography variant="h6">
@@ -692,7 +707,7 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
               </Box>
             )}
 
-            {activeTab === 2 && (
+            {activeTab === 1 && (
               <Box>
                 <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
                   <Typography variant="h6">
@@ -821,6 +836,101 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
 
                 <Divider sx={{ my: 3 }} />
 
+                {/* Seção de Campos Visíveis */}
+                <Box sx={{ mb: 4 }}>
+                  <Box display="flex" alignItems="center" mb={2}>
+                    <ViewModuleIcon sx={{ mr: 1, color: 'primary.main' }} />
+                    <Typography variant="h6" fontWeight="bold">
+                      Campos Visíveis do Kanban
+                    </Typography>
+                  </Box>
+
+                  <Alert severity="info" sx={{ mb: 3 }}>
+                    Arraste para reordenar os campos e use os switches para mostrar/esconder campos no Kanban.
+                  </Alert>
+
+                  <DragDropContext onDragEnd={(result) => {
+                    if (!result.destination) return;
+                    
+                    const fields = { ...formData.workspaceConfig.kanbanConfig.visibleFields };
+                    const items = Object.entries(fields);
+                    
+                    // Reordena os itens
+                    items.sort((a, b) => a[1].order - b[1].order);
+                    const [movedItem] = items.splice(result.source.index, 1);
+                    items.splice(result.destination.index, 0, movedItem);
+                    
+                    // Atualiza as ordens
+                    const updatedFields = {};
+                    items.forEach(([key, value], index) => {
+                      updatedFields[key] = { ...value, order: index };
+                    });
+
+                    handleKanbanConfigChange('visibleFields', updatedFields);
+                  }}>
+                    <Droppable droppableId="kanban-fields">
+                      {(provided) => (
+                        <List
+                          {...provided.droppableProps}
+                          ref={provided.innerRef}
+                          sx={{ 
+                            border: '1px solid #e0e0e0', 
+                            borderRadius: 1,
+                            bgcolor: 'background.paper'
+                          }}
+                        >
+                          {Object.entries(formData.workspaceConfig.kanbanConfig.visibleFields)
+                            .sort(([,a], [,b]) => a.order - b.order)
+                            .map(([fieldId, field], index) => (
+                              <Draggable key={fieldId} draggableId={fieldId} index={index}>
+                                {(provided, snapshot) => (
+                                  <ListItem
+                                    ref={provided.innerRef}
+                                    {...provided.draggableProps}
+                                    sx={{
+                                      backgroundColor: snapshot.isDragging ? '#f5f5f5' : 'white',
+                                      borderBottom: '1px solid #e0e0e0',
+                                      '&:last-child': {
+                                        borderBottom: 'none'
+                                      }
+                                    }}
+                                  >
+                                    <Box {...provided.dragHandleProps} sx={{ mr: 2, cursor: 'grab' }}>
+                                      <DragIcon color="action" />
+                                    </Box>
+                                    
+                                    <ListItemText 
+                                      primary={field.label}
+                                      secondary={`Ordem: ${field.order + 1}`}
+                                    />
+                                    
+                                    <Switch
+                                      edge="end"
+                                      checked={field.visible}
+                                      onChange={(e) => {
+                                        const updatedFields = {
+                                          ...formData.workspaceConfig.kanbanConfig.visibleFields,
+                                          [fieldId]: {
+                                            ...field,
+                                            visible: e.target.checked
+                                          }
+                                        };
+                                        handleKanbanConfigChange('visibleFields', updatedFields);
+                                      }}
+                                    />
+                                  </ListItem>
+                                )}
+                              </Draggable>
+                            ))}
+                          {provided.placeholder}
+                        </List>
+                      )}
+                    </Droppable>
+                  </DragDropContext>
+                </Box>
+
+                <Divider sx={{ my: 3 }} />
+
                 {/* Resumo das Configurações do Kanban */}
                 <Box sx={{ p: 2, bgcolor: 'grey.50', borderRadius: 1 }}>
                   <Typography variant="subtitle2" gutterBottom>
@@ -834,6 +944,18 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
                       • <strong>Modo de Tracking:</strong> {formData.workspaceConfig.kanbanConfig.timeTracking.mode === 'manual' ? 'Entradas Manuais' : 'Por Sessão de Ponto'}
                     </Typography>
                   )}
+                  <Typography variant="body2">
+                    • <strong>Campos Visíveis:</strong> {Object.values(formData.workspaceConfig.kanbanConfig.visibleFields).filter(f => f.visible).length} de {Object.keys(formData.workspaceConfig.kanbanConfig.visibleFields).length} campos
+                  </Typography>
+                  <Box sx={{ pl: 2, mt: 1 }}>
+                    <Typography variant="body2" color="text.secondary">
+                      Campos ativos: {Object.entries(formData.workspaceConfig.kanbanConfig.visibleFields)
+                        .filter(([, field]) => field.visible)
+                        .sort((a, b) => a[1].order - b[1].order)
+                        .map(([, field]) => field.label)
+                        .join(', ')}
+                    </Typography>
+                  </Box>
                   <Typography variant="body2" sx={{ mt: 1, fontStyle: 'italic', color: 'text.secondary' }}>
                     • <strong>Suas permissões:</strong> {hasPermission(PERMISSIONS.EDIT_TRACKING) ? 'Pode configurar tracking' : 'Apenas visualização'}
                   </Typography>
@@ -841,7 +963,7 @@ const WorkspaceEditDialog = ({ open, onClose, item, onSave }) => {
               </Box>
             )}
 
-            {activeTab === 3 && (
+            {activeTab === 2 && (
               <Box>
                 <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
                   <Typography variant="h6">

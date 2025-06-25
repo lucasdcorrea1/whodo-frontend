@@ -117,11 +117,12 @@ const KanbanWorkspace = ({
     setAssignedUser(false);
   };
 
-  const onClose = () => {
+  const onClose = async() => {
+    console.log('onClose');
+    await handleGetCards();
     setOpen(false);
     setCurrentEvent(null);
     setFormValues(initialFormValues);
-    handleGetCards();
   };
 
   const openEditModal = (event) => {
@@ -173,10 +174,12 @@ const KanbanWorkspace = ({
   };
 
 
-  const handleGetCards = () => {
+  const handleGetCards = async () => {
     if (showAllCards) {
-      fetchCards(null, null);
-    } 
+      await fetchCards(null, null);
+    } else {
+      await fetchCards(null, currentWorkspace?.id);
+    }
   };
 
   useEffect(() => {

@@ -18,7 +18,8 @@ const menuPermissionMap = {
   purchase_order: 'view_purchase_order',
   'kanban-weekly': 'kanban-weekly',
   'kanban-status': 'kanban-status',
-  'workspaces': 'workspaces'
+  'workspaces': 'workspaces',
+  'workspace-selector': 'kanban-status'
 };
 
 export const hasMenuPermission = (menuKey, permissions) => {

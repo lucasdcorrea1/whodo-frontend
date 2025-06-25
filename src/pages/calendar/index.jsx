@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 
 import {
   Paper,
@@ -76,10 +76,7 @@ const CalendarDefault = () => {
   
   const [open, setOpen] = useState(false);
   const [currentEvent, setCurrentEvent] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [users, setUsers] = useState([]);
+
 
   const [selectedProjects, setSelectedProjects] = useState([]);
   const [formValues, setFormValues] = useState(initialFormValues);
@@ -99,50 +96,9 @@ const CalendarDefault = () => {
   }, [formValues.startDate, formValues.endDate]);
 
   const fetchHistory = async (userId = null) => {
-    // setLoadingHistory(true);
 
-    // try {
-    //   const res = await KanbanService.fetchAllTrackingHistory(userId);
-    
-    //   if (!res.ok) {
-    //     throw new Error('Erro ao buscar histórico');
-    //   }
-      
-    //   setHistory(res);
-    // } catch (error) {
-    //   console.error('Erro ao buscar histórico:', error);
-    //   toast.error('Erro ao buscar histórico de rastreio', {
-    //     icon: false,
-    //     stacked: true,
-    //     autoClose: 5000
-    //   });
-    // } finally {
-    //   setLoadingHistory(false);
-    // }
   };
 
-  const fetchUsers = async () => {
-    try {
-      console.log('Fetching users...');
-      
-      const res = await UserService.getUsers();
-
-      setUsers(res);
-    } catch (error) {
-      console.error('Erro ao buscar usuários:', error);
-    }
-  };
-
-  const handleUserChange = (event) => {
-    const userId = event.target.value;
-    setSelectedUser(userId);
-    fetchHistory(userId);
-  };
-
-  const handleFetchAll = () => {
-    setSelectedUser(null);
-    fetchHistory();
-  };
 
   const handleSave = () => {
 
@@ -306,8 +262,8 @@ const CalendarDefault = () => {
     );
   };
 
-  const handleGetCards = () => {
-    fetchCards(currentCompany?.id);
+  const handleGetCards = async () => {
+    await fetchCards(currentCompany?.id);
   }
 
   useEffect(() => {
@@ -364,109 +320,26 @@ const CalendarDefault = () => {
   }, [currentCompany])
 
   useEffect(() => {
-    fetchUsers();
     fetchHistory();
   }, []);
 
+
+
   return (
     <>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-          <Button
-            variant="contained"
-            onClick={handleCreate}
-          >
-            Criar Evento
-          </Button>
-          
-          <Box sx={{ display: 'flex', gap: 2 }}>
-            <FormControl sx={{ minWidth: 200 }}>
-              <InputLabel id="user-select-label">Filtrar por Usuário</InputLabel>
-              <Select
-                labelId="user-select-label"
-                value={selectedUser || ''}
-                onChange={handleUserChange}
-                label="Filtrar por Usuário"
-              >
-                <MenuItem value="">
-                  <em>Todos os usuários</em>
-                </MenuItem>
-                {users.map((user) => (
-                  <MenuItem key={user.id} value={user.id}>
-                    {user.username}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            
-            <Button 
-              variant="outlined" 
-              onClick={handleFetchAll}
-              disabled={loadingHistory}
-            >
-              Buscar Todos
-            </Button>
-          </Box>
-        </Box>
-
-        <CalendarScheduler
-          data={data}
-          setData={setData}
-          openEditModal={openEditModal}
-          openCreateModal={openCreateModal}
-          setFormValues={setFormValues}
-          currentEvent={currentEvent}
-          setCurrentEvent={setCurrentEvent}
-          setOpen={setOpen}
-          initialFormValues={initialFormValues}
-          selectedProjects={selectedProjects}
-          handlePartialSchedule={handlePartialSchedule}
-        />
-
-        {/* <Box sx={{ mt: 4 }}>
-          <Typography variant="h6" sx={{ mb: 2 }}>
-            Histórico de Rastreio
-          </Typography>
-          
-          {loadingHistory ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-              <CircularProgress />
-            </Box>
-          ) : history.length === 0 ? (
-            <Alert severity="info">Nenhum registro de rastreio encontrado</Alert>
-          ) : (
-            <TableContainer component={Paper}>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Usuário</TableCell>
-                    <TableCell>Início</TableCell>
-                    <TableCell>Fim</TableCell>
-                    <TableCell>Duração</TableCell>
-                    <TableCell>Status</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {history.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>{item.user?.username || 'N/A'}</TableCell>
-                      <TableCell>{new Date(item.startTime).toLocaleString()}</TableCell>
-                      <TableCell>{item.endTime ? new Date(item.endTime).toLocaleString() : 'Em andamento'}</TableCell>
-                      <TableCell>{Math.floor(item.totalTimeMinutes / 60)}h {Math.round(item.totalTimeMinutes % 60)}m</TableCell>
-                      <TableCell>
-                        <Chip 
-                          label={item.status === 'active' ? 'Em andamento' : 'Concluído'} 
-                          color={item.status === 'active' ? 'primary' : 'default'}
-                          size="small"
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-        </Box> */}
-      {/* </Paper> */}
+      <CalendarScheduler
+        data={data}
+        setData={setData}
+        openEditModal={openEditModal}
+        openCreateModal={openCreateModal}
+        setFormValues={setFormValues}
+        currentEvent={currentEvent}
+        setCurrentEvent={setCurrentEvent}
+        setOpen={setOpen}
+        initialFormValues={initialFormValues}
+        selectedProjects={selectedProjects}
+        handlePartialSchedule={handlePartialSchedule}
+      />
 
       <ModalEvent
         currentEvent={currentEvent}

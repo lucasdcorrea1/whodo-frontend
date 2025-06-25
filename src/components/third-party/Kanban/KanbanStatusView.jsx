@@ -11,6 +11,8 @@ import WorkspaceSelector from './WorkspaceSelector';
 import StatusConfigManager from './StatusConfigManager';
 import { sortTasks } from 'hooks/useSortedTasks';
 import SortControl from 'components/common/SortControl';
+import WorkspaceEditDialog from './WorkspaceEditDialog';
+import { toast } from 'react-toastify';
 
 const toDatetimeLocalString = (date) => {
   const pad = (n) => (n < 10 ? '0' + n : n);
@@ -83,7 +85,9 @@ const KanbanStatusView = ({
     currentWorkspace, 
     selectWorkspace, 
     loading: workspacesLoading,
-    fetchWorkspaces
+    fetchWorkspaces,
+    updateWorkspace,
+    createWorkspace
   } = useWorkspaces();
   const [configModalOpen, setConfigModalOpen] = useState(false);
   const [unknownColumnExpanded, setUnknownColumnExpanded] = useState(false);
@@ -246,6 +250,31 @@ const KanbanStatusView = ({
     setUnknownColumnExpanded(!unknownColumnExpanded);
   };
 
+  const handleEditWorkspace = async (workspaceData) => {
+    if (!canManageWorkspaces) {
+      toast.error('Você não tem permissão para esta ação');
+      return;
+    }
+
+    try {
+      if (workspaceData.id) {
+        await updateWorkspace(workspaceData.id, workspaceData);
+        toast.success('Workspace atualizada com sucesso!');
+        setConfigModalOpen(false);
+      } else {
+        await createWorkspace(workspaceData);
+        toast.success('Workspace criada com sucesso!');
+        setConfigModalOpen(false);
+      }
+      
+      fetchWorkspaces();
+      updateWorkspace(workspaceData.id, workspaceData);
+    } catch (error) {
+      console.error('❌ Erro ao salvar workspace:', error);
+      toast.error('Erro ao salvar workspace');
+    }
+  };
+
   useEffect(() => {
     if (allWorkspaces.length === 0 && !contextLoading) {
       fetchWorkspaces();
@@ -327,7 +356,7 @@ const KanbanStatusView = ({
             showLabel={false}
           />
 
-          {/* {canManageWorkspaces && (
+          {canManageWorkspaces && (
             <Tooltip title="Configurar Fluxo de Trabalho">
               <IconButton 
                 onClick={() => setConfigModalOpen(true)}
@@ -339,7 +368,7 @@ const KanbanStatusView = ({
                 <SettingsIcon />
               </IconButton>
             </Tooltip>
-          )} */}
+          )}
         </Box>
       </Box>
 
@@ -642,11 +671,12 @@ const KanbanStatusView = ({
       </DragDropContext>
 
       {canManageWorkspaces && (
-        <StatusConfigManager
+        <WorkspaceEditDialog
           open={configModalOpen}
+          item={currentWorkspace}
           onClose={() => setConfigModalOpen(false)}
           statusConfig={statusConfig}
-          onSave={handleConfigSave}
+          onSave={handleEditWorkspace}
         />
       )}
     </>

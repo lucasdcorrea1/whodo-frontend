@@ -1,6 +1,5 @@
 import React from 'react';
-import KanbanWorkspace from 'components/third-party/Kanban/KanbanWorkspace';
-import KanbanStatusView from 'components/third-party/Kanban/KanbanStatusView';
+import { KanbanWorkspace, KanbanStatusView } from 'components/third-party/Kanban';
 
 const KanbanStatusPage = () => {
   return (

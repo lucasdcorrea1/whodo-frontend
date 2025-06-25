@@ -8,15 +8,11 @@ class WorkspaceService {
 
       const workspaces = response.data.workspaces || response.data;
       workspaces.forEach((workspace, index) => {
-       
+
         if (workspace.statusJson) {
           try {
             const parsed = JSON.parse(workspace.statusJson);
-            console.log(`📋 Estrutura do statusJson da workspace ${workspace.name}:`, {
-              hasStatusConfig: !!parsed.statusConfig,
-              hasWorkspaceConfig: !!parsed.workspaceConfig,
-              isOldFormat: !parsed.statusConfig && !parsed.workspaceConfig
-            });
+            console.log(`📋 Estrutura do statusJson da workspace ${workspace.name}:`, parsed);
           } catch (e) {
             console.log(`❌ Erro ao parsear statusJson da workspace ${workspace.name}:`, e);
           }
@@ -75,7 +71,7 @@ class WorkspaceService {
       };
       
       const response = await api.put(`/api/v1/workspaces/${id}`, payload);
-      return response.data;
+      return response.data.workspace;
     } catch (error) {
       console.error('❌ Erro ao atualizar workspace:', error);
       throw error;
