@@ -30,6 +30,7 @@ import { CloseCircleFilled, DeleteFilled, EditOutlined, SearchOutlined } from '@
 import DeleteConfirmDialog from 'components/_shared/modal/DeleteConfirmDialog';
 import { toast } from 'react-toastify';
 import ProductImportExportCard from './_components/ExcelButtonCard';
+import ExcelImportDialog from 'components/_shared/modal/ExcelImportDialog';
 
 function distinctValues(array, fieldPath) {
   const set = new Set();
@@ -137,6 +138,8 @@ export default function ProductsList() {
   // Estado para modal de exclusão
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteProduct, setDeleteProduct] = useState(null);
+
+  const [showExcelImport, setShowExcelImport] = useState(false);
 
   const fetchProducts = async () => {
     setLoading(true);
@@ -295,9 +298,20 @@ export default function ProductsList() {
         >
           Novo Produto
         </Button>
+
+        <Button
+          variant="outlined"
+          color="primary"
+          onClick={() => setShowExcelImport(true)}
+        >
+          Importar/Exportar Excel
+        </Button>
       </Box>
 
-      <ProductImportExportCard />
+      <ExcelImportDialog
+        open={showExcelImport}
+        onClose={() => setShowExcelImport(false)}
+      />
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2}>
         <TextField

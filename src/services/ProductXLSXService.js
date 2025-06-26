@@ -3,9 +3,10 @@ import api from 'utils/api_products';
 import { toast } from 'react-toastify';
 
 const ProductXLSXService = {
-  importXLSX: async (file) => {
+  importXLSX: async (file, overwrite = false) => {
     const formData = new FormData();
     formData.append('file', file);
+    formData.append('overwrite', overwrite.toString()); // ✅ importante: como string "true" ou "false"
 
     try {
       const res = await api.post('/api/v1/products/import-xlsx', formData, {

@@ -12,7 +12,7 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import DownloadIcon from '@mui/icons-material/Download';
 import ProductXLSXService from 'services//ProductXLSXService';
 
-export default function ProductImportExportCard() {
+export default function ProductImportExportCard({ onCancel }) {
   const [file, setFile] = useState(null);
   const [alterarExistentes, setAlterarExistentes] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -41,7 +41,7 @@ export default function ProductImportExportCard() {
 
     setLoading(true);
     try {
-      const res = await ProductXLSXService.importXLSX(file);
+      const res = await ProductXLSXService.importXLSX(file, alterarExistentes);
       setFeedback({
         success: true,
         message: `Importação finalizada: ${res.inserted} inseridos, ${res.updated} atualizados.`,
@@ -57,7 +57,7 @@ export default function ProductImportExportCard() {
   };
 
   return (
-    <Box sx={{ p: 3, border: '1px solid #ccc', borderRadius: 2, mb: 4 }}>
+    <Box sx={{ p: 2, border: '1px solid #ddd', borderRadius: 2 }}>
       <Typography variant="h6" sx={{ mb: 2 }}>
         Importar Produtos via Excel
       </Typography>
@@ -113,7 +113,16 @@ export default function ProductImportExportCard() {
         sx={{ mt: 2 }}
       />
 
-      <Box sx={{ mt: 2 }}>
+      {feedback && (
+        <Typography sx={{ mt: 2 }} color={feedback.success ? 'green' : 'error'}>
+          {feedback.message}
+        </Typography>
+      )}
+
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 4 }}>
+        <Button variant="outlined" onClick={onCancel}>
+          Cancelar
+        </Button>
         <Button
           variant="contained"
           onClick={handleImport}
@@ -123,12 +132,6 @@ export default function ProductImportExportCard() {
           {loading ? 'Importando...' : 'Importar'}
         </Button>
       </Box>
-
-      {feedback && (
-        <Typography sx={{ mt: 2 }} color={feedback.success ? 'green' : 'error'}>
-          {feedback.message}
-        </Typography>
-      )}
     </Box>
   );
 }
