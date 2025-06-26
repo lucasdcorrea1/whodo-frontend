@@ -662,7 +662,7 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick, onTrackingUp
               position: 'relative'
             }}
           >
-            {canTrack && (
+            {/* {canTrack && (
               <Box
                 onClick={(e) => {
                   e.stopPropagation();
@@ -685,7 +685,7 @@ const CustomAppointmentAlternativeKanban = ({ data, style, onClick, onTrackingUp
                   <PlayArrowIcon fontSize="small" />
                 )}
               </Box>
-            )}
+            )} */}
             { showTracking && (
               <>
                 <Box
