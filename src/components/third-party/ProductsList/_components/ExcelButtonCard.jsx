@@ -204,8 +204,10 @@ export default function ProductImportExportCard({ onCancel }) {
         </Typography>
       )}
 
-      {importResult && feedback?.success && <ImportDetails result={importResult} />}
-
+      {importResult && feedback?.success && importResult.errors?.length > 0 && (
+        <ImportDetails result={importResult} />
+      )}
+      
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 4 }}>
         <Button variant="outlined" onClick={onCancel}>
           Cancelar
