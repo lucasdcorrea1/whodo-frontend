@@ -164,9 +164,9 @@ const CustomAppointment = (props) => {
     >
       <Box display="flex" flexDirection="column" gap={1}>
         {/* Título */}
-        <Typography variant="subtitle1" noWrap sx={{ fontWeight: 700 }}>
+        {/* <Typography variant="subtitle1" noWrap sx={{ fontWeight: 700 }}>
           {data?.title}
-        </Typography>
+        </Typography> */}
 
         {/* Exibe um Chip moderno com o status da tarefa */}
         <Chip
@@ -237,7 +237,7 @@ const CustomAppointment = (props) => {
         )}
 
         <Box display="flex" alignItems="center" justifyContent="space-between" mt={1}>
-          <Box display="flex" alignItems="center" gap={1}>
+          {/* <Box display="flex" alignItems="center" gap={1}>
             <IconButton
               size="small"
               onClick={handleToggleTracking}
@@ -253,7 +253,7 @@ const CustomAppointment = (props) => {
                 {elapsedTime}
               </Typography>
             )}
-          </Box>
+          </Box> */}
           
           {/* Prioridade */}
           <Chip

@@ -12,6 +12,7 @@ import {
   Tooltip
 } from '@mui/material';
 import { Business as WorkspaceIcon, Lock as LockIcon, Public as PublicIcon } from '@mui/icons-material';
+import { useAuth } from 'contexts/auth-reducer/auth';
 
 const WorkspaceSelector = ({ 
   workspaces,
@@ -22,6 +23,7 @@ const WorkspaceSelector = ({
   showCurrentInfo = true,
   disabled = false 
 }) => {
+  const { isAdmin } = useAuth();
   const handleChange = (event) => {
     const workspaceId = event.target.value;
     
@@ -52,11 +54,11 @@ const WorkspaceSelector = ({
   return (
     <Box>
       <FormControl size={size} fullWidth disabled={disabled}>
-        <InputLabel>Workspace</InputLabel>
+        <InputLabel>Fluxo de Trabalho</InputLabel>
         <Select
           value={currentWorkspace?.id || ''}
           onChange={handleChange}
-          label="Workspace"
+          label="Fluxo de Trabalho"
           startAdornment={loading && <CircularProgress size={16} sx={{ mr: 1 }} />}
         >
           {workspaces.map((workspace) => {
@@ -72,7 +74,7 @@ const WorkspaceSelector = ({
                         : `Workspace privada - ${accessInfo.allowedUsersCount} usuário(s) permitido(s)`
                       }
                     >
-                      {accessInfo.isPublic ? (
+                      {isAdmin && accessInfo.isPublic ? (
                         <PublicIcon sx={{ fontSize: 16, color: 'success.main' }} />
                       ) : (
                         <LockIcon sx={{ fontSize: 16, color: 'warning.main' }} />
@@ -114,11 +116,11 @@ const WorkspaceSelector = ({
                   : `Workspace privada - ${accessInfo.allowedUsersCount} usuário(s) permitido(s)`
                 }
               >
-                {accessInfo.isPublic ? (
+                {/* {accessInfo.isPublic ? (
                   <PublicIcon sx={{ fontSize: 16, color: 'success.main' }} />
                 ) : (
                   <LockIcon sx={{ fontSize: 16, color: 'warning.main' }} />
-                )}
+                )} */}
               </Tooltip>
             );
           })()}

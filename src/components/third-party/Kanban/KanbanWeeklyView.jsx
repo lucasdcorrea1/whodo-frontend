@@ -1,15 +1,17 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import CustomAppointmentAlternativeKanban from '../Calendar/_components/CustomAppointmentAlternativeKanban';
-import { Button, Box, Typography } from '@mui/material';
+import { Button, Box, Typography, TextField, IconButton } from '@mui/material';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { useCards } from 'contexts/card/cards';
 import { useCompany } from 'contexts/company/CompanyContext';
 import { useWorkspaces } from 'contexts/workspace/WorkspaceStatusContext';
 import { sortTasks } from 'hooks/useSortedTasks';
-import SortControl from 'components/common/SortControl';
+import KanbanFilters from './KanbanFilters';
 import { useAuth } from 'contexts/auth-reducer/auth';
-
+import { useWorkspaceStatus } from 'contexts/workspace/WorkspaceStatusContext';
 const parseUTCDateToLocal = (dateStr) => {
   if (!dateStr) return null;
   const [year, month, day] = dateStr.split('T')[0].split('-');
@@ -50,10 +52,10 @@ const getWeekKey = (dateInput) => {
   return monday.toISOString().split('T')[0];
 };
 
-const generateWeekColumns = (filterStart, filterEnd) => {
+const generateWeekColumns = (startDate, endDate) => {
   const columns = {};
-  const start = getWeekStart(filterStart);
-  const end = getWeekEnd(filterEnd);
+  const start = getWeekStart(startDate);
+  const end = getWeekEnd(endDate);
   let current = new Date(start);
   while (current <= end) {
     const weekKey = getWeekKey(current);
@@ -63,8 +65,8 @@ const generateWeekColumns = (filterStart, filterEnd) => {
   return columns;
 };
 
-const groupByWeek = (events, filterStart, filterEnd) => {	
-  const columns = generateWeekColumns(new Date(filterStart), new Date(filterEnd));
+const groupByWeek = (events, startDate, endDate) => {	
+  const columns = generateWeekColumns(new Date(startDate), new Date(endDate));
   
   if (!events || !Array.isArray(events)) {
     return columns;
@@ -74,7 +76,7 @@ const groupByWeek = (events, filterStart, filterEnd) => {
     if (event.estimatedDelivery) {
       const deliveryDate = parseUTCDateToLocal(event.estimatedDelivery);
       if (deliveryDate) {
-        if (deliveryDate >= new Date(filterStart) && deliveryDate <= new Date(filterEnd)) {
+        if (deliveryDate >= startDate && deliveryDate <= endDate) {
           const weekKey = getWeekKey(deliveryDate);
           if (columns[weekKey] !== undefined) {
             columns[weekKey].push(event);
@@ -113,26 +115,24 @@ const KanbanWeeklyView = ({
   openEditModal,
   openCreateModal,
   handleTrackingUpdate,
-  filterStart,
-  filterEnd,
 }) => {
-  const { updateCard } = useCards();
+  const { updateCard, fetchCards, state: { filters } } = useCards();
   const [sortBy, setSortBy] = useState('kanbanWeekly');
   const [sortOrder, setSortOrder] = useState('asc');
-  const { currentWorkspace } = useWorkspaces();
-  const { state } = useAuth();
-
-  const now = new Date();
-  const defaultFilterStart = filterStart || new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const defaultFilterEnd = filterEnd || new Date(now.getFullYear(), 11, 31);
-
-  const firstDayOfThisWeek = getWeekStart(defaultFilterStart);
-
+  const { allWorkspaces } = useWorkspaceStatus();
+  const { 
+    currentWorkspace,
+    selectWorkspace,
+    loading: workspacesLoading,
+    fetchWorkspaces,
+  } = useWorkspaces();
+  const { state: authState, contextLoading } = useAuth();
+  const canViewWorkspaces = authState.isLoggedIn;
+  const lastDayOfYear = new Date(new Date().getFullYear(), 11, 31);
   const columns = useMemo(() => 
-    groupByWeek(events, firstDayOfThisWeek, defaultFilterEnd), 
-    [events, firstDayOfThisWeek, defaultFilterEnd]
+    groupByWeek(events, filters.startDate || new Date(), filters.endDate || lastDayOfYear), 
+    [events, filters.startDate, filters.endDate]
   );
-  
   const columnOrder = Object.keys(columns).sort();
 
   const sortedColumns = useMemo(() => {
@@ -209,8 +209,8 @@ const KanbanWeeklyView = ({
       scheduled: false,
       assignedUsers: [
         {
-          user_id: state.user.id,
-          user: state.user,
+          user_id: authState.user.id,
+          user: authState.user,
         }
       ],
       workspaceId: currentWorkspace?.id || null,
@@ -219,26 +219,66 @@ const KanbanWeeklyView = ({
     openCreateModal(initialCardValues);
   };
 
+  useEffect(() => {
+    if (allWorkspaces.length === 0 && !contextLoading) {
+      fetchWorkspaces();
+    }
+  }, [allWorkspaces.length, contextLoading, fetchWorkspaces]);
+
+  useEffect(() => {
+    // const formatDateToBR = (date) => {
+    //   const day = String(date.getDate()).padStart(2, '0');
+    //   const month = String(date.getMonth() + 1).padStart(2, '0');
+    //   const year = date.getFullYear();
+    //   return `${year}-${month}-${day}`;
+    // };
+
+    
+    fetchCards();
+  }, [filters]);
+
+  useEffect(() => {
+    if (!currentWorkspace && allWorkspaces.length > 0) {
+      selectWorkspace(allWorkspaces[0]);
+    }
+  }, [currentWorkspace, allWorkspaces, selectWorkspace]);
+
   return (
-    <>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-          Visualização Semanal
-        </Typography>
-        
-        <SortControl
-          viewType="kanbanWeekly"
-          sortBy={sortBy}
-          sortOrder={sortOrder}
-          onSortChange={setSortBy}
-          onOrderChange={setSortOrder}
-          size="small"
-          showLabel={false}
-        />
-      </Box>
+    <Box sx={{ 
+      display: 'flex', 
+      flexDirection: 'column', 
+      // gap: 2,
+      // pt: 3,
+      height: 'calc(100vh - 200px)',
+      // backgroundColor: '#f5f7fa',
+      borderRadius: 2,
+      // p: 3
+    }}>
+
+      <KanbanFilters
+        viewType="kanbanWeekly"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSortChange={setSortBy}
+        onOrderChange={setSortOrder}
+        workspaces={allWorkspaces}
+        currentWorkspace={currentWorkspace}
+        onWorkspaceChange={selectWorkspace}
+        workspacesLoading={workspacesLoading}
+        contextLoading={contextLoading}
+        canViewWorkspaces={canViewWorkspaces}
+      />
 
       <DragDropContext onDragEnd={handleDragEnd}>
-        <div style={{ display: 'flex', gap: '16px', overflowX: 'auto' }}>
+        <div 
+          style={{ 
+            display: 'flex', 
+            gap: '16px', 
+            overflowX: 'auto',
+            padding: '4px',
+            height: '100%'
+          }}
+        >
           {columnOrder.map((weekKey) => {
             const weekStartDate = getWeekStart(weekKey);
             const weekNumber = getWeekNumber(weekStartDate);
@@ -250,76 +290,145 @@ const KanbanWeeklyView = ({
                     ref={provided.innerRef}
                     {...provided.droppableProps}
                     style={{
-                      background: '#f6f6f6',
-                      padding: 8,
-                      borderRadius: 4,
-                      minWidth: 250,
-                      color: '#000'
+                      background: '#ffffff',
+                      padding: 16,
+                      borderRadius: 12,
+                      minWidth: 280,
+                      maxWidth: 280,
+                      border: '1px solid #e0e4e8',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      height: '100%',
+                      backgroundColor: snapshot.isDraggingOver ? '#f8fafc' : '#fff',
+                      boxShadow: snapshot.isDraggingOver 
+                        ? '0 8px 16px rgba(0,0,0,0.1)' 
+                        : '0 2px 8px rgba(0,0,0,0.05)'
                     }}
                   >
-                    <h3 style={{ margin: '0 0 8px' }}>
-                      Semana {weekNumber} <br />
-                      <span style={{ fontWeight: 100, fontSize: 12 }}>
-                        {weekStartDate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                    <Box sx={{ mb: 2 }}>
+                      <Typography 
+                        variant="h6" 
+                        sx={{ 
+                          color: '#37474f',
+                          fontWeight: 'bold',
+                          mb: 1,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        Semana {weekNumber}
+                        <Box 
+                          sx={{ 
+                            backgroundColor: '#eef2f6',
+                            color: '#546e7a',
+                            borderRadius: '50%',
+                            width: 24,
+                            height: 24,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '0.75rem',
+                            fontWeight: 'bold'
+                          }}
+                        >
+                          {sortedColumns[weekKey].length}
+                        </Box>
+                      </Typography>
+                      
+                      <Typography 
+                        variant="caption" 
+                        sx={{ 
+                          color: '#78909c',
+                          display: 'block',
+                          mb: 2,
+                          fontSize: '0.75rem'
+                        }}
+                      >
+                        {`${String(weekStartDate.getDate()).padStart(2, '0')}-${String(weekStartDate.getMonth() + 1).padStart(2, '0')}-${weekStartDate.getFullYear()}`}
                         {' - '}
-                        {weekEndDate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                      </span>
-                    </h3>
-                    <Button
-                      variant="contained"
-                      size="small"
-                      fullWidth
-                      onClick={() => handleNewCard(weekKey)}
-                      sx={{
-                        marginBottom: 1,
-                        background:'#ebebeb',
-                        display: 'flex',
-                        gap: 1,
-                        alignItems: 'center',
-                        color: 'black',
-                        border: '1px dashed black',
-                        fontWeight: 'bold',
-                        textTransform: 'none',
-                        borderRadius: 1,
-                        '&:hover': {
-                          background: '#ff00003d',
-                          border: '1px dashed black'
+                        {`${String(weekEndDate.getDate()).padStart(2, '0')}-${String(weekEndDate.getMonth() + 1).padStart(2, '0')}-${weekEndDate.getFullYear()}`}
+                      </Typography>
+
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        fullWidth
+                        onClick={() => handleNewCard(weekKey)}
+                        sx={{
+                          borderColor: '#cfd8dc',
+                          color: '#546e7a',
+                          backgroundColor: '#fff',
+                          fontWeight: 'bold',
+                          textTransform: 'none',
+                          borderRadius: 2,
+                          '&:hover': {
+                            backgroundColor: '#eef2f6',
+                            borderColor: '#90a4ae',
+                            color: '#37474f'
+                          }
+                        }}
+                      >
+                        + Nova Tarefa
+                      </Button>
+                    </Box>
+
+                    <Box 
+                      sx={{ 
+                        overflowY: 'auto',
+                        flex: 1,
+                        pr: 1,
+                        '&::-webkit-scrollbar': {
+                          width: '4px'
+                        },
+                        '&::-webkit-scrollbar-track': {
+                          backgroundColor: '#f5f7fa',
+                          borderRadius: '4px'
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                          backgroundColor: '#cfd8dc',
+                          borderRadius: '4px',
+                          '&:hover': {
+                            backgroundColor: '#90a4ae'
+                          }
                         }
                       }}
                     >
-                      Nova Tarefa
-                    </Button>
-
-                    {sortedColumns[weekKey].map((event, index) => (
-                      <Draggable draggableId={String(event.id)} index={index} key={event.id}>
-                        {(provided, snapshot) => (
-                          <div
-                            ref={provided.innerRef}
-                            {...provided.draggableProps}
-                            {...provided.dragHandleProps}
-                            style={{
-                              marginBottom: 8,
-                              maxWidth: '250px',
-                              width: '100%',
-                              ...provided.draggableProps.style
-                            }}
-                          >
-                            <CustomAppointmentAlternativeKanban
-                              data={event}
-                              // showStatus={true}
-                              showPriority={true}
+                      {sortedColumns[weekKey].map((event, index) => (
+                        <Draggable draggableId={String(event.id)} index={index} key={event.id}>
+                          {(provided, snapshot) => (
+                            <div
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              {...provided.dragHandleProps}
                               style={{
-                                margin: 0,
-                                backgroundColor: snapshot.isDragging ? '#263B4A' : '#456C86'
+                                marginBottom: 12,
+                                ...provided.draggableProps.style
                               }}
-                              onClick={() => openEditModal(event)}
-                              onTrackingUpdate={handleTrackingUpdate}
-                            />
-                          </div>
-                        )}
-                      </Draggable>
-                    ))}
-                    {provided.placeholder}
+                            >
+                              <CustomAppointmentAlternativeKanban
+                                data={event}
+                                showStatus={false}
+                                showTracking={true}
+                                showPriority={true}
+                                showCompany={false}
+                                style={{
+                                  margin: 0,
+                                  borderRadius: 8,
+                                  backgroundColor: snapshot.isDragging ? '#eef2f6' : '#fff',
+                                  boxShadow: snapshot.isDragging 
+                                    ? '0 8px 16px rgba(0,0,0,0.2)' 
+                                    : '0 2px 4px rgba(0,0,0,0.1)',
+                                }}
+                                onClick={() => openEditModal(event)}
+                                onTrackingUpdate={handleTrackingUpdate}
+                              />
+                            </div>
+                          )}
+                        </Draggable>
+                      ))}
+                      {provided.placeholder}
+                    </Box>
                   </div>
                 )}
               </Droppable>
@@ -327,7 +436,7 @@ const KanbanWeeklyView = ({
           })}
         </div>
       </DragDropContext>
-    </>
+    </Box>
   );
 };
 
@@ -336,8 +445,6 @@ KanbanWeeklyView.propTypes = {
   openEditModal: PropTypes.func.isRequired,
   openCreateModal: PropTypes.func.isRequired,
   handleTrackingUpdate: PropTypes.func.isRequired,
-  filterStart: PropTypes.oneOfType([PropTypes.string, PropTypes.instanceOf(Date)]),
-  filterEnd: PropTypes.oneOfType([PropTypes.string, PropTypes.instanceOf(Date)]),
 };
 
 export default KanbanWeeklyView; 

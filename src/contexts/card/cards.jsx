@@ -7,6 +7,12 @@ const initialState = {
   unknownCards: [],
   isLoading: false,
   error: null,
+  filters: {
+    workspaceId: null,
+    startDate: null,
+    endDate: null,
+    userId: null
+  }
 };
 
 // Reducer para tratar as ações do contexto
@@ -48,6 +54,8 @@ const cardsReducer = (state, action) => {
       return { ...state, isLoading: false };
     case 'UPDATE_CARDS_ASSIGNMENT_FAIL':
       return { ...state, isLoading: false, error: action.payload };
+    case 'SET_FILTERS':
+      return { ...state, filters: action.payload };
     default:
       return state;
   }
@@ -67,6 +75,17 @@ const init = (initialState) => {
 export const CardsProvider = ({ children }) => {
   const [state, dispatch] = useReducer(cardsReducer, initialState, init);
 
+  const formatDate = (date) => {
+    return date.toISOString().split('T')[0];
+  };
+
+  const setFilters = (filters) => {
+    const startDate = filters.startDate ? filters.startDate : null;
+    const endDate = filters.endDate ? filters.endDate : null;
+    dispatch({ type: 'SET_FILTERS', payload: { ...filters, startDate, endDate } });
+    // fetchCards();
+  };
+
   const createCard = async (card) => {
     dispatch({ type: 'CREATE_CARDS_START' });
     try {
@@ -84,13 +103,19 @@ export const CardsProvider = ({ children }) => {
     }
   };
 
-  const fetchCards = async (companyId = null, workspaceId = null) => {
+  const fetchCards = async () => {
     dispatch({ type: 'FETCH_CARDS_START' });
     try {
+      console.log('state.filters', state.filters);
+      if (!state.filters.workspaceId) return;
+
       const params = new URLSearchParams();
-      if (companyId) params.append('companyId', companyId);
-      if (workspaceId) params.append('workspaceId', workspaceId);
       
+      if (state.filters.workspaceId) params.append('workspaceId', state.filters.workspaceId);
+      if (state.filters.startDate) params.append('startDate', formatDate(state.filters.startDate));
+      if (state.filters.endDate) params.append('endDate', formatDate(state.filters.endDate));
+      if (state.filters.userId) params.append('targetUserId', state.filters.userId);
+
       const queryString = params.toString();
       const url = `/api/v1/tasks${queryString ? `?${queryString}` : ''}`;
       
@@ -129,7 +154,6 @@ export const CardsProvider = ({ children }) => {
     }
   };
 
-
   const updateCardAssignment = async (cardAssignment) => {
     dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_START' });
     try {
@@ -142,7 +166,6 @@ export const CardsProvider = ({ children }) => {
       throw error;
     }
   };
-
 
   const updateCardCompany = async (cardAssignment) => {
     dispatch({ type: 'UPDATE_CARDS_ASSIGNMENT_START' });
@@ -157,9 +180,8 @@ export const CardsProvider = ({ children }) => {
     }
   };
 
-
   return (
-    <CardsContext.Provider value={{ state, fetchCards, fetchUnknownCards, updateCard, createCard, updateCardAssignment }}>
+    <CardsContext.Provider value={{ state, setFilters, fetchCards, fetchUnknownCards, updateCard, createCard, updateCardAssignment }}>
       {children}
     </CardsContext.Provider>
   );
