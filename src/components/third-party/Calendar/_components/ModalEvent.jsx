@@ -88,338 +88,6 @@ const defaultTagColors = [
   '#F8C471', '#82E0AA', '#F1948A', '#85C1E9'
 ];
 
-const TrackerActiveSession = ({
-  isTracking,
-  loading,
-  elapsedSeconds,
-  onStart,
-  onStop,
-  userTrackingStatus,
-  selectedUserId,
-  users,
-  isAdmin,
-  setSelectedUserId
-}) => {
-  const trackingUserId = isAdmin && selectedUserId ? selectedUserId : null;
-  const trackingActive = trackingUserId
-    ? userTrackingStatus[trackingUserId]?.isTracking
-    : isTracking;
-  const trackingElapsed = trackingUserId
-    ? userTrackingStatus[trackingUserId]?.startTime
-      ? Math.floor((Date.now() - new Date(userTrackingStatus[trackingUserId].startTime).getTime()) / 1000) : 0
-    : elapsedSeconds;
-
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-      {isAdmin && (
-        <FormControl size="small" sx={{ minWidth: 160, mb: 1 }}>
-          <InputLabel id="user-select-label">Usuário</InputLabel>
-          <Select
-            labelId="user-select-label"
-            value={selectedUserId || ''}
-            onChange={(e) => setSelectedUserId(e.target.value)}
-            label="Usuário"
-            sx={{ fontSize: 13 }}
-          >
-            {users.map((user) => (
-              <MenuItem key={user.id} value={user.id} sx={{ fontSize: 13 }}>
-                {user.username}
-                {userTrackingStatus[user.id]?.isTracking && ' (Em andamento)'}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      )}
-      <Typography variant="subtitle2" sx={{ mb: 0.5, fontSize: 15 }}>Registrar trabalho</Typography>
-      <Box sx={{
-        fontSize: 24,
-        fontWeight: 'bold',
-        letterSpacing: 1,
-        bgcolor: '#f5f5f5',
-        borderRadius: 2,
-        px: 2,
-        py: 1,
-        mb: 1,
-        minWidth: 100,
-        textAlign: 'center',
-        border: '1px solid #e0e0e0',
-        fontFamily: 'monospace'
-      }}>
-        {new Date(trackingElapsed * 1000).toISOString().substr(11, 8)}
-      </Box>
-      <Button
-        variant="contained"
-        color={trackingActive ? 'error' : 'success'}
-        startIcon={trackingActive ? <PauseIcon /> : <PlayArrowIcon />}
-        onClick={trackingActive ? onStop : onStart}
-        size="small"
-        disabled={loading || (isAdmin && !selectedUserId && users.length > 0)}
-        sx={{ minWidth: 120, fontSize: 13, py: 0.5 }}
-      >
-        {trackingActive ? 'Parar' : 'Iniciar'}
-      </Button>
-    </Box>
-  );
-};
-
-const TrackerHistoryList = ({
-  history,
-  users,
-  userTrackingStatus,
-  isAdmin,
-  selectedUserId,
-  setSelectedUserId
-}) => {
-  const formatDateTime = (dateStr) => {
-    if (!dateStr) return 'N/A';
-    return new Date(dateStr).toLocaleString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
-  return (
-    <Box>
-      {isAdmin && (
-        <FormControl size="small" sx={{ minWidth: 220, mb: 2 }}>
-          <InputLabel id="user-select-label">Usuário</InputLabel>
-          <Select
-            labelId="user-select-label"
-            value={selectedUserId || ''}
-            onChange={(e) => setSelectedUserId(e.target.value)}
-            label="Usuário"
-          >
-            {users.map((user) => (
-              <MenuItem key={user.id} value={user.id}>
-                {user.username}
-                {userTrackingStatus[user.id]?.isTracking && ' (Em andamento)'}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      )}
-      <Typography variant="h6" sx={{ mb: 2 }}>Histórico de Horas</Typography>
-      <Paper elevation={0} sx={{ p: 2, border: '1px solid #e0e0e0', bgcolor: '#fafafa' }}>
-        {history.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
-            Nenhum histórico de rastreio encontrado
-          </Typography>
-        ) : (
-          <List dense>
-            {history.map((item, index) => (
-              <React.Fragment key={item.id}>
-                <ListItem alignItems="center" sx={{ py: 1 }}>
-                  <ListItemIcon sx={{ minWidth: 45 }}>
-                    <Avatar sx={{ width: 32, height: 32, bgcolor: 'secondary.main' }}>
-                      <PersonIcon />
-                    </Avatar>
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography variant="subtitle2">{item.user?.username || 'Usuário'}</Typography>
-                        <Typography variant="caption" color="text.secondary">{formatDateTime(item.startTime)}</Typography>
-                      </Box>
-                    }
-                    secondary={
-                      <Typography variant="caption" color="text.secondary">
-                        {item.status === 'active'
-                          ? 'Em andamento'
-                          : `Concluído • Duração: ${Math.floor(item.totalTimeMinutes / 60)}h ${Math.round(item.totalTimeMinutes % 60)}m`}
-                      </Typography>
-                    }
-                  />
-                </ListItem>
-                {index < history.length - 1 && <Divider component="li" />}
-              </React.Fragment>
-            ))}
-          </List>
-        )}
-      </Paper>
-    </Box>
-  );
-};
-
-const TrackingHistorySection = ({ cardId, onHistoryUpdate, mode = 'tracker' }) => {
-  const {
-    isTracking,
-    elapsedTime,
-    history,
-    error,
-    loading,
-    startTracking,
-    stopTracking,
-    pauseTracking,
-    resumeTracking,
-    loadHistory
-  } = useTracking(cardId);
-
-  const [selectedUserId, setSelectedUserId] = useState(null);
-  const [users, setUsers] = useState([]);
-  const { state, isAdmin } = useAuth();
-  const { currentWorkspace } = useWorkspaces();
-  const userId = state.user?.id;
-
-  const configTracking  = currentWorkspace?.workspaceConfig?.kanbanConfig.timeTracking.mode === 'session' ? 'session' : 'manual';
-  useEffect(() => {
-    if (isAdmin) {
-      UserService.getUsers().then((response) => {
-        setUsers(response);
-      });
-    }
-  }, [isAdmin]);
-
-  function formatElapsedTime(minutes) {
-    if (!minutes && minutes !== 0) return 'N/A';
-    const hours = Math.floor(minutes / 60);
-    const remainingMinutes = Math.floor(minutes % 60);
-    return `${hours.toString().padStart(2, '0')}:${remainingMinutes.toString().padStart(2, '0')}`;
-  }
-
-  if (mode === 'tracker') {
-    return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-        {isAdmin && (
-          <FormControl size="small" sx={{ minWidth: 160, mb: 1 }}>
-            <InputLabel id="user-select-label">Usuário</InputLabel>
-            <Select
-              labelId="user-select-label"
-              value={selectedUserId || ''}
-              onChange={(e) => setSelectedUserId(e.target.value)}
-              label="Usuário"
-              sx={{ fontSize: 13 }}
-            >
-              {users.map((user) => (
-                <MenuItem key={user.id} value={user.id} sx={{ fontSize: 13 }}>
-                  {user.username}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        )}
-        <Typography variant="subtitle2" sx={{ mb: 0.5, fontSize: 15 }}>Registrar trabalho</Typography>
-        <Box sx={{
-          fontSize: 24,
-          fontWeight: 'bold',
-          letterSpacing: 1,
-          bgcolor: '#f5f5f5',
-          borderRadius: 2,
-          px: 2,
-          py: 1,
-          mb: 1,
-          minWidth: 100,
-          textAlign: 'center',
-          border: '1px solid #e0e0e0',
-          fontFamily: 'monospace'
-        }}>
-          {formatElapsedTime(elapsedTime)}
-        </Box>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button
-            variant="contained"
-            color={isTracking ? 'error' : 'success'}
-            startIcon={isTracking ? <PauseIcon /> : <PlayArrowIcon />}
-            onClick={isTracking ? stopTracking : startTracking}
-            size="small"
-            disabled={loading || (isAdmin && !selectedUserId && users.length > 0)}
-            sx={{ minWidth: 120, fontSize: 13, py: 0.5 }}
-          >
-            {isTracking ? 'Parar' : 'Iniciar'}
-          </Button>
-          {isTracking && (
-            <Button
-              variant="outlined"
-              color="warning"
-              startIcon={<PauseIcon />}
-              onClick={pauseTracking}
-              size="small"
-              disabled={loading}
-              sx={{ minWidth: 120, fontSize: 13, py: 0.5 }}
-            >
-              Pausar
-            </Button>
-          )}
-        </Box>
-        {error && (
-          <Alert severity="error" sx={{ mt: 1, width: '100%' }}>
-            {error}
-          </Alert>
-        )}
-      </Box>
-    );
-  }
-
-  return (
-    <Box>
-      {isAdmin && (
-        <FormControl size="small" sx={{ minWidth: 220, mb: 2 }}>
-          <InputLabel id="user-select-label">Usuário</InputLabel>
-          <Select
-            labelId="user-select-label"
-            value={selectedUserId || ''}
-            onChange={(e) => setSelectedUserId(e.target.value)}
-            label="Usuário"
-          >
-            {users.map((user) => (
-              <MenuItem key={user.id} value={user.id}>
-                {user.username}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      )}
-      <Typography variant="h6" sx={{ mb: 2 }}>Histórico de Horas</Typography>
-      <Paper elevation={0} sx={{ p: 2, border: '1px solid #e0e0e0', bgcolor: '#fafafa' }}>
-        {loading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-            <CircularProgress size={24} />
-          </Box>
-        ) : error ? (
-          <Alert severity="error">{error}</Alert>
-        ) : history.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
-            Nenhum histórico de rastreio encontrado
-          </Typography>
-        ) : (
-          <List dense>
-            {history.map((item, index) => (
-              <React.Fragment key={item.id}>
-                <ListItem alignItems="center" sx={{ py: 1 }}>
-                  <ListItemIcon sx={{ minWidth: 45 }}>
-                    <Avatar sx={{ width: 32, height: 32, bgcolor: 'secondary.main' }}>
-                      <PersonIcon />
-                    </Avatar>
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography variant="subtitle2">{item.user?.username || 'Usuário'}</Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {new Date(item.startTime).toLocaleString('pt-BR')}
-                        </Typography>
-                      </Box>
-                    }
-                    secondary={
-                      <Typography variant="caption" color="text.secondary">
-                        {item.status === 'active'
-                          ? 'Em andamento'
-                          : `Concluído • Duração: ${formatElapsedTime(item.totalTimeMinutes)}`}
-                      </Typography>
-                    }
-                  />
-                </ListItem>
-                {index < history.length - 1 && <Divider component="li" />}
-              </React.Fragment>
-            ))}
-          </List>
-        )}
-      </Paper>
-    </Box>
-  );
-};
-
 const CommentsSection = ({ cardId }) => {
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState('');
@@ -1813,11 +1481,9 @@ const ModalEvent = ({
   const workspaceId = isEditing ? (formValues.workspaceId || null) : currentWorkspace?.id;
   const statusInfo = useOptimizedStatusInfo(formValues.status, workspaceId);
 
-  // Obtém as configurações de visibilidade dos campos
   const visibleFields = useMemo(() => {
     const workspace = workspaces.find(w => w.id === workspaceId);
     if (!workspace?.workspaceConfig?.kanbanConfig?.visibleFields) {
-      // Se não houver configuração, mostra todos os campos por padrão
       return {
         taskType: { visible: true, order: 0 },
         timeWorked: { visible: true, order: 1 },
@@ -1836,7 +1502,6 @@ const ModalEvent = ({
     return workspace.workspaceConfig.kanbanConfig.visibleFields;
   }, [workspaceId, workspaces]);
 
-  // Função para ordenar os campos visíveis
   const getOrderedVisibleFields = () => {
     if (!visibleFields) return [];
     
@@ -1980,16 +1645,6 @@ const ModalEvent = ({
   const onSave = async () => {
     const { isEditing, scheduled } = formValues;
 
-    const originalDate = new Date(scheduled ? formValues.startDate : formValues.estimatedDelivery);
-    const newEstimatedDelivery = new Date(scheduled ? formValues.endDate : formValues.estimatedDelivery);
-
-    newEstimatedDelivery.setHours(
-      originalDate.getHours(),
-      originalDate.getMinutes(),
-      originalDate.getSeconds(),
-      originalDate.getMilliseconds()
-    );
-
     const updatedCards = {
       ...currentEvent,
       ...formValues,
@@ -2003,10 +1658,21 @@ const ModalEvent = ({
       taskType: formValues.taskType || 'task',
       tags: selectedTags || [],
       tagIds: selectedTags?.map(tag => tag.id).filter(id => id) || [],
+      updatedCards: null,
     };
 
-    if (scheduled) {
-      updatedCards.estimatedDelivery = newEstimatedDelivery.toISOString();
+    if (scheduled || formValues.estimatedDelivery) {
+      const originalDate = new Date(scheduled ? formValues.startDate : formValues.estimatedDelivery);
+      const newEstimatedDelivery = new Date(scheduled ? formValues.endDate : formValues.estimatedDelivery);
+
+      newEstimatedDelivery.setHours(
+        originalDate.getHours(),
+        originalDate.getMinutes(),
+        originalDate.getSeconds(),
+        originalDate.getMilliseconds()
+      );
+
+      updatedCards.estimatedDelivery = newEstimatedDelivery ? newEstimatedDelivery.toISOString() : null;
     }
 
     if (!isEditing) {
@@ -2022,14 +1688,12 @@ const ModalEvent = ({
         
       
         if (assignedUsers && assignedUsers.length > 0) {
-          console.log('assignedUsers');
           await updateCardAssignment({
             task_id: updatedCards.id,
             user_ids: assignedUsers
           });
           
         } else {
-          console.log('assignedUsers');
           await updateCardAssignment({
             task_id: updatedCards.id,
             user_ids: []

@@ -163,8 +163,7 @@ const CustomAppointmentAlternative = (props) => {
           </Typography>
         )}
 
-        <Box display="flex" alignItems="center" gap={1}>
-          {/* Mostra o botão de tracking apenas para o usuário que está trabalhando no card */}
+        {/* <Box display="flex" alignItems="center" gap={1}>
           {isCurrentUserTracking && (
             <IconButton
               onClick={handleToggleTracking}
@@ -185,7 +184,7 @@ const CustomAppointmentAlternative = (props) => {
               {isTracking ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
             </IconButton>
           )}
-        </Box>
+        </Box> */}
 
         <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
           {getProjectName(data?.taskWorkspace[0])}

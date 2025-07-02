@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useLayoutEffect } from 'react';
 import PropTypes from 'prop-types';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import CustomAppointmentAlternativeKanban from '../Calendar/_components/CustomAppointmentAlternativeKanban';
@@ -7,12 +7,10 @@ import { Settings as SettingsIcon, Business as WorkspaceIcon, ExpandMore as Expa
 import { useCards } from 'contexts/card/cards';
 import { useAuth } from 'contexts/auth-reducer/auth';
 import { useWorkspaceStatus, useWorkspaces } from 'contexts/workspace/WorkspaceStatusContext';
-import WorkspaceSelector from './WorkspaceSelector';
-import StatusConfigManager from './StatusConfigManager';
 import { sortTasks } from 'hooks/useSortedTasks';
-import SortControl from 'components/common/SortControl';
 import WorkspaceEditDialog from './WorkspaceEditDialog';
 import { toast } from 'react-toastify';
+import KanbanFilters from './KanbanFilters';
 
 const toDatetimeLocalString = (date) => {
   const pad = (n) => (n < 10 ? '0' + n : n);
@@ -72,13 +70,20 @@ const groupByStatus = (events, statusConfig, currentWorkspace, unknownCards = []
   return columns;
 };
 
+const formatDateToBR = (date) => {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${year}-${month}-${day}`;
+};
+
 const KanbanStatusView = ({
   events,
   openEditModal,
   openCreateModal,
   handleTrackingUpdate,
 }) => {
-  const { updateCard, fetchCards, fetchUnknownCards, state } = useCards();
+  const { updateCard, fetchCards, fetchUnknownCards, state, setFilters } = useCards();
   const { isAdmin, isSuperAdmin, state: authState } = useAuth();
   const { getStatusConfigByWorkspaceId, allWorkspaces, loading: contextLoading } = useWorkspaceStatus();
   const { 
@@ -93,10 +98,10 @@ const KanbanStatusView = ({
   const [unknownColumnExpanded, setUnknownColumnExpanded] = useState(false);
   const [unknownCards, setUnknownCards] = useState([]);
   const [loadingUnknownCards, setLoadingUnknownCards] = useState(false);
-
+  const now = new Date();
   const [sortBy, setSortBy] = useState('kanbanStatus');
   const [sortOrder, setSortOrder] = useState('asc');
-
+  const { state: { filters } } = useCards();
   const canManageWorkspaces = isAdmin || isSuperAdmin;
   const canViewWorkspaces = authState.isLoggedIn;
 
@@ -174,12 +179,12 @@ const KanbanStatusView = ({
       await updateCard(updatedCard);
       if (isMovingToUnknown || isMovingFromUnknown) {
         if (unknownColumnExpanded) {
-          fetchCards(null, currentWorkspace.id);
+          fetchCards();
           handleFetchUnknownCards();
         }
       } else {
         handleFetchUnknownCards();
-        fetchCards(null, currentWorkspace.id);
+        fetchCards();
       }
     } catch (error) {
       console.error('❌ Erro ao atualizar status do card:', error);
@@ -199,9 +204,9 @@ const KanbanStatusView = ({
 
     const initialCardValues = {
       isEditing: false,
-      startDate: toDatetimeLocalString(now),
-      endDate: toDatetimeLocalString(oneHourLater),
-      estimatedDelivery: toDatetimeLocalString(oneHourLater),
+      startDate: formatDateToBR(now),
+      endDate: formatDateToBR(oneHourLater),
+      estimatedDelivery: formatDateToBR(oneHourLater),
       title: '',
       customData: '',
       comments: '',
@@ -221,13 +226,6 @@ const KanbanStatusView = ({
     };
 
     openCreateModal(initialCardValues);
-  };
-
-  const handleConfigSave = (newConfig) => {
-    if (!canManageWorkspaces) {
-      console.warn('Usuário sem permissão tentou salvar configuração');
-      return;
-    }
   };
 
   const handleFetchUnknownCards = async () => {
@@ -282,9 +280,6 @@ const KanbanStatusView = ({
   }, [allWorkspaces.length, contextLoading, fetchWorkspaces]);
 
   useEffect(() => {
-    if (currentWorkspace) {
-      fetchCards(null, currentWorkspace?.id);
-    }
     if (unknownColumnExpanded) {
       handleFetchUnknownCards();
     }
@@ -310,66 +305,41 @@ const KanbanStatusView = ({
   useEffect(() => {
     if (!currentWorkspace && allWorkspaces.length > 0) {
       selectWorkspace(allWorkspaces[0]);
+      setFilters({ ...filters, workspaceId: allWorkspaces[0].id });
     }
   }, [currentWorkspace, allWorkspaces, selectWorkspace]);
 
+  useLayoutEffect(() => {
+    fetchCards();
+  }, [filters]);
+
   return (
     <>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2, flexWrap: 'wrap', gap: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-            Fluxo de Trabalho
-          </Typography>
-          
-          {currentWorkspace && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <WorkspaceIcon color="primary" />
-              <Typography variant="body2" color="primary" fontWeight="bold">
-                {currentWorkspace.name}
-              </Typography>
-            </Box>
-          )}
-        </Box>
-
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
-          {canViewWorkspaces && (
-            <Box sx={{ minWidth: 250 }}>
-              <WorkspaceSelector
-                workspaces={allWorkspaces}
-                currentWorkspace={currentWorkspace}
-                onWorkspaceChange={selectWorkspace}
-                loading={workspacesLoading || contextLoading}
-                size="small"
-                showCurrentInfo={false}
-                disabled={!canViewWorkspaces}
-              />
-            </Box>
-          )}
-
-          <SortControl
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, width: '100%' }}>
+        <Box sx={{ width: '100%' }}>
+          <KanbanFilters
             viewType="kanbanStatus"
             sortBy={sortBy}
             sortOrder={sortOrder}
             onSortChange={setSortBy}
             onOrderChange={setSortOrder}
-            size="small"
-            showLabel={false}
+            canViewWorkspaces={canViewWorkspaces}
           />
-
-          {canManageWorkspaces && (
-            <Tooltip title="Configurar Fluxo de Trabalho">
-              <IconButton 
-                onClick={() => setConfigModalOpen(true)}
-                sx={{ 
-                  backgroundColor: '#f5f5f5',
-                  '&:hover': { backgroundColor: '#e0e0e0' }
-                }}
-              >
-                <SettingsIcon />
-              </IconButton>
-            </Tooltip>
-          )}
         </Box>
+
+        {canManageWorkspaces && (
+          <Tooltip title="Configurar Fluxo de Trabalho">
+            <IconButton 
+              onClick={() => setConfigModalOpen(true)}
+              sx={{ 
+                backgroundColor: '#f5f5f5',
+                '&:hover': { backgroundColor: '#e0e0e0' }
+              }}
+            >
+              <SettingsIcon />
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
 
       {!canViewWorkspaces && (

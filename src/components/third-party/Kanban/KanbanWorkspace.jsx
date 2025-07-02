@@ -118,8 +118,7 @@ const KanbanWorkspace = ({
   };
 
   const onClose = async() => {
-    console.log('onClose');
-    await handleGetCards();
+    await fetchCards();
     setOpen(false);
     setCurrentEvent(null);
     setFormValues(initialFormValues);
@@ -173,17 +172,8 @@ const KanbanWorkspace = ({
     openCreateModal();
   };
 
-
-  const handleGetCards = async () => {
-    if (showAllCards) {
-      await fetchCards(null, null);
-    } else {
-      await fetchCards(null, currentWorkspace?.id);
-    }
-  };
-
   useEffect(() => {
-    handleGetCards();
+    fetchCards();
   }, []);
 
   useEffect(() => {
@@ -197,23 +187,15 @@ const KanbanWorkspace = ({
   }, [cards, onDataFilter]);
 
   useEffect(() => {
-    const handleGeneralNotification = (card) => {
-      fetchCards(null, currentWorkspace?.id);
-    };
-
-    const handleAdminNotification = (card) => {
-      fetchCards(null, currentWorkspace?.id);
-    };
-
     try {
       if (isAdmin || isSuperAdmin) {
         WebSocketService.connect('admin', {
           role: 'task-notification'
-        }, handleAdminNotification);
+        }, fetchCards);
       } else {
         WebSocketService.connect('geral-user', {
           role: 'task-notification'
-        }, handleGeneralNotification);
+        }, fetchCards);
       }
     } catch (error) {
       console.error('Erro ao conectar WebSockets:', error);
@@ -231,7 +213,7 @@ const KanbanWorkspace = ({
   }, [currentWorkspace?.id, currentCompany?.id]);
 
   const handleTrackingUpdate = (cardId, trackingStatus) => {
-    handleGetCards();
+    fetchCards();
   };
 
   const handleOpenRelatedCard = async (relatedCard) => {

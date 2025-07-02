@@ -141,15 +141,11 @@ const CalendarDefault = () => {
     setOpen(false);
   };
 
-  const handleCreate = () => {
-    setFormValues({ ...initialFormValues });
-    setCurrentEvent(null);
-    setOpen(true);
-  };
+
 
   const handleClose = () => {
     setOpen(false);
-    handleGetCards();
+    fetchCards();
   };
 
   const openCreateModal = (appointmentData) => {
@@ -262,10 +258,6 @@ const CalendarDefault = () => {
     );
   };
 
-  const handleGetCards = async () => {
-    await fetchCards(currentCompany?.id);
-  }
-
   useEffect(() => {
     const handleGeneralNotification = (card) => {
       toast.info(<CustomToast card={card} />, {
@@ -273,14 +265,14 @@ const CalendarDefault = () => {
         icon: false,
         autoClose: 5000,
       });
-      handleGetCards();
+      fetchCards();
     };
 
     try {
       if (isAdmin || isSuperAdmin) {
         WebSocketService.connect('admin', {
           role: 'task-notification'
-        }, handleGetCards);
+        }, fetchCards);
       } else {
         WebSocketService.connect('geral-user', {
           role: 'task-notification'
@@ -303,7 +295,7 @@ const CalendarDefault = () => {
   }, []);
 
   useEffect(() => {
-    handleGetCards();
+    fetchCards();
   }, []);
 
   useEffect(() => {
@@ -322,8 +314,6 @@ const CalendarDefault = () => {
   useEffect(() => {
     fetchHistory();
   }, []);
-
-
 
   return (
     <>
