@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Button,
@@ -7,85 +7,52 @@ import {
   FormControlLabel,
   Grid,
   CircularProgress,
-  List,
-  ListItem,
-  ListItemText,
-  Divider,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
 } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import DownloadIcon from '@mui/icons-material/Download';
 import ProductXLSXService from 'services//ProductXLSXService';
 
 function ImportDetails({ result }) {
+  const hasErrors = result.errors?.length > 0;
+
   return (
     <Box sx={{ mt: 3 }}>
-      {result.insertedTitles?.length > 0 && (
+      {hasErrors && (
         <>
-          <Typography fontWeight="bold">Produtos inseridos ({result.inserted}):</Typography>
-          <List dense>
-            {result.insertedTitles.map((title, idx) => (
-              <ListItem key={idx}>
-                <ListItemText primary={`- ${title}`} />
-              </ListItem>
-            ))}
-          </List>
-        </>
-      )}
-
-      {result.updatedDetails?.length > 0 && (
-        <>
-          <Typography fontWeight="bold" sx={{ mt: 2 }}>Produtos atualizados ({result.updated}):</Typography>
-          <List dense>
-            {result.updatedDetails.map((upd, idx) => (
-              <Box key={idx} sx={{ mb: 1 }}>
-                <ListItem>
-                  <ListItemText
-                    primary={`ID ${upd.id}`}
-                    secondary={Object.entries(upd.changes).map(([field, [oldVal, newVal]]) => (
-                      <Typography variant="body2" key={field}>
-                        {field}: <s>{oldVal}</s> → <strong>{newVal}</strong>
-                      </Typography>
-                    ))}
-                  />
-                </ListItem>
-              </Box>
-            ))}
-          </List>
-        </>
-      )}
-
-      {result.newCategories?.length > 0 && (
-        <>
-          <Typography fontWeight="bold" sx={{ mt: 2 }}>Novas categorias:</Typography>
-          <List dense>
-            {result.newCategories.map((cat, idx) => (
-              <ListItem key={idx}>
-                <ListItemText primary={`- ${cat}`} />
-              </ListItem>
-            ))}
-          </List>
-        </>
-      )}
-
-      <Typography sx={{ mt: 2 }}>
-        Imagens upadas: <strong>{result.imagesUploaded}</strong>
-      </Typography>
-      <Typography>
-        Imagens ausentes ou com erro: <strong>{result.imagesMissing}</strong>
-      </Typography>
-
-      {result.errors?.length > 0 && (
-        <>
-          <Typography color="error" fontWeight="bold" sx={{ mt: 2 }}>
-            Erros:
+          <Typography color="error" fontWeight="bold" sx={{ mb: 1 }}>
+            Erros encontrados:
           </Typography>
-          <List dense>
-            {result.errors.map((err, idx) => (
-              <ListItem key={idx}>
-                <ListItemText primary={`- ${err}`} />
-              </ListItem>
-            ))}
-          </List>
+          <TableContainer component={Paper}>
+            <Table size="small" aria-label="tabela de erros">
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Linha</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Produto</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>SKU</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Coluna</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Erro</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {result.errors.map((err, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell>{err.line + 2}</TableCell>
+                    <TableCell>{err.product_title || '-'}</TableCell>
+                    <TableCell>{err.sku || '-'}</TableCell>
+                    <TableCell>{err.column}</TableCell>
+                    <TableCell>{err.message}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </>
       )}
     </Box>
@@ -112,7 +79,7 @@ export default function ProductImportExportCard({ onCancel }) {
 
   const handleFileChange = (e) => {
     setFile(e.target.files[0]);
-    setImportResult(null); // limpar detalhes ao trocar arquivo
+    setImportResult(null);
     setFeedback(null);
   };
 
@@ -127,10 +94,22 @@ export default function ProductImportExportCard({ onCancel }) {
     try {
       const res = await ProductXLSXService.importXLSX(file, alterarExistentes);
       setImportResult(res);
+
+      const hasErrors = res.errors?.length > 0;
+
       setFeedback({
-        success: true,
-        message: `Importação finalizada: ${res.inserted} inseridos, ${res.updated} atualizados.`,
+        success: !hasErrors,
+        message: hasErrors
+          ? 'Erros encontrados na importação.'
+          : `Importação finalizada: ${res.inserted} inseridos, ${res.updated} atualizados.`,
       });
+
+      if (!hasErrors) {
+        setTimeout(() => {
+          onCancel();
+        }, 5000); 
+      }
+
     } catch (err) {
       setFeedback({
         success: false,
@@ -204,10 +183,8 @@ export default function ProductImportExportCard({ onCancel }) {
         </Typography>
       )}
 
-      {importResult && feedback?.success && importResult.errors?.length > 0 && (
-        <ImportDetails result={importResult} />
-      )}
-      
+      {importResult && <ImportDetails result={importResult} />}
+
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 4 }}>
         <Button variant="outlined" onClick={onCancel}>
           Cancelar
