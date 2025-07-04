@@ -23,7 +23,9 @@ import BarChartIcon from '@mui/icons-material/BarChart';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import FeaturesCarousel from './_components/FeaturedCarousel/FeaturesCarousel';
+import LeadForm from './_components/LeadForm/LeadForm';
 import { useNavigate } from 'react-router-dom';
+import { useRobotsMeta } from '../../hooks/useRobotsMeta';
 
 const plans = [
   {
@@ -80,44 +82,27 @@ const plans = [
 ];
 
 export default function IndexDefault() {
+  useRobotsMeta('index');
   const theme = useTheme();
   const navigate = useNavigate();
 
   const features = [
     {
-      title: 'E-commerce',
-      description:
-        'Crie e gerencie sua loja virtual com facilidade, personalizando vitrines, produtos e promoções.',
-      icon: <ShoppingCartIcon fontSize="large" color="primary" />,
-    },
-    {
-      title: 'Gerenciamento de Pedidos',
-      description:
-        'Controle todo o fluxo de pedidos com dashboards e relatórios detalhados para uma visão completa.',
-      icon: <ReceiptIcon fontSize="large" color="primary" />,
-    },
-    {
       title: 'Kanban Integrado',
       description:
-        'Organize tarefas e processos de forma visual e intuitiva com nosso kanban integrado.',
+        'Organize tarefas, agende compromissos e registre pontos dos funcionários em um só lugar, de forma visual e intuitiva.',
       icon: <DashboardIcon fontSize="large" color="primary" />,
     },
     {
-      title: 'Gestão de Usuários',
+      title: 'Registro de Pontos',
       description:
-        'Controle o acesso e acompanhe as atividades dos usuários com segurança e praticidade.',
+        'Permita que sua equipe registre entradas e saídas facilmente, com total controle e histórico de horários.',
       icon: <PeopleIcon fontSize="large" color="primary" />,
     },
     {
-      title: 'Controle Financeiro',
+      title: 'Agendamento por Calendário',
       description:
-        'Gerencie receitas, despesas e monitore a saúde financeira da sua empresa em tempo real.',
-      icon: <AttachMoneyIcon fontSize="large" color="primary" />,
-    },
-    {
-      title: 'Relatórios Avançados',
-      description:
-        'Visualize métricas, tendências e insights para tomadas de decisões estratégicas fundamentadas.',
+        'Gerencie agendamentos e compromissos da equipe de forma centralizada, com visualização em calendário.',
       icon: <BarChartIcon fontSize="large" color="primary" />,
     },
   ];
@@ -191,14 +176,13 @@ export default function IndexDefault() {
           <Grid container alignItems="center">
             <Grid item xs={12} md={6}>
               <Typography variant="h3" fontWeight="bold" sx={{ mb: 2, color: '#fff', position: 'relative', zIndex: 2 }}>
-                O Sistema Multipropósito para sua Empresa
+                Kanban, Pontos e Agendamentos em um só sistema
               </Typography>
               <Typography variant="h5" sx={{ mb: 3, color: '#fff', opacity: 0.85, position: 'relative', zIndex: 2 }}>
-                Teste grátis por 7 dias
+                Solução completa para gestão de equipes
               </Typography>
               <Typography variant="body1" sx={{ mb: 3, maxWidth: 500, color: '#fff', opacity: 0.85, position: 'relative', zIndex: 2 }}>
-                Gerencie pedidos, vendas, finanças, usuários e acompanhe seu fluxo de trabalho com um sistema integrado.
-                Tudo o que sua empresa precisa para crescer, em um único lugar.
+                Organize tarefas, registre pontos dos funcionários e gerencie agendamentos em um único sistema visual, simples e eficiente. Ideal para empresas que buscam produtividade e controle.
               </Typography>
               <Button
                 variant="contained"
@@ -247,14 +231,19 @@ export default function IndexDefault() {
         </Container>
       </Box>
 
-      <Box>
-        <FeaturesCarousel />
+      <Box sx={{ py: 6, bgcolor: '#f5f6f7' }}>
+        <Container maxWidth="lg">
+          <Typography variant="h4" align="center" fontWeight="bold" sx={{ mb: 4 }}>
+            Solicite uma demonstração
+          </Typography>
+          <LeadForm />
+        </Container>
       </Box>
 
       <Box sx={{ backgroundColor: '#fafafa', py: 6 }}>
         <Container maxWidth="lg">
           <Typography variant="h4" align="center" fontWeight="bold" sx={{ mb: 2 }}>
-            Funcionalidades Integradas
+            Tudo em um só lugar
           </Typography>
           <Typography
             variant="body1"
@@ -262,8 +251,7 @@ export default function IndexDefault() {
             color="text.secondary"
             sx={{ mb: 6, maxWidth: 700, mx: 'auto' }}
           >
-            Tenha em mãos um sistema completo para gerenciar e escalar sua empresa: e-commerce, gerenciamento de pedidos, kanban
-            para organização de tarefas, controle financeiro e muito mais.
+            Kanban, registro de pontos e agendamento por calendário integrados para facilitar a rotina da sua equipe.
           </Typography>
 
           <Grid container spacing={4}>
@@ -298,7 +286,7 @@ export default function IndexDefault() {
         </Container>
       </Box>
 
-      <Box sx={{ bgcolor: '#fff', minHeight: '100vh' }}>
+      {/* <Box sx={{ bgcolor: '#fff', minHeight: '100vh' }}>
         <Container maxWidth="xl" sx={{ py: 8 }}>
           <Box sx={{ display: 'flex', justifyContent: 'center', mb: 6 }}>
             <Box
@@ -336,8 +324,36 @@ export default function IndexDefault() {
           </Box>
 
           <Grid container spacing={3}>
-            {plans.map((plan, index) => (
-              <Grid item xs={12} sm={6} md={3} key={index}>
+            {[
+              {
+                tag: 'Essencial',
+                price: 'R$59',
+                period: '/mês',
+                description: 'Kanban, registro de pontos e agendamento por calendário para equipes pequenas.',
+                features: [
+                  'Kanban visual e fácil de usar',
+                  'Registro de ponto digital',
+                  'Agendamento por calendário',
+                  'Suporte online',
+                ],
+                buttonText: 'Testar 7 dias grátis',
+                recommended: true,
+              },
+              {
+                tag: 'Empresas',
+                price: 'R$139',
+                period: '/mês',
+                description: 'Para equipes maiores, com relatórios avançados e permissões.',
+                features: [
+                  'Tudo do Essencial',
+                  'Relatórios avançados',
+                  'Permissões de usuário',
+                  'Atendimento prioritário',
+                ],
+                buttonText: 'Testar 7 dias grátis',
+              },
+            ].map((plan, index) => (
+              <Grid item xs={12} sm={6} md={4} key={index}>
                 <Card
                   sx={{
                     height: '100%',
@@ -386,18 +402,12 @@ export default function IndexDefault() {
                       {plan.tag}
                     </Box>
                     <Box sx={{ mb: 2 }}>
-                      {plan.price ? (
-                        <Typography variant="h5" component="div" fontWeight="bold">
-                          {plan.price}
-                          <Box component="span" sx={{ fontSize: '1rem', fontWeight: 'normal', color: '#6B7280' }}>
-                            {plan.period}
-                          </Box>
-                        </Typography>
-                      ) : (
-                        <Typography variant="h5" component="div" fontWeight="bold">
-                          {plan.title}
-                        </Typography>
-                      )}
+                      <Typography variant="h5" component="div" fontWeight="bold">
+                        {plan.price}
+                        <Box component="span" sx={{ fontSize: '1rem', fontWeight: 'normal', color: '#6B7280' }}>
+                          {plan.period}
+                        </Box>
+                      </Typography>
                     </Box>
                     <Typography color="text.secondary" sx={{ mb: 3 }}>
                       {plan.description}
@@ -442,29 +452,21 @@ export default function IndexDefault() {
                     >
                       {plan.buttonText}
                     </Button>
-                    <Button
-                      fullWidth
-                      startIcon={<InfoOutlinedIcon />}
-                      sx={{
-                        color: '#7240C1',
-                        textTransform: 'none',
-                        fontWeight: 500,
-                      }}
-                    >
-                      Ver mais informações
-                    </Button>
                   </Box>
                 </Card>
               </Grid>
             ))}
           </Grid>
         </Container>
-      </Box>
+      </Box> */}
 
       <Box sx={{ py: 4, backgroundColor: '#fff', borderTop: '1px solid #e0e0e0' }}>
         <Container maxWidth="lg">
           <Typography variant="body2" color="text.secondary" align="center">
-            © {new Date().getFullYear()} - Whodo Group. Todos os direitos reservados.
+            Whodo Group LTDA - 59.704.711/0001-90
+          </Typography>
+          <Typography variant="body2" color="text.secondary" align="center">
+            © {new Date().getFullYear()} - Todos os direitos reservados.
           </Typography>
         </Container>
       </Box>

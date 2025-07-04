@@ -10,10 +10,13 @@ import { ToastContainer } from 'react-toastify';
 import { CompanyProvider } from 'contexts/company/CompanyContext';
 import { MenuProvider } from 'contexts/menu/MenuContext';
 import { PermissionsProvider } from 'contexts/permissions/PermissionsContext';
+import { useGoogleAnalytics } from './hooks/useGoogleAnalytics';
 
 // ==============================|| APP - THEME, ROUTER, LOCAL ||============================== //
 
 export default function App() {
+  useGoogleAnalytics();
+
   return (
     <ThemeCustomization>
       <CompanyProvider>

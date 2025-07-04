@@ -4,15 +4,23 @@ import LoginPage from 'pages/authentication/login';
 import IndexDefault from 'pages/index';
 import { ProtectedRoutes } from './ProtectedRoutes';
 import CalendarDefault from 'pages/calendar';
+import CheckoutPage from 'pages/checkout';
+import ProtectedLayout from 'layout/ProtectedLayout';
+import PublicLayout from 'layout/PublicLayout';
 
 const router = createBrowserRouter(
   createRoutesFromElements(
     <>
       <Route path="/" element={<IndexDefault />} />
-      <Route path="/login" element={<LoginPage />} />
+      <Route element={<PublicLayout />}>
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/login" element={<LoginPage />} />
+      </Route>
       <Route path="/console" element={<PrivateRoute />}>
-        <Route index element={<CalendarDefault />} />
-        <Route path="*" element={<ProtectedRoutes />} />
+        <Route element={<ProtectedLayout />}>
+          <Route index element={<CalendarDefault />} />
+          <Route path="*" element={<ProtectedRoutes />} />
+        </Route>
       </Route>
     </>
   ),
