@@ -18,11 +18,12 @@ import {
 import CustomerService from 'services/CustomerService';
 
 const headCells = [
-  { id: 'id', align: 'left', disablePadding: false, label: 'ID' },
+  // { id: 'id', align: 'left', disablePadding: false, label: 'ID' },
   { id: 'name', align: 'left', disablePadding: false, label: 'Nome' },
   { id: 'email', align: 'left', disablePadding: false, label: 'Email' },
   { id: 'type', align: 'center', disablePadding: false, label: 'Tipo' },
   { id: 'cpfCnpj', align: 'center', disablePadding: false, label: 'CPF/CNPJ' },
+  { id: 'phone_number', align: 'center', disablePadding: false, label: 'Telefone' },
   { id: 'created_at', align: 'left', disablePadding: false, label: 'Data de Cadastro' },
 ];
 
@@ -246,9 +247,9 @@ export default function CustomerList() {
                       }}
                     />
                   </TableCell>
-                  <TableCell component="th" id={labelId} scope="row">
+                  {/* <TableCell component="th" id={labelId} scope="row">
                     <Typography>{customer.id}</Typography>
-                  </TableCell>
+                  </TableCell> */}
                   <TableCell>
                     <Typography>{customer.name}</Typography>
                   </TableCell>
@@ -267,6 +268,11 @@ export default function CustomerList() {
                   <TableCell align="center">
                     <Typography>
                       {customer.type === 'f' ? customer.cpf : customer.cnpj}
+                    </Typography>
+                  </TableCell>
+                  <TableCell align="center">
+                    <Typography>
+                      {customer.phone_number}
                     </Typography>
                   </TableCell>
                   <TableCell>

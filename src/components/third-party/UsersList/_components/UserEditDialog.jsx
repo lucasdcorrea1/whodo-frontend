@@ -436,7 +436,7 @@ function UserEditDialog({ open, user, onClose, onSave }) {
                   },
                   { 
                     label: 'Clientes', 
-                    filter: p => p.name.includes('customers')
+                    filter: p => p.name.includes('customer')
                   },
                   { 
                     label: 'Calendário', 
