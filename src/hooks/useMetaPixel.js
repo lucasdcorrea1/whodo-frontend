@@ -13,7 +13,7 @@ export const useMetaPixel = () => {
       t.src=v;s=b.getElementsByTagName(e)[0];
       s.parentNode.insertBefore(t,s)}(window, document,'script',
       'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', '2249992318767091');
+      fbq('init', '1511193796407003');
       fbq('track', 'PageView');
     `;
 
@@ -23,7 +23,7 @@ export const useMetaPixel = () => {
     img.height = "1";
     img.width = "1";
     img.style.display = "none";
-    img.src = "https://www.facebook.com/tr?id=2249992318767091&ev=PageView&noscript=1";
+    img.src = "https://www.facebook.com/tr?id=1511193796407003&ev=PageView&noscript=1";
     noscriptTag.appendChild(img);
 
     // Adiciona os elementos ao DOM
@@ -37,3 +37,4 @@ export const useMetaPixel = () => {
     };
   }, []);
 }; 
+
