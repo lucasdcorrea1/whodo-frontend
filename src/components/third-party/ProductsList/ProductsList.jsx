@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-import axios from 'axios';
 import {
   Box,
   Button,
@@ -20,32 +19,30 @@ import {
   Stack,
   Autocomplete,
   Checkbox,
+  CircularProgress,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem
 } from '@mui/material';
-import StockGroupSelectorModal from '../../_shared/modal/StockGroupSelectorModal';
-import DialogCategoryEdit from '../StockByCategoryList/_components/DialogEditCategory';
+import GroupSelectedProductsModal from './_components/GroupSelectedProductsModal';
 import ProductEditDialog from './_components/ProductEditDialog';
 import ProductService from 'services/ProductService';
-import StockService from 'services/StockService';
-import { CloseCircleFilled, DeleteFilled, EditOutlined, SearchOutlined } from '@ant-design/icons';
+import CategoryService from 'services/CategoryService';
+import { CloseCircleFilled, DeleteFilled, EditOutlined, SearchOutlined, CloseOutlined } from '@ant-design/icons';
 import DeleteConfirmDialog from 'components/_shared/modal/DeleteConfirmDialog';
 import { toast } from 'react-toastify';
-import ProductImportExportCard from './_components/ExcelButtonCard';
 import ExcelImportDialog from 'components/_shared/modal/ExcelImportDialog';
 
-function distinctValues(array, fieldPath) {
-  const set = new Set();
-  array.forEach((item) => {
-    const fields = fieldPath.split('.');
-    let value = item;
-    fields.forEach((field) => {
-      value = value ? value[field] : undefined;
-    });
-    if (value) set.add(value);
+const extractDistinctSizes = (products) => {
+  const sizes = new Set();
+  products.forEach(product => {
+    if (product.size) sizes.add(product.size);
   });
-  return Array.from(set);
-}
+  return Array.from(sizes);
+};
 
-function TableHeader({ order, orderBy, numSelected, rowCount, onSelectAllClick, onRequestSort, allSelected }) {
+const TableHeader = ({ order, orderBy, numSelected, rowCount, onSelectAllClick, onRequestSort, allSelected }) => {
   const headCells = [
     { id: 'imagem', label: 'Imagem', align: 'center', disablePadding: false },
     { id: 'sku', label: 'SKU', align: 'left', disablePadding: false },
@@ -95,7 +92,7 @@ function TableHeader({ order, orderBy, numSelected, rowCount, onSelectAllClick, 
       </TableRow>
     </TableHead>
   );
-}
+};
 
 TableHeader.propTypes = {
   numSelected: PropTypes.number.isRequired,
@@ -107,7 +104,7 @@ TableHeader.propTypes = {
   allSelected: PropTypes.bool.isRequired,
 };
 
-export default function ProductsList() {
+const ProductsList = () => {
   const [order, setOrder] = useState('asc');
   const [orderBy, setOrderBy] = useState('sku');
   const [products, setProducts] = useState([]);
@@ -117,66 +114,83 @@ export default function ProductsList() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  // Estados para filtros
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategories, setFilterCategories] = useState([]);
-  const [filterColors, setFilterColors] = useState([]);
+  const [filterStatus, setFilterStatus] = useState([]);
   const [filterSizes, setFilterSizes] = useState([]);
-  const [appliedFilters, setAppliedFilters] = useState({});
 
-  // Estados para modais e edição
-  const [stockGroupsData, setStockGroupsData] = useState([]);
-  const [selectedStockGroup, setSelectedStockGroup] = useState(null);
-  const [modalAgruparAberta, setModalAgruparAberta] = useState(false);
-  const [dialogCategoryOpen, setDialogCategoryOpen] = useState(false);
-  const [groupToEdit, setGroupToEdit] = useState(null);
+  const [categoriesOptions, setCategoriesOptions] = useState([]);
+  const [sizesOptions, setSizesOptions] = useState([]);
+  const statusOptions = ['Ativo', 'Rascunho'];
 
-  // Novo estado para controlar a abertura do modal de edição/criação
   const [modalOpen, setModalOpen] = useState(false);
   const [editProduct, setEditProduct] = useState(null);
-
-  // Estado para modal de exclusão
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteProduct, setDeleteProduct] = useState(null);
-
   const [showExcelImport, setShowExcelImport] = useState(false);
+  const [showGroupModal, setShowGroupModal] = useState(false);
+
+  const fetchCategories = async () => {
+    try {
+      const categories = await CategoryService.getCategories();
+      setCategoriesOptions(categories);
+    } catch (error) {
+      toast.error('Erro ao carregar categorias');
+    }
+  };
 
   const fetchProducts = async () => {
     setLoading(true);
     try {
       const params = {
-        search: appliedFilters.search || '',
-        filterCategory: appliedFilters.filterCategories || [],
-        filterColor: appliedFilters.filterColors || [],
-        filterSize: appliedFilters.filterSizes || [],
+        search: searchQuery,
+        filterCategory: filterCategories.map(cat => cat.id),
+        filterStatus: filterStatus,
+        filterSize: filterSizes,
         page: page + 1,
         limit: rowsPerPage,
       };
-      const res = await ProductService.getProducts(params);
-      setProducts(res);
-      setTotalCount(res.totalCount);
+      
+      const response = await ProductService.getProducts(params);
+      
+      if (response && Array.isArray(response)) {
+        setProducts(response);
+        setTotalCount(response.length);
+        setSizesOptions(extractDistinctSizes(response));
+      } else if (response && response.data) {
+        setProducts(response.data);
+        setTotalCount(response.totalCount || response.data.length);
+        setSizesOptions(extractDistinctSizes(response.data));
+      } else {
+        setProducts([]);
+        setTotalCount(0);
+      }
     } catch (error) {
-      console.error('Erro ao buscar produtos:', error);
+      setProducts([]);
+      setTotalCount(0);
     }
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchProducts();
-  }, [appliedFilters, page, rowsPerPage]);
-
-  const fetchStockGroupsData = async () => {
-    try {
-      const stockGroups = await StockService.getStockGroup();
-      setStockGroupsData(stockGroups);
-    } catch (error) {
-      console.error('Erro ao buscar StockGroups:', error);
-    }
-  };
+    fetchCategories();
+  }, []);
 
   useEffect(() => {
-    fetchStockGroupsData();
-  }, []);
+    fetchProducts();
+  }, [page, rowsPerPage]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (page === 0) {
+        fetchProducts();
+      } else {
+        setPage(0);
+      }
+    }, 500);
+    
+    return () => clearTimeout(timer);
+  }, [searchQuery, filterCategories, filterStatus, filterSizes]);
 
   const handleSelectAllClick = (event) => {
     if (event.target.checked) {
@@ -184,7 +198,6 @@ export default function ProductsList() {
       setSelected(newSelecteds);
     } else {
       setSelected([]);
-      setSelectedStockGroup(null);
     }
   };
 
@@ -199,23 +212,71 @@ export default function ProductsList() {
   const isSelected = (id) => selected.includes(id);
 
   const sortedProducts = useMemo(() => {
-    const sorted = [...products].sort((a, b) => {
+    return [...products].sort((a, b) => {
+      const calculateMatchScore = (product) => {
+        let score = 0;
+        
+        if (searchQuery) {
+          const searchLower = searchQuery.toLowerCase();
+          const inTitle = product.title.toLowerCase().includes(searchLower);
+          const inSku = product.sku.toLowerCase().includes(searchLower);
+          const inDescription = product.description?.toLowerCase().includes(searchLower);
+          
+          if (inTitle) score += 3;
+          if (inSku) score += 2;
+          if (inDescription) score += 1;
+        }
+        
+        if (filterCategories.length > 0) {
+          const categoryIds = filterCategories.map(c => c.id);
+          const matches = product.categories?.filter(cat => 
+            categoryIds.includes(cat.id)
+          ).length || 0;
+          score += matches * 2;
+        }
+        
+        if (filterStatus.length > 0) {
+          const statusText = product.status === 'active' ? 'Ativo' : 'Rascunho';
+          if (filterStatus.includes(statusText)) score += 2;
+        }
+        
+        if (filterSizes.length > 0 && product.size) {
+          if (filterSizes.includes(product.size)) score += 2;
+        }
+        
+        return score;
+      };
+      
+      const scoreA = calculateMatchScore(a);
+      const scoreB = calculateMatchScore(b);
+      
+      if (scoreB > scoreA) return 1;
+      if (scoreB < scoreA) return -1;
+      
       let aVal = a[orderBy];
       let bVal = b[orderBy];
+      
+      if (orderBy === 'categories') {
+        aVal = a.categories?.[0]?.name || '';
+        bVal = b.categories?.[0]?.name || '';
+      }
+      
       if (typeof aVal === 'string') aVal = aVal.toLowerCase();
       if (typeof bVal === 'string') bVal = bVal.toLowerCase();
+      
       if (aVal < bVal) return order === 'asc' ? -1 : 1;
       if (aVal > bVal) return order === 'asc' ? 1 : -1;
       return 0;
     });
-    return sorted;
-  }, [products, order, orderBy]);
+  }, [products, order, orderBy, searchQuery, filterCategories, filterStatus, filterSizes]);
 
   const paginatedProducts = useMemo(() => {
-    return sortedProducts.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+    const startIndex = page * rowsPerPage;
+    return sortedProducts.slice(startIndex, startIndex + rowsPerPage);
   }, [sortedProducts, page, rowsPerPage]);
 
-  const allSelectedCurrentPage = paginatedProducts.length > 0 && paginatedProducts.every((prod) => selected.includes(prod.id));
+  const allSelectedCurrentPage = paginatedProducts.length > 0 && 
+    paginatedProducts.every((prod) => selected.includes(prod.id));
 
   const handleRequestSort = (event, property) => {
     const isAsc = orderBy === property && order === 'asc';
@@ -224,86 +285,79 @@ export default function ProductsList() {
   };
 
   const handleChangePage = (event, newPage) => setPage(newPage);
+  
   const handleChangeRowsPerPage = (event) => {
     setRowsPerPage(parseInt(event.target.value, 10));
     setPage(0);
   };
 
-  const applyFilters = () => {
-    setAppliedFilters({
-      search: searchQuery,
-      filterCategories,
-      filterColors,
-      filterSizes,
-    });
-  };
-
   const handleProductSave = async (updatedProduct) => {
     try {
-      const product = { 
-        ...updatedProduct,
-        price: parseFloat(updatedProduct.price),
-        discount: parseFloat(updatedProduct.discount),
-        weight: parseFloat(updatedProduct.weight),
-        width: parseFloat(updatedProduct.width),
-        height: parseFloat(updatedProduct.height),
-        depth: parseFloat(updatedProduct.depth),
-        compare_at_price: parseFloat(updatedProduct.compare_at_price),
-      };
-      await ProductService.saveProduct(product);
-      setModalOpen(false);
-      setEditProduct(null);
+      await ProductService.saveProduct(updatedProduct);
       fetchProducts();
-      toast.success("Salvo com sucesso");
+      toast.success("Produto salvo com sucesso");
     } catch (error) {
-      console.error('Erro ao salvar produto:', error);
       toast.error("Erro ao salvar produto");
     }
   };
 
-    // Handlers para a exclusão
-    const handleDeleteClick = (e, comp) => {
-      e.stopPropagation();
-      setDeleteProduct(comp);
-      setDeleteModalOpen(true);
-    };
+  const handleDeleteClick = (product) => {
+    setDeleteProduct(product);
+    setDeleteModalOpen(true);
+  };
 
-    const handleDeleteConfirm = async () => {
-      try {
-        await ProductService.deleteProduct(deleteProduct.id);
-        setDeleteModalOpen(false);
-        setDeleteProduct(null);
-        fetchProducts();
-        toast.success("Excluído com sucesso");
-      } catch (error) {
-        toast.error("Erro ao deletar produto");
-      }
-    };
-  
-    const handleDeleteCancel = () => {
+  const handleDeleteConfirm = async () => {
+    try {
+      await ProductService.deleteProduct(deleteProduct.id);
+      fetchProducts();
+      toast.success("Produto excluído com sucesso");
+    } catch (error) {
+      toast.error("Erro ao excluir produto");
+    } finally {
       setDeleteModalOpen(false);
-      setDeleteProduct(null);
-    };
-  
+    }
+  };
+
+  const selectedProducts = useMemo(() => {
+    return products.filter(product => selected.includes(product.id));
+  }, [selected, products]);
+
+  // Funções para manipulação dos filtros
+  const removeCategoryFilter = (category) => {
+    setFilterCategories(filterCategories.filter(c => c.id !== category.id));
+  };
+
+  const removeStatusFilter = (status) => {
+    setFilterStatus(filterStatus.filter(s => s !== status));
+  };
+
+  const removeSizeFilter = (size) => {
+    setFilterSizes(filterSizes.filter(s => s !== size));
+  };
+
+  const clearAllFilters = () => {
+    setFilterCategories([]);
+    setFilterStatus([]);
+    setFilterSizes([]);
+    setSearchQuery('');
+  };
+
+  // Verifica se há filtros ativos
+  const hasActiveFilters = filterCategories.length > 0 || 
+                          filterStatus.length > 0 || 
+                          filterSizes.length > 0 || 
+                          searchQuery.length > 0;
+
   return (
     <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-        <Button
-          variant="contained"
-          color="primary"
-          onClick={() => {
-            setEditProduct(null);
-            setModalOpen(true);
-          }}
-        >
+        <Button variant="contained" onClick={() => {
+          setEditProduct(null);
+          setModalOpen(true);
+        }}>
           Novo Produto
         </Button>
-
-        <Button
-          variant="outlined"
-          color="primary"
-          onClick={() => setShowExcelImport(true)}
-        >
+        <Button variant="outlined" onClick={() => setShowExcelImport(true)}>
           Importar/Exportar Excel
         </Button>
       </Box>
@@ -313,54 +367,146 @@ export default function ProductsList() {
         onClose={() => setShowExcelImport(false)}
       />
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2} alignItems="center">
         <TextField
-          label="Pesquisar por SKU, Título ou Categoria"
+          label="Pesquisar por SKU, título ou descrição"
           variant="outlined"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           fullWidth
         />
+        
         <Autocomplete
-          freeSolo
-          options={distinctValues(stockGroupsData, 'category')}
+          multiple
+          options={categoriesOptions}
+          getOptionLabel={(option) => option.name}
           value={filterCategories}
           onChange={(e, newValue) => setFilterCategories(newValue)}
-          renderTags={(value, getTagProps) =>
-            value.map((option, index) => <Chip key={option} variant="outlined" label={option} {...getTagProps({ index })} />)
-          }
-          renderInput={(params) => <TextField {...params} label="Filtrar por Categoria" variant="outlined" />}
-          style={{ width: 250 }}
+          renderInput={(params) => (
+            <TextField {...params} label="Categorias" variant="outlined" />
+          )}
+          style={{ minWidth: 200 }}
+          filterSelectedOptions
         />
+        
+        <FormControl variant="outlined" style={{ minWidth: 200 }}>
+          <InputLabel>Status</InputLabel>
+          <Select
+            multiple
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+            label="Status"
+            renderValue={(selected) => (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                {selected.map((value) => (
+                  <Chip key={value} label={value} />
+                ))}
+              </Box>
+            )}
+          >
+            {statusOptions.map((status) => (
+              <MenuItem key={status} value={status}>
+                <Checkbox checked={filterStatus.includes(status)} />
+                {status}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        
         <Autocomplete
-          freeSolo
-          options={distinctValues(stockGroupsData, 'color')}
-          value={filterColors}
-          onChange={(e, newValue) => setFilterColors(newValue)}
-          renderTags={(value, getTagProps) =>
-            value.map((option, index) => <Chip key={option} variant="outlined" label={option} {...getTagProps({ index })} />)
-          }
-          renderInput={(params) => <TextField {...params} label="Filtrar por Cor" variant="outlined" />}
-          style={{ width: 250 }}
-        />
-        <Autocomplete
-          freeSolo
-          options={distinctValues(stockGroupsData, 'size')}
+          multiple
+          options={sizesOptions}
           value={filterSizes}
           onChange={(e, newValue) => setFilterSizes(newValue)}
-          renderTags={(value, getTagProps) =>
-            value.map((option, index) => <Chip key={option} variant="outlined" label={option} {...getTagProps({ index })} />)
-          }
-          renderInput={(params) => <TextField {...params} label="Filtrar por Tamanho" variant="outlined" />}
-          style={{ width: 250 }}
+          renderInput={(params) => (
+            <TextField {...params} label="Tamanhos" variant="outlined" />
+          )}
+          style={{ minWidth: 200 }}
+          filterSelectedOptions
         />
-        <IconButton color="primary" onClick={applyFilters}>
+        
+        <IconButton 
+          color="primary" 
+          onClick={fetchProducts}
+          sx={{ 
+            backgroundColor: 'primary.main', 
+            color: 'white',
+            height: 56,
+            width: 56,
+            '&:hover': { backgroundColor: 'primary.dark' }
+          }}
+        >
           <SearchOutlined />
         </IconButton>
       </Stack>
       
+      {/* Área de tags de filtro */}
+      {hasActiveFilters && (
+        <Box sx={{ mb: 2, p: 2, bgcolor: 'grey.50', borderRadius: 1 }}>
+          <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
+            <Typography variant="subtitle1" color="textSecondary">
+              Filtros aplicados:
+            </Typography>
+            <Button 
+              size="small" 
+              onClick={clearAllFilters}
+              startIcon={<CloseOutlined />}
+              color="error"
+            >
+              Limpar todos
+            </Button>
+          </Box>
+          
+          <Stack direction="row" spacing={1} flexWrap="wrap">
+            {searchQuery && (
+              <Chip
+                label={`Pesquisa: "${searchQuery}"`}
+                onDelete={() => setSearchQuery('')}
+                color="primary"
+                sx={{ mb: 1 }}
+              />
+            )}
+            
+            {filterCategories.map(category => (
+              <Chip
+                key={category.id}
+                label={`Categoria: ${category.name}`}
+                onDelete={() => removeCategoryFilter(category)}
+                color="primary"
+                sx={{ mb: 1 }}
+              />
+            ))}
+            
+            {filterStatus.map(status => (
+              <Chip
+                key={status}
+                label={`Status: ${status}`}
+                onDelete={() => removeStatusFilter(status)}
+                color="primary"
+                sx={{ mb: 1 }}
+              />
+            ))}
+            
+            {filterSizes.map(size => (
+              <Chip
+                key={size}
+                label={`Tamanho: ${size}`}
+                onDelete={() => removeSizeFilter(size)}
+                color="primary"
+                sx={{ mb: 1 }}
+              />
+            ))}
+          </Stack>
+        </Box>
+      )}
+      
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-        <Button variant="contained" onClick={() => setModalAgruparAberta(true)} disabled={selected.length === 0}>
+        <Button 
+          variant="contained" 
+          onClick={() => setShowGroupModal(true)} 
+          disabled={selected.length === 0}
+          sx={{ minWidth: 250 }}
+        >
           Agrupar Produtos Selecionados
         </Button>
         {selected.length > 0 && (
@@ -370,12 +516,13 @@ export default function ProductsList() {
             deleteIcon={<CloseCircleFilled />}
             color="primary"
             variant="outlined"
+            sx={{ fontSize: '1rem', padding: '0.5rem' }}
           />
         )}
       </Box>
 
-      <TableContainer component={Paper}>
-        <Table aria-labelledby="products-list">
+      <TableContainer component={Paper} sx={{ minHeight: 400 }}>
+        <Table>
           <TableHeader
             order={order}
             orderBy={orderBy}
@@ -386,140 +533,172 @@ export default function ProductsList() {
             allSelected={allSelectedCurrentPage}
           />
           <TableBody>
-            {paginatedProducts.map((prod, index) => {
-              const isItemSelected = isSelected(prod.id);
-              const labelId = `checkbox-${index}`;
-              return (
-                <TableRow
-                  hover
-                  key={prod.id}
-                  role="checkbox"
-                  aria-checked={isItemSelected}
-                  selected={isItemSelected}
-                  onClick={(e) => handleClick(e, prod.id)}
-                  sx={{ cursor: 'pointer' }}
-                >
-                  <TableCell padding="checkbox">
-                    <Checkbox
-                      color="primary"
-                      checked={isItemSelected}
-                      inputProps={{ 'aria-labelledby': labelId }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleClick(e, prod.id);
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell align="center">
-                    {prod?.images[0]?.url ? (
-                      <Box component="img" src={prod.images[0].url} alt={prod.images[0].url} sx={{ width: 50, height: 50, objectFit: "cover" }} />
-                    ) : (
-                      <Typography variant="caption" color="textSecondary">
-                        Sem Imagem
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell component="th" id={labelId} scope="row">
-                    <Typography>{prod.sku}</Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography noWrap>{prod.title}</Typography>
-                  </TableCell>
-                  <TableCell align="center">
-                    <Chip label={prod.status === 'active' ? 'Ativo' : 'Rascunho'} variant="outlined" />
-                  </TableCell>
-                  <TableCell align="right">
-                    <Typography>{prod.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</Typography>
-                  </TableCell>
-                  <TableCell>
-                    {prod.categories && prod.categories.length > 0 ? (
-                      prod.categories.map((cat) => (
-                        <Chip key={cat.id} label={cat.name} size="small" sx={{ mr: 0.5, mb: 0.5 }} />
-                      ))
-                    ) : (
-                      <Typography variant="body2">Sem categoria</Typography>
-                    )}
-                  </TableCell>
-                  <TableCell align="center">
-                    <IconButton
-                      size="small"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditProduct(prod);
-                        setModalOpen(true);
-                      }}
-                    >
-                      <EditOutlined fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteClick(e, prod)
-                      }}
-                      sx={{ color: "red" }}
-                    >
-                      <DeleteFilled fontSize="small" />
-                    </IconButton>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={8} align="center">
+                  <CircularProgress size={24} />
+                  <Typography variant="body1">Carregando produtos...</Typography>
+                </TableCell>
+              </TableRow>
+            ) : paginatedProducts.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={8} align="center">
+                  <Typography variant="body1">Nenhum produto encontrado</Typography>
+                </TableCell>
+              </TableRow>
+            ) : (
+              paginatedProducts.map((product) => {
+                const isItemSelected = isSelected(product.id);
+                return (
+                  <TableRow
+                    hover
+                    key={product.id}
+                    selected={isItemSelected}
+                    onClick={(e) => handleClick(e, product.id)}
+                  >
+                    <TableCell padding="checkbox">
+                      <Checkbox
+                        color="primary"
+                        checked={isItemSelected}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleClick(e, product.id);
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell align="center">
+                      {product?.images?.[0]?.url ? (
+                        <Box 
+                          component="img" 
+                          src={product.images[0].url} 
+                          sx={{ 
+                            width: 50, 
+                            height: 50, 
+                            objectFit: "cover",
+                            borderRadius: 1
+                          }} 
+                          alt={product.title}
+                        />
+                      ) : (
+                        <Box 
+                          sx={{ 
+                            width: 50, 
+                            height: 50, 
+                            bgcolor: 'grey.200',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: 1
+                          }}
+                        >
+                          <Typography variant="caption" color="textSecondary">
+                            Sem imagem
+                          </Typography>
+                        </Box>
+                      )}
+                    </TableCell>
+                    <TableCell>{product.sku}</TableCell>
+                    <TableCell>{product.title}</TableCell>
+                    <TableCell align="center">
+                      <Chip 
+                        label={product.status === 'active' ? 'Ativo' : 'Rascunho'} 
+                        sx={{
+                          backgroundColor: product.status === 'active' ? '#4CAF50' : '#FF9800',
+                          color: 'white',
+                          fontWeight: 'bold'
+                        }}
+                        size="small"
+                      />
+                    </TableCell>
+                    <TableCell align="right">
+                      {product.price?.toLocaleString('pt-BR', { 
+                        style: 'currency', 
+                        currency: 'BRL' 
+                      })}
+                    </TableCell>
+                    <TableCell>
+                      {product.categories?.length > 0 ? (
+                        product.categories.map((cat) => (
+                          <Chip 
+                            key={cat.id} 
+                            label={cat.name} 
+                            size="small" 
+                            sx={{ 
+                              mr: 0.5, 
+                              mb: 0.5,
+                              backgroundColor: '#e0f7fa',
+                              color: '#006064'
+                            }} 
+                          />
+                        ))
+                      ) : (
+                        <Typography variant="body2" color="textSecondary">
+                          Sem categoria
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell align="center">
+                      <IconButton 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditProduct(product);
+                          setModalOpen(true);
+                        }}
+                        color="primary"
+                      >
+                        <EditOutlined />
+                      </IconButton>
+                      <IconButton 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteClick(product);
+                        }} 
+                        sx={{ color: '#f44336' }}
+                      >
+                        <DeleteFilled />
+                      </IconButton>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
           </TableBody>
         </Table>
       </TableContainer>
       
       <TablePagination
+        rowsPerPageOptions={[10, 20, 50]}
         component="div"
         count={totalCount}
+        rowsPerPage={rowsPerPage}
         page={page}
         onPageChange={handleChangePage}
-        rowsPerPage={rowsPerPage}
         onRowsPerPageChange={handleChangeRowsPerPage}
-        rowsPerPageOptions={[10, 20, 50, 100]}
+        labelRowsPerPage="Itens por página:"
+        labelDisplayedRows={({ from, to, count }) => `${from}-${to} de ${count}`}
       />
       
-      <StockGroupSelectorModal
-        open={modalAgruparAberta}
-        onClose={() => setModalAgruparAberta(false)}
-        onSelect={(sg) => setSelectedStockGroup(sg)}
+      <GroupSelectedProductsModal
+        open={showGroupModal}
+        onClose={() => setShowGroupModal(false)}
+        products={selectedProducts}
       />
-      {dialogCategoryOpen && groupToEdit && (
-        <DialogCategoryEdit
-          open={dialogCategoryOpen}
-          isEditing={true}
-          currentGroup={groupToEdit}
-          setCurrentGroup={setGroupToEdit}
-          onClose={() => setDialogCategoryOpen(false)}
-          handleSave={() => {
-            // Lógica para salvar edição de categoria
-          }}
-        />
-      )}
 
-      {/* Modal de edição/criação de produto */}
-      {modalOpen && (
-        <ProductEditDialog
-          open={modalOpen}
-          product={editProduct}
-          onClose={() => setModalOpen(false)}
-          onSave={handleProductSave}
-        />
-      )}
+      <ProductEditDialog
+        open={modalOpen}
+        product={editProduct}
+        onClose={() => setModalOpen(false)}
+        onSave={handleProductSave}
+      />
 
-      {/* Modal de confirmação para exclusão */}
-      {deleteModalOpen && (
-        <DeleteConfirmDialog
-          open={deleteModalOpen}
-          name={deleteProduct.title}
-          onConfirm={handleDeleteConfirm}
-          onCancel={handleDeleteCancel}
-        />
-      )}
+      <DeleteConfirmDialog
+        open={deleteModalOpen}
+        name={deleteProduct?.title || ''}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeleteModalOpen(false)}
+      />
     </Box>
   );
-}
+};
 
-ProductsList.propTypes = {};
-
-export { ProductsList };
+export default ProductsList;

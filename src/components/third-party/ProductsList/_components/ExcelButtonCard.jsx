@@ -13,6 +13,10 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
   Paper,
 } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
@@ -20,39 +24,92 @@ import DownloadIcon from '@mui/icons-material/Download';
 import ProductXLSXService from 'services//ProductXLSXService';
 
 function ImportDetails({ result }) {
-  const hasErrors = result.errors?.length > 0;
+  const [selectedLineErrors, setSelectedLineErrors] = useState(null);
+
+  const groupedErrors = result.errors?.reduce((acc, err) => {
+    const key = `${err.line}`;
+    if (!acc[key]) {
+      acc[key] = {
+        line: err.line,
+        title: err.product_title,
+        sku: err.sku,
+        errors: [],
+      };
+    }
+    acc[key].errors.push(err);
+    return acc;
+  }, {}) || {};
+
+  const handleRowClick = (errorsForLine) => {
+    setSelectedLineErrors(errorsForLine);
+  };
 
   return (
     <Box sx={{ mt: 3 }}>
-      {hasErrors && (
+      {result.errors?.length > 0 && (
         <>
           <Typography color="error" fontWeight="bold" sx={{ mb: 1 }}>
             Erros encontrados:
           </Typography>
+
           <TableContainer component={Paper}>
-            <Table size="small" aria-label="tabela de erros">
+            <Table size="small">
               <TableHead>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 'bold' }}>Linha</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Produto</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>SKU</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Coluna</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Erro</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Qtd. de Erros</TableCell>
+                  <TableCell />
                 </TableRow>
               </TableHead>
               <TableBody>
-                {result.errors.map((err, idx) => (
-                  <TableRow key={idx}>
-                    <TableCell>{err.line + 2}</TableCell>
-                    <TableCell>{err.product_title || '-'}</TableCell>
-                    <TableCell>{err.sku || '-'}</TableCell>
-                    <TableCell>{err.column}</TableCell>
-                    <TableCell>{err.message}</TableCell>
+                {Object.values(groupedErrors).map((entry, idx) => (
+                  <TableRow key={idx} hover>
+                    <TableCell>{entry.line + 2}</TableCell>
+                    <TableCell>{entry.title || '-'}</TableCell>
+                    <TableCell>{entry.sku || '-'}</TableCell>
+                    <TableCell>{entry.errors.length}</TableCell>
+                    <TableCell>
+                      <Button size="small" onClick={() => handleRowClick(entry.errors)}>
+                        Ver detalhes
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </TableContainer>
+
+          <Dialog
+            open={!!selectedLineErrors}
+            onClose={() => setSelectedLineErrors(null)}
+            maxWidth="sm"
+            fullWidth
+          >
+            <DialogTitle>Detalhes dos erros</DialogTitle>
+            <DialogContent dividers>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 'bold' }}>Coluna</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold' }}>Mensagem</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {selectedLineErrors?.map((err, idx) => (
+                    <TableRow key={idx}>
+                      <TableCell>{err.column}</TableCell>
+                      <TableCell>{err.message}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setSelectedLineErrors(null)}>Fechar</Button>
+            </DialogActions>
+          </Dialog>
         </>
       )}
     </Box>
@@ -71,7 +128,14 @@ export default function ProductImportExportCard({ onCancel }) {
     try {
       await ProductXLSXService.exportXLSX();
     } catch (err) {
-      setFeedback({ success: false, message: 'Erro ao exportar produtos.' });
+      const errorData = err.response?.data;
+
+      setImportResult(errorData); // <- isso faz com que o componente ImportDetails receba os erros
+
+      setFeedback({
+        success: false,
+        message: errorData?.error || 'Erro na importação.',
+      });
     } finally {
       setLoading(false);
     }
@@ -107,13 +171,16 @@ export default function ProductImportExportCard({ onCancel }) {
       if (!hasErrors) {
         setTimeout(() => {
           onCancel();
-        }, 5000); 
+        }, 5000);
       }
-
     } catch (err) {
+      const errorData = err.response?.data;
+
+      setImportResult(errorData); // <- este é o ajuste necessário
+
       setFeedback({
         success: false,
-        message: err.response?.data?.error || 'Erro na importação.',
+        message: errorData?.error || 'Erro na importação.',
       });
     } finally {
       setLoading(false);
