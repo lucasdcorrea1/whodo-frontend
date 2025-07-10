@@ -25,7 +25,7 @@ import {
   Select,
   MenuItem
 } from '@mui/material';
-import GroupSelectedProductsModal from './_components/GroupSelectedProductsModal';
+import GroupSelectedProductsModal from '../../_shared/modal/StockGroupSelectorModal';
 import ProductEditDialog from './_components/ProductEditDialog';
 import ProductService from 'services/ProductService';
 import CategoryService from 'services/CategoryService';
@@ -115,9 +115,12 @@ const ProductsList = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [inputSearch, setInputSearch] = useState('');
   const [filterCategories, setFilterCategories] = useState([]);
+  const [inputCategory, setInputCategory] = useState('');
   const [filterStatus, setFilterStatus] = useState([]);
   const [filterSizes, setFilterSizes] = useState([]);
+  const [inputSize, setInputSize] = useState('');
 
   const [categoriesOptions, setCategoriesOptions] = useState([]);
   const [sizesOptions, setSizesOptions] = useState([]);
@@ -340,6 +343,7 @@ const ProductsList = () => {
     setFilterStatus([]);
     setFilterSizes([]);
     setSearchQuery('');
+    setInputSearch('');
   };
 
   // Verifica se há filtros ativos
@@ -371,8 +375,14 @@ const ProductsList = () => {
         <TextField
           label="Pesquisar por SKU, título ou descrição"
           variant="outlined"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          value={inputSearch}
+          onChange={(e) => setInputSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && inputSearch.trim()) {
+              setSearchQuery(inputSearch.trim());
+              setInputSearch('');
+            }
+          }}
           fullWidth
         />
         
@@ -381,9 +391,19 @@ const ProductsList = () => {
           options={categoriesOptions}
           getOptionLabel={(option) => option.name}
           value={filterCategories}
-          onChange={(e, newValue) => setFilterCategories(newValue)}
+          inputValue={inputCategory}
+          onInputChange={(e, newValue) => setInputCategory(newValue)}
+          onChange={(e, newValue) => {
+            setFilterCategories(newValue);
+            setInputCategory('');
+          }}
           renderInput={(params) => (
-            <TextField {...params} label="Categorias" variant="outlined" />
+            <TextField 
+              {...params} 
+              label="Categorias" 
+              variant="outlined" 
+              placeholder={filterCategories.length === 0 ? "Selecione..." : ""}
+            />
           )}
           style={{ minWidth: 200 }}
           filterSelectedOptions
@@ -396,13 +416,7 @@ const ProductsList = () => {
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             label="Status"
-            renderValue={(selected) => (
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                {selected.map((value) => (
-                  <Chip key={value} label={value} />
-                ))}
-              </Box>
-            )}
+            renderValue={() => ""} // Campo sempre vazio
           >
             {statusOptions.map((status) => (
               <MenuItem key={status} value={status}>
@@ -413,34 +427,21 @@ const ProductsList = () => {
           </Select>
         </FormControl>
         
-        <Autocomplete
-          multiple
-          options={sizesOptions}
-          value={filterSizes}
-          onChange={(e, newValue) => setFilterSizes(newValue)}
-          renderInput={(params) => (
-            <TextField {...params} label="Tamanhos" variant="outlined" />
-          )}
-          style={{ minWidth: 200 }}
-          filterSelectedOptions
-        />
-        
-        <IconButton 
-          color="primary" 
-          onClick={fetchProducts}
-          sx={{ 
-            backgroundColor: 'primary.main', 
-            color: 'white',
-            height: 56,
-            width: 56,
-            '&:hover': { backgroundColor: 'primary.dark' }
+        <Button 
+          variant="contained" 
+          onClick={() => {
+            if (inputSearch.trim()) {
+              setSearchQuery(inputSearch.trim());
+              setInputSearch('');
+            }
           }}
+          sx={{ height: 56 }}
         >
           <SearchOutlined />
-        </IconButton>
+        </Button>
       </Stack>
       
-      {/* Área de tags de filtro */}
+      {/* Área de tags de filtro - onde os itens selecionados devem aparecer */}
       {hasActiveFilters && (
         <Box sx={{ mb: 2, p: 2, bgcolor: 'grey.50', borderRadius: 1 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
