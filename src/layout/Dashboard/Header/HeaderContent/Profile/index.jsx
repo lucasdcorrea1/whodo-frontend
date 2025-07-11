@@ -148,7 +148,7 @@ export default function Profile() {
                           <Stack>
                             <Typography variant="h6">{user.username}</Typography>
                             <Typography variant="body2" color="text.secondary">
-                              {user.roles[0].name}
+                              {user?.roles?.[0]?.name}
                             </Typography>
                           </Stack>
                         </Stack>

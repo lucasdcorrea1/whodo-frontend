@@ -7,6 +7,7 @@ import CalendarDefault from 'pages/calendar';
 import CheckoutPage from 'pages/checkout';
 import ProtectedLayout from 'layout/ProtectedLayout';
 import PublicLayout from 'layout/PublicLayout';
+import RegisterPage from 'pages/authentication/register';
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -15,6 +16,7 @@ const router = createBrowserRouter(
       <Route element={<PublicLayout />}>
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
       </Route>
       <Route path="/console" element={<PrivateRoute />}>
         <Route element={<ProtectedLayout />}>

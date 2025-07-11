@@ -1,11 +1,9 @@
 import React from 'react';
-// import { useHistory } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
-// import { useAuth } from 'contexts/auth'; // Importa o contexto de autenticação
-import { Button, TextField, FormHelperText, Grid } from '@mui/material';
+import { Button, TextField, FormHelperText, Grid, Typography } from '@mui/material';
 import { useAuth } from 'contexts/auth-reducer/auth.jsx';
-// import { useAuth } from 'contexts/auth-reducer/auth';
 
 
 export default function AuthLogin() {
@@ -74,6 +72,11 @@ export default function AuthLogin() {
               >
                 Login
               </Button>
+            </Grid>
+            <Grid item xs={12}>
+              <Typography align="center" color="textSecondary">
+                Não tem uma conta? <Button color="primary" component={Link} to="/register">Criar conta</Button>
+              </Typography>
             </Grid>
           </Grid>
         </form>
