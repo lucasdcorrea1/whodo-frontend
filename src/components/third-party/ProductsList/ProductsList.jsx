@@ -33,6 +33,7 @@ import { CloseCircleFilled, DeleteFilled, EditOutlined, SearchOutlined, CloseOut
 import DeleteConfirmDialog from 'components/_shared/modal/DeleteConfirmDialog';
 import { toast } from 'react-toastify';
 import ExcelImportDialog from 'components/_shared/modal/ExcelImportDialog';
+import { usePermissions } from 'contexts/permissions/PermissionsContext'; // Importar o hook de permissões
 
 const extractDistinctSizes = (products) => {
   const sizes = new Set();
@@ -105,6 +106,22 @@ TableHeader.propTypes = {
 };
 
 const ProductsList = () => {
+  // Hook para verificar permissões
+  const { hasPermission } = usePermissions();
+  
+  // Definir constantes de permissões
+  const PERMISSIONS = {
+    VIEW_PRODUCT: "product:view",
+    EDIT_PRODUCT: "product:edit",
+    PRODUCT_XLSX: "product:xlsx",
+    VIEW_REPORT_PRODUCT: "product:report:view"
+  };
+  
+  // Verificar permissões específicas
+  const canEdit = hasPermission(PERMISSIONS.EDIT_PRODUCT);
+  const canExport = hasPermission(PERMISSIONS.PRODUCT_XLSX);
+  const canGroupProducts = hasPermission(PERMISSIONS.EDIT_PRODUCT); // Usando mesma permissão de edição
+
   const [order, setOrder] = useState('asc');
   const [orderBy, setOrderBy] = useState('sku');
   const [products, setProducts] = useState([]);
@@ -355,21 +372,31 @@ const ProductsList = () => {
   return (
     <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-        <Button variant="contained" onClick={() => {
-          setEditProduct(null);
-          setModalOpen(true);
-        }}>
-          Novo Produto
-        </Button>
-        <Button variant="outlined" onClick={() => setShowExcelImport(true)}>
-          Importar/Exportar Excel
-        </Button>
+        {/* Botão Novo Produto - visível apenas com permissão EDIT_PRODUCT */}
+        {canEdit && (
+          <Button variant="contained" onClick={() => {
+            setEditProduct(null);
+            setModalOpen(true);
+          }}>
+            Novo Produto
+          </Button>
+        )}
+        
+        {/* Botão Importar/Exportar Excel - visível apenas com permissão PRODUCT_XLSX */}
+        {canExport && (
+          <Button variant="outlined" onClick={() => setShowExcelImport(true)}>
+            Importar/Exportar Excel
+          </Button>
+        )}
       </Box>
 
-      <ExcelImportDialog
-        open={showExcelImport}
-        onClose={() => setShowExcelImport(false)}
-      />
+      {/* Modal de importação/exportação - visível apenas com permissão PRODUCT_XLSX */}
+      {canExport && (
+        <ExcelImportDialog
+          open={showExcelImport}
+          onClose={() => setShowExcelImport(false)}
+        />
+      )}
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2} alignItems="center">
         <TextField
@@ -502,14 +529,18 @@ const ProductsList = () => {
       )}
       
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-        <Button 
-          variant="contained" 
-          onClick={() => setShowGroupModal(true)} 
-          disabled={selected.length === 0}
-          sx={{ minWidth: 250 }}
-        >
-          Agrupar Produtos Selecionados
-        </Button>
+        {/* Botão Agrupar Produtos - visível apenas com permissão EDIT_PRODUCT */}
+        {canGroupProducts && (
+          <Button 
+            variant="contained" 
+            onClick={() => setShowGroupModal(true)} 
+            disabled={selected.length === 0}
+            sx={{ minWidth: 250 }}
+          >
+            Agrupar Produtos Selecionados
+          </Button>
+        )}
+        
         {selected.length > 0 && (
           <Chip
             label={`Selecionados: ${selected.length}`}
@@ -639,25 +670,30 @@ const ProductsList = () => {
                       )}
                     </TableCell>
                     <TableCell align="center">
-                      <IconButton 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditProduct(product);
-                          setModalOpen(true);
-                        }}
-                        color="primary"
-                      >
-                        <EditOutlined />
-                      </IconButton>
-                      <IconButton 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteClick(product);
-                        }} 
-                        sx={{ color: '#f44336' }}
-                      >
-                        <DeleteFilled />
-                      </IconButton>
+                      {/* Botões de ação - visíveis apenas com permissão EDIT_PRODUCT */}
+                      {canEdit && (
+                        <>
+                          <IconButton 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditProduct(product);
+                              setModalOpen(true);
+                            }}
+                            color="primary"
+                          >
+                            <EditOutlined />
+                          </IconButton>
+                          <IconButton 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteClick(product);
+                            }} 
+                            sx={{ color: '#f44336' }}
+                          >
+                            <DeleteFilled />
+                          </IconButton>
+                        </>
+                      )}
                     </TableCell>
                   </TableRow>
                 );
@@ -679,25 +715,34 @@ const ProductsList = () => {
         labelDisplayedRows={({ from, to, count }) => `${from}-${to} de ${count}`}
       />
       
-      <GroupSelectedProductsModal
-        open={showGroupModal}
-        onClose={() => setShowGroupModal(false)}
-        products={selectedProducts}
-      />
+      {/* Modal de agrupamento - visível apenas com permissão EDIT_PRODUCT */}
+      {canGroupProducts && (
+        <GroupSelectedProductsModal
+          open={showGroupModal}
+          onClose={() => setShowGroupModal(false)}
+          products={selectedProducts}
+        />
+      )}
 
-      <ProductEditDialog
-        open={modalOpen}
-        product={editProduct}
-        onClose={() => setModalOpen(false)}
-        onSave={handleProductSave}
-      />
+      {/* Modal de edição - visível apenas com permissão EDIT_PRODUCT */}
+      {canEdit && (
+        <ProductEditDialog
+          open={modalOpen}
+          product={editProduct}
+          onClose={() => setModalOpen(false)}
+          onSave={handleProductSave}
+        />
+      )}
 
-      <DeleteConfirmDialog
-        open={deleteModalOpen}
-        name={deleteProduct?.title || ''}
-        onConfirm={handleDeleteConfirm}
-        onCancel={() => setDeleteModalOpen(false)}
-      />
+      {/* Modal de confirmação de exclusão - visível apenas com permissão EDIT_PRODUCT */}
+      {canEdit && (
+        <DeleteConfirmDialog
+          open={deleteModalOpen}
+          name={deleteProduct?.title || ''}
+          onConfirm={handleDeleteConfirm}
+          onCancel={() => setDeleteModalOpen(false)}
+        />
+      )}
     </Box>
   );
 };

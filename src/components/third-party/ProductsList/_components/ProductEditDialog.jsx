@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+// src/components/ProductEditDialog.js
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import RichTextEditor from '../../RichTextEditor';
 import {
   Dialog,
@@ -7,7 +8,6 @@ import {
   DialogActions,
   Button,
   TextField,
-  Divider,
   Autocomplete,
   Chip,
   Grid,
@@ -18,7 +18,8 @@ import {
   Paper,
   Box,
   InputAdornment,
-  Typography
+  Typography,
+  FormHelperText
 } from '@mui/material';
 import CategoryService from 'services/CategoryService';
 import ImagesEditor from './ImagesEditor';
@@ -35,9 +36,9 @@ import {
   Close as CloseIcon,
   Save as SaveIcon,
   Category as CategoryIcon,
-  LocalShipping as ShippingIcon,
   Description as DescriptionIcon
 } from '@mui/icons-material';
+import { currencyFormatter, dimensionFormatter } from 'utils/formatters';
 
 function Section({ title, icon, children }) {
   const IconComponent = icon;
@@ -94,7 +95,19 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
 
   const [editedProduct, setEditedProduct] = useState(product || defaultProduct);
   const [categoriesList, setCategoriesList] = useState([]);
-  const editorRef = useRef(null); // Referência para o editor
+  const [resetEditor, setResetEditor] = useState(0);
+  const [validationErrors, setValidationErrors] = useState({});
+  const editorRef = useRef(null);
+
+  const formattedValues = useMemo(() => ({
+    price: currencyFormatter.format(editedProduct.price),
+    discount: currencyFormatter.format(editedProduct.discount),
+    compare_at_price: currencyFormatter.format(editedProduct.compare_at_price),
+    weight: dimensionFormatter.format(editedProduct.weight, 'kg'),
+    width: dimensionFormatter.format(editedProduct.width, 'cm'),
+    height: dimensionFormatter.format(editedProduct.height, 'cm'),
+    depth: dimensionFormatter.format(editedProduct.depth, 'cm')
+  }), [editedProduct]);
 
   useEffect(() => {
     CategoryService.getCategories()
@@ -104,34 +117,53 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
 
   useEffect(() => {
     setEditedProduct(product || defaultProduct);
+    if (!product) {
+      setResetEditor(prev => prev + 1);
+    }
+    setValidationErrors({});
   }, [product]);
 
-  // Função para obter o conteúdo atual do editor
-  const getEditorContent = () => {
-    if (editorRef.current) {
-      const iframe = editorRef.current.querySelector('iframe');
-      if (iframe && iframe.contentDocument && iframe.contentDocument.body) {
-        return iframe.contentDocument.body.innerHTML;
-      }
-    }
-    return editedProduct.description || '';
+  const handleClose = () => {
+    onClose();
   };
 
-  // Atualiza os campos básicos
+  const handleCancel = () => {
+    if (!product) {
+      setEditedProduct(defaultProduct);
+      setResetEditor(prev => prev + 1);
+    }
+    handleClose();
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setEditedProduct((prev) => ({ ...prev, [name]: value }));
+    
+    if (validationErrors[name]) {
+      setValidationErrors(prev => ({ ...prev, [name]: undefined }));
+    }
   };
 
-  // Atualiza os campos numéricos
-  const handleNumberChange = (e) => {
+  const handleCurrencyChange = (e) => {
     const { name, value } = e.target;
-    // Remove caracteres não numéricos e converte para número
-    const numericValue = value ? parseFloat(value.replace(/[^0-9.,]/g, '').replace(',', '.')) : 0;
+    const numericValue = currencyFormatter.parse(value);
     setEditedProduct((prev) => ({ ...prev, [name]: numericValue }));
+    
+    if (validationErrors[name]) {
+      setValidationErrors(prev => ({ ...prev, [name]: undefined }));
+    }
   };
 
-  // Atualiza os campos do SEO
+  const handleDimensionChange = (e) => {
+    const { name, value } = e.target;
+    const numericValue = dimensionFormatter.parse(value);
+    setEditedProduct((prev) => ({ ...prev, [name]: numericValue }));
+    
+    if (validationErrors[name]) {
+      setValidationErrors(prev => ({ ...prev, [name]: undefined }));
+    }
+  };
+
   const handleSeoChange = (e) => {
     const { name, value } = e.target;
     setEditedProduct((prev) => ({
@@ -140,7 +172,6 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
     }));
   };
 
-  // Atualiza a descrição
   const handleDescriptionChange = (value) => {
     setEditedProduct((prev) => ({ ...prev, description: value }));
   };
@@ -149,45 +180,75 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
     setEditedProduct((prev) => ({ ...prev, categories: newValue }));
   };
 
-  // Callback para atualizar as imagens via ImagesEditor
   const handleImagesChange = useCallback((updatedImages) => {
     setEditedProduct((prev) => ({ ...prev, images: updatedImages }));
-  }, []);
+    
+    if (validationErrors.images) {
+      setValidationErrors(prev => ({ ...prev, images: undefined }));
+    }
+  }, [validationErrors]);
 
-  // Atualiza o status (select)
   const handleStatusChange = (e) => {
     setEditedProduct((prev) => ({ ...prev, status: e.target.value }));
   };
 
+  const validateFields = useCallback(() => {
+    const errors = {};
+    const isPhysicalProduct = editedProduct.product_type === 'fisical';
+    
+    if (!editedProduct.title.trim()) {
+      errors.title = 'Título é obrigatório';
+    }
+    
+    if (editedProduct.price <= 0) {
+      errors.price = 'Preço deve ser maior que zero';
+    }
+    
+    if (editedProduct.images.length === 0 || 
+        !editedProduct.images.some(img => img.url && img.url.trim() !== '')) {
+      errors.images = 'Pelo menos uma imagem é obrigatória';
+    }
+    
+    if (isPhysicalProduct) {
+      if (editedProduct.weight <= 0) {
+        errors.weight = 'Peso é obrigatório';
+      }
+      
+      if (editedProduct.width <= 0) {
+        errors.width = 'Largura é obrigatória';
+      }
+      
+      if (editedProduct.height <= 0) {
+        errors.height = 'Altura é obrigatória';
+      }
+      
+      if (editedProduct.depth <= 0) {
+        errors.depth = 'Profundidade é obrigatória';
+      }
+    }
+    
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  }, [editedProduct]);
+
   const handleSave = () => {
-    // Atualiza a descrição com o conteúdo atual do editor
+    const isValid = validateFields();
+    if (!isValid) return;
+    
     const updatedProduct = {
       ...editedProduct,
-      description: getEditorContent()
+      description: editedProduct.description
     };
-    
     onSave(updatedProduct);
+    handleClose();
   };
 
-  // Função para formatar valores monetários
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(value);
-  };
-
-  // Função para formatar dimensões
-  const formatDimension = (value, unit) => {
-    return `${value} ${unit}`;
-  };
+  const isPhysicalProduct = editedProduct.product_type === 'fisical';
 
   return (
     <Dialog 
       open={open} 
-      onClose={onClose} 
+      onClose={handleCancel}
       maxWidth="md" 
       fullWidth
       PaperProps={{ sx: { borderRadius: 4 } }}
@@ -204,10 +265,8 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
       </DialogTitle>
       
       <DialogContent dividers sx={{ py: 3 }}>
-        {/* Seção: Informações Básicas */}
         <Section title="Informações Básicas" icon={TitleIcon}>
           <Grid container spacing={3}>
-            {/* Status e Tipo de Produto na mesma linha */}
             <Grid item xs={12} sm={3}>
               <FormControl fullWidth size="small">
                 <InputLabel>Status</InputLabel>
@@ -225,7 +284,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
             
             <Grid item xs={12} sm={3}>
               <FormControl fullWidth size="small">
-                <InputLabel>Tipo de Produto</InputLabel>
+                <InputLabel>Tipo de Produto*</InputLabel>
                 <Select
                   name="product_type"
                   value={editedProduct.product_type}
@@ -279,10 +338,9 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
               />
           </Grid>
             
-            {/* Título do produto */}
             <Grid item xs={12}>
               <TextField
-                label="Título"
+                label="Título*"
                 name="title"
                 value={editedProduct.title || ''}
                 onChange={handleChange}
@@ -290,10 +348,11 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
                 size="small"
                 InputLabelProps={{ shrink: true }}
                 color="primary"
+                error={!!validationErrors.title}
+                helperText={validationErrors.title}
               />
             </Grid>
             
-            {/* Marca/Fornecedor */}
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Marca/Fornecedor"
@@ -307,7 +366,6 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
               />
             </Grid>
             
-            {/* Códigos (SKU e Barcode) */}
             <Grid item xs={12} sm={3}>
               <TextField
                 label="SKU"
@@ -349,7 +407,6 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
           </Grid>
         </Section>
 
-        {/* Nova seção: Descrição do Produto */}
         <Section title="Descrição do Produto" icon={DescriptionIcon}>
           <Grid container>
             <Grid item xs={12}>
@@ -358,17 +415,16 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
                 sx={{ 
                   height: 250, 
                   overflow: 'auto',
-                  // Estilo para esconder os botões do RichTextEditor
                   '& .MuiPaper-root > .MuiBox-root:last-child': {
                     display: 'none'
                   },
-                  // Ajuste de altura para compensar a remoção dos botões
                   '& iframe': {
                     height: 'calc(100% - 48px) !important'
                   }
                 }}
               >
                 <RichTextEditor
+                  key={resetEditor}
                   value={editedProduct.description || ''}
                   onChange={handleDescriptionChange}
                 />
@@ -377,15 +433,14 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
           </Grid>
         </Section>
 
-        {/* Seção: Preço */}
         <Section title="Preço" icon={PriceIcon}>
           <Grid container spacing={2}>
             <Grid item xs={4} sm={4}>
               <TextField
-                label="Preço"
+                label="Preço*"
                 name="price"
-                value={editedProduct.price}
-                onChange={handleNumberChange}
+                value={formattedValues.price}
+                onChange={handleCurrencyChange}
                 fullWidth
                 size="small"
                 InputProps={{
@@ -394,29 +449,17 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
                       <PriceIcon color="primary" />
                     </InputAdornment>
                   ),
-                  inputProps: {
-                    inputMode: 'decimal',
-                    pattern: '[0-9]*[.,]?[0-9]*'
-                  }
                 }}
-                InputLabelProps={{ shrink: true }}
-                color="primary"
-                onBlur={(e) => {
-                  // Formata visualmente ao sair do campo
-                  e.target.value = formatCurrency(editedProduct.price);
-                }}
-                onFocus={(e) => {
-                  // Mostra o valor numérico ao focar
-                  e.target.value = editedProduct.price;
-                }}
+                error={!!validationErrors.price}
+                helperText={validationErrors.price}
               />
             </Grid>
             <Grid item xs={4} sm={4}>
               <TextField
                 label="Desconto"
                 name="discount"
-                value={editedProduct.discount}
-                onChange={handleNumberChange}
+                value={formattedValues.discount}
+                onChange={handleCurrencyChange}
                 fullWidth
                 size="small"
                 InputProps={{
@@ -425,18 +468,6 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
                       <DiscountIcon color="primary" />
                     </InputAdornment>
                   ),
-                  inputProps: {
-                    inputMode: 'decimal',
-                    pattern: '[0-9]*[.,]?[0-9]*'
-                  }
-                }}
-                InputLabelProps={{ shrink: true }}
-                color="primary"
-                onBlur={(e) => {
-                  e.target.value = formatCurrency(editedProduct.discount);
-                }}
-                onFocus={(e) => {
-                  e.target.value = editedProduct.discount;
                 }}
               />
             </Grid>
@@ -444,8 +475,8 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
               <TextField
                 label="Preço Comparativo"
                 name="compare_at_price"
-                value={editedProduct.compare_at_price}
-                onChange={handleNumberChange}
+                value={formattedValues.compare_at_price}
+                onChange={handleCurrencyChange}
                 fullWidth
                 size="small"
                 InputProps={{
@@ -454,152 +485,74 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
                       <CompareIcon color="primary" />
                     </InputAdornment>
                   ),
-                  inputProps: {
-                    inputMode: 'decimal',
-                    pattern: '[0-9]*[.,]?[0-9]*'
-                  }
-                }}
-                InputLabelProps={{ shrink: true }}
-                color="primary"
-                onBlur={(e) => {
-                  e.target.value = formatCurrency(editedProduct.compare_at_price);
-                }}
-                onFocus={(e) => {
-                  e.target.value = editedProduct.compare_at_price;
                 }}
               />
             </Grid>
           </Grid>
         </Section>
 
-        {/* Seção: Dimensões */}
-        <Section title="Dimensões" icon={ScaleIcon}>
-          <Grid container spacing={2}>
-            <Grid item xs={3}>
-              <TextField
-                label="Peso"
-                name="weight"
-                value={editedProduct.weight}
-                onChange={handleNumberChange}
-                fullWidth
-                size="small"
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <ScaleIcon color="primary" />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      kg
-                    </InputAdornment>
-                  ),
-                  inputProps: {
-                    inputMode: 'decimal',
-                    pattern: '[0-9]*[.,]?[0-9]*'
-                  }
-                }}
-                InputLabelProps={{ shrink: true }}
-                color="primary"
-                onBlur={(e) => {
-                  e.target.value = formatDimension(editedProduct.weight, 'kg');
-                }}
-                onFocus={(e) => {
-                  e.target.value = editedProduct.weight;
-                }}
-              />
+        {isPhysicalProduct && (
+          <Section title="Dimensões" icon={ScaleIcon}>
+            <Grid container spacing={2}>
+              <Grid item xs={3}>
+                <TextField
+                  label="Peso*"
+                  name="weight"
+                  value={formattedValues.weight}
+                  onChange={handleDimensionChange}
+                  fullWidth
+                  size="small"
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <ScaleIcon color="primary" />
+                      </InputAdornment>
+                    ),
+                  }}
+                  error={!!validationErrors.weight}
+                  helperText={validationErrors.weight}
+                />
+              </Grid>
+              <Grid item xs={3}>
+                <TextField
+                  label="Largura*"
+                  name="width"
+                  value={formattedValues.width}
+                  onChange={handleDimensionChange}
+                  fullWidth
+                  size="small"
+                  error={!!validationErrors.width}
+                  helperText={validationErrors.width}
+                />
+              </Grid>
+              <Grid item xs={3}>
+                <TextField
+                  label="Altura*"
+                  name="height"
+                  value={formattedValues.height}
+                  onChange={handleDimensionChange}
+                  fullWidth
+                  size="small"
+                  error={!!validationErrors.height}
+                  helperText={validationErrors.height}
+                />
+              </Grid>
+              <Grid item xs={3}>
+                <TextField
+                  label="Profundidade*"
+                  name="depth"
+                  value={formattedValues.depth}
+                  onChange={handleDimensionChange}
+                  fullWidth
+                  size="small"
+                  error={!!validationErrors.depth}
+                  helperText={validationErrors.depth}
+                />
+              </Grid>
             </Grid>
-            <Grid item xs={3}>
-              <TextField
-                label="Largura"
-                name="width"
-                value={editedProduct.width}
-                onChange={handleNumberChange}
-                fullWidth
-                size="small"
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      cm
-                    </InputAdornment>
-                  ),
-                  inputProps: {
-                    inputMode: 'decimal',
-                    pattern: '[0-9]*[.,]?[0-9]*'
-                  }
-                }}
-                InputLabelProps={{ shrink: true }}
-                color="primary"
-                onBlur={(e) => {
-                  e.target.value = formatDimension(editedProduct.width, 'cm');
-                }}
-                onFocus={(e) => {
-                  e.target.value = editedProduct.width;
-                }}
-              />
-            </Grid>
-            <Grid item xs={3}>
-              <TextField
-                label="Altura"
-                name="height"
-                value={editedProduct.height}
-                onChange={handleNumberChange}
-                fullWidth
-                size="small"
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      cm
-                    </InputAdornment>
-                  ),
-                  inputProps: {
-                    inputMode: 'decimal',
-                    pattern: '[0-9]*[.,]?[0-9]*'
-                  }
-                }}
-                InputLabelProps={{ shrink: true }}
-                color="primary"
-                onBlur={(e) => {
-                  e.target.value = formatDimension(editedProduct.height, 'cm');
-                }}
-                onFocus={(e) => {
-                  e.target.value = editedProduct.height;
-                }}
-              />
-            </Grid>
-            <Grid item xs={3}>
-              <TextField
-                label="Profundidade"
-                name="depth"
-                value={editedProduct.depth}
-                onChange={handleNumberChange}
-                fullWidth
-                size="small"
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      cm
-                    </InputAdornment>
-                  ),
-                  inputProps: {
-                    inputMode: 'decimal',
-                    pattern: '[0-9]*[.,]?[0-9]*'
-                  }
-                }}
-                InputLabelProps={{ shrink: true }}
-                color="primary"
-                onBlur={(e) => {
-                  e.target.value = formatDimension(editedProduct.depth, 'cm');
-                }}
-                onFocus={(e) => {
-                  e.target.value = editedProduct.depth;
-                }}
-              />
-            </Grid>
-          </Grid>
-        </Section>
+          </Section>
+        )}
 
-        {/* Seção: SEO */}
         <Section title="SEO" icon={SeoIcon}>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={3}>
@@ -653,18 +606,22 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
           </Grid>
         </Section>
 
-        {/* Seção: Imagens */}
         <Section title="Imagens" icon={ImageIcon}>
           <ImagesEditor
             initialImages={editedProduct.images || []}
             onChange={handleImagesChange}
           />
+          {validationErrors.images && (
+            <FormHelperText error sx={{ mt: 1 }}>
+              {validationErrors.images}
+            </FormHelperText>
+          )}
         </Section>
       </DialogContent>
       
       <DialogActions sx={{ px: 3, py: 2 }}>
         <Button 
-          onClick={onClose} 
+          onClick={handleCancel} 
           variant="outlined" 
           color="primary"
           startIcon={<CloseIcon color="primary" />}

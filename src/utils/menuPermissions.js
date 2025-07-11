@@ -18,7 +18,13 @@ const menuPermissionMap = {
   purchase_order: 'view_purchase_order',
   'kanban-weekly': 'kanban-weekly',
   'kanban-status': 'kanban-status',
-  'workspaces': 'workspaces'
+  'workspaces': 'workspaces',
+  
+  // Adicionando as novas permissões de produto
+  'product:view': 'product:view',
+  'product:edit': 'product:edit',
+  'product:xlsx': 'product:xlsx',
+  'product:report:view': 'product:report:view'
 };
 
 export const hasMenuPermission = (menuKey, permissions) => {
@@ -36,7 +42,7 @@ export const hasMenuPermission = (menuKey, permissions) => {
   if (!hasPermission) {
     const relatedPermissions = {
       'view_users': ['user:create', 'user:update'],
-      'view_products': ['edit_products'],
+      'view_products': ['edit_products', 'product:view'],
       'view_products_stock_group': ['edit_products_stock_group'],
       'view_tracking': ['start_tracking', 'edit_tracking'],
       'view_orders': ['edit_orders'],
@@ -49,7 +55,13 @@ export const hasMenuPermission = (menuKey, permissions) => {
       'view_purchase_order': ['edit_purchase_order'],
       'kanban-status': ['kanban-status'],
       'kanban-weekly': ['kanban-weekly'],
-      'workspaces': ['workspaces']
+      'workspaces': ['workspaces'],
+      
+      // Relacionando as novas permissões
+      'product:view': ['product:edit', 'product:xlsx', 'product:report:view'],
+      'product:edit': ['product:view', 'product:xlsx', 'product:report:view'],
+      'product:xlsx': ['product:view', 'product:edit'],
+      'product:report:view': ['product:view', 'product:edit']
     };
 
     if (relatedPermissions[requiredPermission]) {
