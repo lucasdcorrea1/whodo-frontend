@@ -11,8 +11,8 @@ export const PERMISSIONS = {
   USER_CREATE: 'user:create',
   USER_UPDATE: 'user:update',
 
-  VIEW_PRODUCTS: 'view_products',
-  EDIT_PRODUCTS: 'edit_products',
+  VIEW_PRODUCTS: 'product:view',
+  EDIT_PRODUCTS: 'product:edit',
   VIEW_PRODUCTS_STOCK_GROUP: 'view_products_stock_group',
   EDIT_PRODUCTS_STOCK_GROUP: 'edit_products_stock_group',
   VIEW_PRODUCTS_CRITICAL_STOCK_GROUP: 'view_products_critical_stock_group',

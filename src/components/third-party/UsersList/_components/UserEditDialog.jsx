@@ -420,7 +420,7 @@ function UserEditDialog({ open, user, onClose, onSave }) {
                   },
                   { 
                     label: 'Produtos', 
-                    filter: p => p.name.includes('products') && !p.name.includes('stock')
+                    filter: p => p.name.includes('product') && !p.name.includes('stock')
                   },
                   { 
                     label: 'Estoque', 

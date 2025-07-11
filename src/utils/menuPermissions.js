@@ -5,7 +5,7 @@ const menuPermissionMap = {
   tracking: 'view_tracking',
   'tracking-calendar': 'view_tracking',
   'users_list': 'view_users',
-  products: 'view_products',
+  products: 'product:view',
   stock: 'view_products_stock_group',
   'products_critical_stock_group': 'view_products_critical_stock_group',
   orders: 'view_orders',
@@ -36,7 +36,8 @@ export const hasMenuPermission = (menuKey, permissions) => {
   if (!hasPermission) {
     const relatedPermissions = {
       'view_users': ['user:create', 'user:update'],
-      'view_products': ['edit_products'],
+      'product:view': ['product:edit'],
+      'product:xlsx': ['product:report:view'],
       'view_products_stock_group': ['edit_products_stock_group'],
       'view_tracking': ['start_tracking', 'edit_tracking'],
       'view_orders': ['edit_orders'],
