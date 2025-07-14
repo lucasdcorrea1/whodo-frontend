@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   IconButton,
@@ -32,68 +32,96 @@ const ImagePreview = styled('img')({
   objectFit: 'cover',
 });
 
-function ImagesEditor({ onChange, initialImages = [], images }) {
-  const [localSlots, setLocalSlots] = useState(() => {
-    const slots = initialImages.map((img) => ({
-      id: img.id,
-      file: null,
-      url: img.url,
-      alt_text: img.alt_text || '',
-    }));
-    return slots.length > 0 ? [...slots, { file: null, url: '', alt_text: '' }] : [{ file: null, url: '', alt_text: '' }];
-  });
+function ImagesEditor({ onChange, initialImages = [] }) {
+  const [slots, setSlots] = useState([]);
 
+  // Inicializa os slots com as imagens do produto
   useEffect(() => {
-    onChange(localSlots.filter((slot) => slot.url));
-  }, [localSlots, onChange]);
+    if (initialImages.length > 0) {
+      // Cria slots para cada imagem existente
+      const imageSlots = initialImages.map(img => ({
+        ...img,
+        file: null, // Não temos o arquivo original, apenas a URL
+      }));
+      
+      // Adiciona um slot vazio no final
+      setSlots([...imageSlots, { file: null, url: '', alt_text: '' }]);
+    } else {
+      // Se não houver imagens, cria um slot vazio
+      setSlots([{ file: null, url: '', alt_text: '' }]);
+    }
+  }, [initialImages]);
 
-  const handleSelectFile = (index) => {
+  // Notifica as mudanças
+  useEffect(() => {
+    // Filtra apenas os slots com URL válida
+    const validImages = slots.filter(slot => slot.url && slot.url.trim() !== '');
+    onChange(validImages);
+  }, [slots, onChange]);
+
+  const handleSelectFile = useCallback((index) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
+    input.multiple = false;
     input.onchange = async (e) => {
-      const file = e.target.files[0];
+      const file = e.target.files?.[0];
       if (file) {
-        await handleFileChange(file, index);
+        await handleFileUpload(file, index);
       }
     };
     input.click();
-  };
+  }, []);
 
-  const handleFileChange = async (file, index) => {
-    if (!file) return;
-
+  const handleFileUpload = useCallback(async (file, index) => {
     try {
       const res = await CDNService.uploadImage(file);
-      if (!res || !res.objectURL) {
-        console.error("Resposta do upload não contém objectURL:", res);
-        return;
+      if (!res?.objectURL) {
+        throw new Error('URL da imagem não retornada');
       }
-      const uploadedURL = res.objectURL;
-      setLocalSlots((prevSlots) => {
-        const updatedSlots = [...prevSlots];
-        updatedSlots[index] = {
+
+      setSlots(prev => {
+        const newSlots = [...prev];
+        
+        // Atualiza o slot com a nova imagem
+        newSlots[index] = {
           file,
-          url: uploadedURL,
-          alt_text: file.name || "",
+          url: res.objectURL,
+          alt_text: file.name || '',
         };
-        if (index === prevSlots.length - 1) {
-          updatedSlots.push({ file: null, url: "", alt_text: "" });
+        
+        // Adiciona novo slot vazio se for o último
+        if (index === newSlots.length - 1) {
+          newSlots.push({ file: null, url: '', alt_text: '' });
         }
-        return updatedSlots;
+        
+        return newSlots;
       });
     } catch (error) {
-      console.error("Erro ao fazer upload:", error);
+      console.error("Erro no upload da imagem:", error);
     }
-  };
+  }, []);
 
-  const handleRemoveImage = (index) => {
-    setLocalSlots((prevSlots) => {
-      const updatedSlots = [...prevSlots];
-      updatedSlots[index] = { file: null, url: '', alt_text: '' };
-      return updatedSlots;
+  const handleRemoveImage = useCallback((index) => {
+    setSlots(prev => {
+      const newSlots = [...prev];
+      
+      // Se for o único slot, apenas limpa
+      if (newSlots.length === 1) {
+        return [{ file: null, url: '', alt_text: '' }];
+      }
+      
+      // Remove o slot específico
+      newSlots.splice(index, 1);
+      
+      // Garante que sempre tenha um slot vazio no final
+      if (newSlots[newSlots.length - 1].url) {
+        newSlots.push({ file: null, url: '', alt_text: '' });
+      }
+      
+      return newSlots;
     });
-  };
+  }, []);
 
   return (
     <Box>
@@ -101,21 +129,36 @@ function ImagesEditor({ onChange, initialImages = [], images }) {
         Fotos
       </Typography>
       <Box display="flex" flexWrap="wrap">
-        {localSlots.map((slot, index) => (
-          <SlotContainer key={index}>
+        {slots.map((slot, index) => (
+          <SlotContainer key={`slot-${index}`}>
             {slot.url ? (
               <>
-                <ImagePreview src={slot.url} alt={slot.alt_text} />
+                <ImagePreview 
+                  src={slot.url} 
+                  alt={slot.alt_text || `Imagem do produto ${index + 1}`}
+                  onError={(e) => {
+                    console.error(`Erro ao carregar imagem: ${slot.url}`);
+                    e.target.src = '/img/image-placeholder.png';
+                  }}
+                />
                 <Tooltip title="Remover imagem">
                   <IconButton
                     size="small"
-                    sx={{ position: 'absolute', top: 4, right: 4, bgcolor: '#fff' }}
+                    sx={{ 
+                      position: 'absolute', 
+                      top: 4, 
+                      right: 4, 
+                      bgcolor: 'background.paper',
+                      '&:hover': {
+                        bgcolor: 'error.light',
+                      }
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleRemoveImage(index);
                     }}
                   >
-                    <Delete fontSize="small" />
+                    <Delete fontSize="small" color="error" />
                   </IconButton>
                 </Tooltip>
               </>
@@ -123,7 +166,13 @@ function ImagesEditor({ onChange, initialImages = [], images }) {
               <Tooltip title="Adicionar imagem">
                 <IconButton
                   onClick={() => handleSelectFile(index)}
-                  sx={{ color: 'primary.main' }}
+                  sx={{ 
+                    color: 'primary.main',
+                    '&:hover': {
+                      bgcolor: 'primary.light',
+                      color: 'primary.contrastText',
+                    }
+                  }}
                 >
                   <Add fontSize="large" />
                 </IconButton>

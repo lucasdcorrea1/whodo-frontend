@@ -33,7 +33,7 @@ import { CloseCircleFilled, DeleteFilled, EditOutlined, SearchOutlined, CloseOut
 import DeleteConfirmDialog from 'components/_shared/modal/DeleteConfirmDialog';
 import { toast } from 'react-toastify';
 import ExcelImportDialog from 'components/_shared/modal/ExcelImportDialog';
-import { usePermissions } from 'contexts/permissions/PermissionsContext'; // Importar o hook de permissões
+import { usePermissions } from 'contexts/permissions/PermissionsContext';
 
 const extractDistinctSizes = (products) => {
   const sizes = new Set();
@@ -106,21 +106,18 @@ TableHeader.propTypes = {
 };
 
 const ProductsList = () => {
-  // Hook para verificar permissões
   const { hasPermission } = usePermissions();
   
-  // Definir constantes de permissões
   const PERMISSIONS = {
-    VIEW_PRODUCT: "product:view",
-    EDIT_PRODUCT: "product:edit",
-    PRODUCT_XLSX: "product:xlsx",
-    VIEW_REPORT_PRODUCT: "product:report:view"
+    VIEW_PRODUCTS: "view_products",
+    EDIT_PRODUCTS: "edit_products",
+    PRODUCT_XLSX: "product:xlsx"
   };
   
-  // Verificar permissões específicas
-  const canEdit = hasPermission(PERMISSIONS.EDIT_PRODUCT);
+  const canView = hasPermission(PERMISSIONS.VIEW_PRODUCTS);
+  const canEdit = hasPermission(PERMISSIONS.EDIT_PRODUCTS);
   const canExport = hasPermission(PERMISSIONS.PRODUCT_XLSX);
-  const canGroupProducts = hasPermission(PERMISSIONS.EDIT_PRODUCT); // Usando mesma permissão de edição
+  const canGroupProducts = hasPermission(PERMISSIONS.EDIT_PRODUCTS);
 
   const [order, setOrder] = useState('asc');
   const [orderBy, setOrderBy] = useState('sku');
@@ -342,7 +339,6 @@ const ProductsList = () => {
     return products.filter(product => selected.includes(product.id));
   }, [selected, products]);
 
-  // Funções para manipulação dos filtros
   const removeCategoryFilter = (category) => {
     setFilterCategories(filterCategories.filter(c => c.id !== category.id));
   };
@@ -363,7 +359,6 @@ const ProductsList = () => {
     setInputSearch('');
   };
 
-  // Verifica se há filtros ativos
   const hasActiveFilters = filterCategories.length > 0 || 
                           filterStatus.length > 0 || 
                           filterSizes.length > 0 || 
@@ -372,7 +367,6 @@ const ProductsList = () => {
   return (
     <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-        {/* Botão Novo Produto - visível apenas com permissão EDIT_PRODUCT */}
         {canEdit && (
           <Button variant="contained" onClick={() => {
             setEditProduct(null);
@@ -382,7 +376,6 @@ const ProductsList = () => {
           </Button>
         )}
         
-        {/* Botão Importar/Exportar Excel - visível apenas com permissão PRODUCT_XLSX */}
         {canExport && (
           <Button variant="outlined" onClick={() => setShowExcelImport(true)}>
             Importar/Exportar Excel
@@ -390,7 +383,6 @@ const ProductsList = () => {
         )}
       </Box>
 
-      {/* Modal de importação/exportação - visível apenas com permissão PRODUCT_XLSX */}
       {canExport && (
         <ExcelImportDialog
           open={showExcelImport}
@@ -443,7 +435,7 @@ const ProductsList = () => {
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             label="Status"
-            renderValue={() => ""} // Campo sempre vazio
+            renderValue={() => ""}
           >
             {statusOptions.map((status) => (
               <MenuItem key={status} value={status}>
@@ -468,7 +460,6 @@ const ProductsList = () => {
         </Button>
       </Stack>
       
-      {/* Área de tags de filtro - onde os itens selecionados devem aparecer */}
       {hasActiveFilters && (
         <Box sx={{ mb: 2, p: 2, bgcolor: 'grey.50', borderRadius: 1 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
@@ -529,8 +520,7 @@ const ProductsList = () => {
       )}
       
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-        {/* Botão Agrupar Produtos - visível apenas com permissão EDIT_PRODUCT */}
-        {canGroupProducts && (
+        {canEdit && (
           <Button 
             variant="contained" 
             onClick={() => setShowGroupModal(true)} 
@@ -670,7 +660,6 @@ const ProductsList = () => {
                       )}
                     </TableCell>
                     <TableCell align="center">
-                      {/* Botões de ação - visíveis apenas com permissão EDIT_PRODUCT */}
                       {canEdit && (
                         <>
                           <IconButton 
@@ -715,8 +704,7 @@ const ProductsList = () => {
         labelDisplayedRows={({ from, to, count }) => `${from}-${to} de ${count}`}
       />
       
-      {/* Modal de agrupamento - visível apenas com permissão EDIT_PRODUCT */}
-      {canGroupProducts && (
+      {canEdit && (
         <GroupSelectedProductsModal
           open={showGroupModal}
           onClose={() => setShowGroupModal(false)}
@@ -724,7 +712,6 @@ const ProductsList = () => {
         />
       )}
 
-      {/* Modal de edição - visível apenas com permissão EDIT_PRODUCT */}
       {canEdit && (
         <ProductEditDialog
           open={modalOpen}
@@ -734,7 +721,6 @@ const ProductsList = () => {
         />
       )}
 
-      {/* Modal de confirmação de exclusão - visível apenas com permissão EDIT_PRODUCT */}
       {canEdit && (
         <DeleteConfirmDialog
           open={deleteModalOpen}

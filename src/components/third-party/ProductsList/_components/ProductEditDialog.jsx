@@ -67,7 +67,9 @@ function Section({ title, icon, children }) {
 }
 
 function ProductEditDialog({ open, product, onClose, onSave }) {
-  const defaultProduct = {
+  // Estado padrão otimizado com useMemo
+  const defaultProduct = useMemo(() => ({
+    id: null,
     title: '',
     description: '',
     product_type: 'fisical',
@@ -88,17 +90,18 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
       meta_description: '',
       slug: '',
     },
-    images: [{ url: '', alt_text: '', sort_order: 1 }],
+    images: [],
     categories: [],
     tags: [],
-  };
+  }), []);
 
-  const [editedProduct, setEditedProduct] = useState(product || defaultProduct);
+  const [editedProduct, setEditedProduct] = useState(defaultProduct);
   const [categoriesList, setCategoriesList] = useState([]);
   const [resetEditor, setResetEditor] = useState(0);
   const [validationErrors, setValidationErrors] = useState({});
   const editorRef = useRef(null);
 
+  // Formatação de valores
   const formattedValues = useMemo(() => ({
     price: currencyFormatter.format(editedProduct.price),
     discount: currencyFormatter.format(editedProduct.discount),
@@ -109,35 +112,53 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
     depth: dimensionFormatter.format(editedProduct.depth, 'cm')
   }), [editedProduct]);
 
+  // Carregar categorias
   useEffect(() => {
     CategoryService.getCategories()
       .then((data) => setCategoriesList(data))
       .catch((err) => console.error('Erro ao buscar categorias:', err));
   }, []);
 
+  // Inicializar o produto quando o diálogo abrir
   useEffect(() => {
-    setEditedProduct(product || defaultProduct);
-    if (!product) {
+    if (open) {
+      if (product && product.id) {
+        // Garantir que as imagens estejam no formato correto
+        const normalizedImages = Array.isArray(product.images) 
+          ? product.images.map((img, index) => ({
+              id: img.id || `temp-${Date.now()}-${index}`,
+              url: img.url || '',
+              alt_text: img.alt_text || '',
+              sort_order: img.sort_order || index + 1
+            }))
+          : [];
+        
+        setEditedProduct({
+          ...defaultProduct,
+          ...product,
+          images: normalizedImages
+        });
+      } else {
+        setEditedProduct(defaultProduct);
+      }
+      
+      // Forçar reset dos componentes que precisam ser recarregados
       setResetEditor(prev => prev + 1);
+      setValidationErrors({});
     }
-    setValidationErrors({});
-  }, [product]);
+  }, [open, product, defaultProduct]);
 
   const handleClose = () => {
     onClose();
   };
 
   const handleCancel = () => {
-    if (!product) {
-      setEditedProduct(defaultProduct);
-      setResetEditor(prev => prev + 1);
-    }
     handleClose();
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setEditedProduct((prev) => ({ ...prev, [name]: value }));
+    setEditedProduct(prev => ({ ...prev, [name]: value }));
     
     if (validationErrors[name]) {
       setValidationErrors(prev => ({ ...prev, [name]: undefined }));
@@ -147,7 +168,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
   const handleCurrencyChange = (e) => {
     const { name, value } = e.target;
     const numericValue = currencyFormatter.parse(value);
-    setEditedProduct((prev) => ({ ...prev, [name]: numericValue }));
+    setEditedProduct(prev => ({ ...prev, [name]: numericValue }));
     
     if (validationErrors[name]) {
       setValidationErrors(prev => ({ ...prev, [name]: undefined }));
@@ -157,7 +178,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
   const handleDimensionChange = (e) => {
     const { name, value } = e.target;
     const numericValue = dimensionFormatter.parse(value);
-    setEditedProduct((prev) => ({ ...prev, [name]: numericValue }));
+    setEditedProduct(prev => ({ ...prev, [name]: numericValue }));
     
     if (validationErrors[name]) {
       setValidationErrors(prev => ({ ...prev, [name]: undefined }));
@@ -166,22 +187,33 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
 
   const handleSeoChange = (e) => {
     const { name, value } = e.target;
-    setEditedProduct((prev) => ({
+    setEditedProduct(prev => ({
       ...prev,
       seo: { ...prev.seo, [name]: value },
     }));
   };
 
   const handleDescriptionChange = (value) => {
-    setEditedProduct((prev) => ({ ...prev, description: value }));
+    setEditedProduct(prev => ({ ...prev, description: value }));
   };
 
   const handleCategoriesChange = (event, newValue) => {
-    setEditedProduct((prev) => ({ ...prev, categories: newValue }));
+    setEditedProduct(prev => ({ ...prev, categories: newValue }));
   };
 
   const handleImagesChange = useCallback((updatedImages) => {
-    setEditedProduct((prev) => ({ ...prev, images: updatedImages }));
+    // Filtrar apenas imagens com URL válida
+    const validImages = updatedImages
+      .filter(img => img.url && img.url.trim() !== '')
+      .map((img, index) => ({
+        ...img,
+        sort_order: index + 1
+      }));
+    
+    setEditedProduct(prev => ({ 
+      ...prev, 
+      images: validImages
+    }));
     
     if (validationErrors.images) {
       setValidationErrors(prev => ({ ...prev, images: undefined }));
@@ -189,42 +221,24 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
   }, [validationErrors]);
 
   const handleStatusChange = (e) => {
-    setEditedProduct((prev) => ({ ...prev, status: e.target.value }));
+    setEditedProduct(prev => ({ ...prev, status: e.target.value }));
   };
 
   const validateFields = useCallback(() => {
     const errors = {};
     const isPhysicalProduct = editedProduct.product_type === 'fisical';
     
-    if (!editedProduct.title.trim()) {
-      errors.title = 'Título é obrigatório';
-    }
+    // Validações básicas
+    if (!editedProduct.title.trim()) errors.title = 'Título é obrigatório';
+    if (editedProduct.price <= 0) errors.price = 'Preço deve ser maior que zero';
+    if (editedProduct.images.length === 0) errors.images = 'Pelo menos uma imagem é obrigatória';
     
-    if (editedProduct.price <= 0) {
-      errors.price = 'Preço deve ser maior que zero';
-    }
-    
-    if (editedProduct.images.length === 0 || 
-        !editedProduct.images.some(img => img.url && img.url.trim() !== '')) {
-      errors.images = 'Pelo menos uma imagem é obrigatória';
-    }
-    
+    // Validações para produtos físicos
     if (isPhysicalProduct) {
-      if (editedProduct.weight <= 0) {
-        errors.weight = 'Peso é obrigatório';
-      }
-      
-      if (editedProduct.width <= 0) {
-        errors.width = 'Largura é obrigatória';
-      }
-      
-      if (editedProduct.height <= 0) {
-        errors.height = 'Altura é obrigatória';
-      }
-      
-      if (editedProduct.depth <= 0) {
-        errors.depth = 'Profundidade é obrigatória';
-      }
+      if (editedProduct.weight <= 0) errors.weight = 'Peso é obrigatório';
+      if (editedProduct.width <= 0) errors.width = 'Largura é obrigatória';
+      if (editedProduct.height <= 0) errors.height = 'Altura é obrigatória';
+      if (editedProduct.depth <= 0) errors.depth = 'Profundidade é obrigatória';
     }
     
     setValidationErrors(errors);
@@ -235,11 +249,14 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
     const isValid = validateFields();
     if (!isValid) return;
     
-    const updatedProduct = {
+    // Preparar produto para salvar
+    const productToSave = {
       ...editedProduct,
-      description: editedProduct.description
+      // Garantir que as categorias tenham apenas IDs
+      categories: editedProduct.categories.map(cat => cat.id ? { id: cat.id } : cat)
     };
-    onSave(updatedProduct);
+    
+    onSave(productToSave);
     handleClose();
   };
 
@@ -261,10 +278,11 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
         textAlign: 'center',
         fontSize: '1.5rem'
       }}>
-        {product ? 'Editar Produto' : 'Criar Produto'}
+        {editedProduct.id ? 'Editar Produto' : 'Criar Produto'}
       </DialogTitle>
       
       <DialogContent dividers sx={{ py: 3 }}>
+        {/* Seção de Informações Básicas */}
         <Section title="Informações Básicas" icon={TitleIcon}>
           <Grid container spacing={3}>
             <Grid item xs={12} sm={3}>
@@ -336,7 +354,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
                   />
                 )}
               />
-          </Grid>
+            </Grid>
             
             <Grid item xs={12}>
               <TextField
@@ -407,6 +425,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
           </Grid>
         </Section>
 
+        {/* Seção de Descrição */}
         <Section title="Descrição do Produto" icon={DescriptionIcon}>
           <Grid container>
             <Grid item xs={12}>
@@ -433,6 +452,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
           </Grid>
         </Section>
 
+        {/* Seção de Preços */}
         <Section title="Preço" icon={PriceIcon}>
           <Grid container spacing={2}>
             <Grid item xs={4} sm={4}>
@@ -491,6 +511,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
           </Grid>
         </Section>
 
+        {/* Seção de Dimensões (apenas para produtos físicos) */}
         {isPhysicalProduct && (
           <Section title="Dimensões" icon={ScaleIcon}>
             <Grid container spacing={2}>
@@ -553,6 +574,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
           </Section>
         )}
 
+        {/* Seção de SEO */}
         <Section title="SEO" icon={SeoIcon}>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={3}>
@@ -606,9 +628,11 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
           </Grid>
         </Section>
 
+        {/* Seção de Imagens */}
         <Section title="Imagens" icon={ImageIcon}>
           <ImagesEditor
-            initialImages={editedProduct.images || []}
+            key={`images-${editedProduct.id || 'new'}-${resetEditor}`}
+            initialImages={editedProduct.images}
             onChange={handleImagesChange}
           />
           {validationErrors.images && (
