@@ -19,7 +19,8 @@ import {
   Box,
   InputAdornment,
   Typography,
-  FormHelperText
+  FormHelperText,
+  CircularProgress
 } from '@mui/material';
 import CategoryService from 'services/CategoryService';
 import ImagesEditor from './ImagesEditor';
@@ -67,7 +68,6 @@ function Section({ title, icon, children }) {
 }
 
 function ProductEditDialog({ open, product, onClose, onSave }) {
-  // Estado padrão otimizado com useMemo
   const defaultProduct = useMemo(() => ({
     id: null,
     title: '',
@@ -99,9 +99,9 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
   const [categoriesList, setCategoriesList] = useState([]);
   const [resetEditor, setResetEditor] = useState(0);
   const [validationErrors, setValidationErrors] = useState({});
+  const [loadingCategories, setLoadingCategories] = useState(true);
   const editorRef = useRef(null);
 
-  // Formatação de valores
   const formattedValues = useMemo(() => ({
     price: currencyFormatter.format(editedProduct.price),
     discount: currencyFormatter.format(editedProduct.discount),
@@ -112,41 +112,58 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
     depth: dimensionFormatter.format(editedProduct.depth, 'cm')
   }), [editedProduct]);
 
-  // Carregar categorias
+  // Carregar categorias apenas quando o diálogo abrir
   useEffect(() => {
-    CategoryService.getCategories()
-      .then((data) => setCategoriesList(data))
-      .catch((err) => console.error('Erro ao buscar categorias:', err));
-  }, []);
+    if (open) {
+      setLoadingCategories(true);
+      CategoryService.getCategories()
+        .then((data) => {
+          setCategoriesList(data);
+          setLoadingCategories(false);
+        })
+        .catch((err) => {
+          console.error('Erro ao buscar categorias:', err);
+          setLoadingCategories(false);
+        });
+    }
+  }, [open]);
 
-  // Inicializar o produto quando o diálogo abrir
   useEffect(() => {
     if (open) {
       if (product && product.id) {
-        // Garantir que as imagens estejam no formato correto
-        const normalizedImages = Array.isArray(product.images) 
-          ? product.images.map((img, index) => ({
-              id: img.id || `temp-${Date.now()}-${index}`,
-              url: img.url || '',
-              alt_text: img.alt_text || '',
-              sort_order: img.sort_order || index + 1
+        const images = Array.isArray(product.images)
+          ? product.images.map(img => ({
+              id: img.id,
+              url: img.url,
+              alt_text: img.alt_text,
+              sort_order: img.sort_order
             }))
+          : product?.images ?? [{ url: '', alt_text: '', sort_order: 1 }];
+
+        // Só normalizar categorias se já tiver carregado
+        const normalizedCategories = !loadingCategories && Array.isArray(product.categories)
+          ? product.categories.map(cat => 
+              categoriesList.find(c => c.id === cat.id) || cat
+            ).filter(Boolean)
           : [];
-        
+
         setEditedProduct({
           ...defaultProduct,
           ...product,
-          images: normalizedImages
+          images,
+          categories: normalizedCategories
         });
       } else {
-        setEditedProduct(defaultProduct);
+        setEditedProduct({
+          ...defaultProduct,
+          images: [{ url: '', alt_text: '', sort_order: 1 }]
+        });
       }
-      
-      // Forçar reset dos componentes que precisam ser recarregados
+
       setResetEditor(prev => prev + 1);
       setValidationErrors({});
     }
-  }, [open, product, defaultProduct]);
+  }, [open, product, defaultProduct, categoriesList, loadingCategories]);
 
   const handleClose = () => {
     onClose();
@@ -201,18 +218,11 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
     setEditedProduct(prev => ({ ...prev, categories: newValue }));
   };
 
+  // Correção para imagens não piscarem
   const handleImagesChange = useCallback((updatedImages) => {
-    // Filtrar apenas imagens com URL válida
-    const validImages = updatedImages
-      .filter(img => img.url && img.url.trim() !== '')
-      .map((img, index) => ({
-        ...img,
-        sort_order: index + 1
-      }));
-    
     setEditedProduct(prev => ({ 
       ...prev, 
-      images: validImages
+      images: updatedImages
     }));
     
     if (validationErrors.images) {
@@ -231,7 +241,10 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
     // Validações básicas
     if (!editedProduct.title.trim()) errors.title = 'Título é obrigatório';
     if (editedProduct.price <= 0) errors.price = 'Preço deve ser maior que zero';
-    if (editedProduct.images.length === 0) errors.images = 'Pelo menos uma imagem é obrigatória';
+    if (editedProduct.images.length === 0 || 
+        editedProduct.images.some(img => !img.url || img.url.trim() === '')) {
+      errors.images = 'Pelo menos uma imagem válida é obrigatória';
+    }
     
     // Validações para produtos físicos
     if (isPhysicalProduct) {
@@ -253,7 +266,9 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
     const productToSave = {
       ...editedProduct,
       // Garantir que as categorias tenham apenas IDs
-      categories: editedProduct.categories.map(cat => cat.id ? { id: cat.id } : cat)
+      categories: editedProduct.categories.map(cat => cat.id ? { id: cat.id } : cat),
+      // Filtrar imagens vazias
+      images: editedProduct.images.filter(img => img.url && img.url.trim() !== '')
     };
     
     onSave(productToSave);
@@ -317,43 +332,53 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
             </Grid>
 
             <Grid item xs={12}>
-              <Autocomplete
-                multiple
-                options={categoriesList || []}
-                getOptionLabel={(option) => option.name || ''}
-                value={editedProduct.categories || []}
-                onChange={handleCategoriesChange}
-                renderTags={(value, getTagProps) =>
-                  value.map((option, index) => (
-                    <Chip 
-                      key={option.id} 
-                      label={option.name} 
+              {loadingCategories ? (
+                <Box display="flex" justifyContent="center">
+                  <CircularProgress size={24} />
+                </Box>
+              ) : (
+                <Autocomplete
+                  multiple
+                  options={categoriesList}
+                  getOptionLabel={(option) => option?.name || ''}
+                  value={editedProduct.categories || []}
+                  onChange={handleCategoriesChange}
+                  isOptionEqualToValue={(option, value) => 
+                    option?.id === value?.id && 
+                    typeof option?.id !== 'undefined'
+                  }
+                  renderTags={(value, getTagProps) =>
+                    value.map((option, index) => (
+                      <Chip
+                        key={option.id}
+                        label={option.name}
+                        color="primary"
+                        {...getTagProps({ index })}
+                      />
+                    ))
+                  }
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Selecione as Categorias"
+                      placeholder="Categorias"
+                      size="small"
                       color="primary"
-                      {...getTagProps({ index })} 
+                      InputProps={{
+                        ...params.InputProps,
+                        startAdornment: (
+                          <>
+                            <InputAdornment position="start">
+                              <CategoryIcon color="primary" />
+                            </InputAdornment>
+                            {params.InputProps.startAdornment}
+                          </>
+                        ),
+                      }}
                     />
-                  ))
-                }
-                renderInput={(params) => (
-                  <TextField 
-                    {...params} 
-                    label="Selecione as Categorias" 
-                    placeholder="Categorias" 
-                    size="small" 
-                    color="primary"
-                    InputProps={{
-                      ...params.InputProps,
-                      startAdornment: (
-                        <>
-                          <InputAdornment position="start">
-                            <CategoryIcon color="primary" />
-                          </InputAdornment>
-                          {params.InputProps.startAdornment}
-                        </>
-                      )
-                    }}
-                  />
-                )}
-              />
+                  )}
+                />
+              )}
             </Grid>
             
             <Grid item xs={12}>
@@ -631,7 +656,7 @@ function ProductEditDialog({ open, product, onClose, onSave }) {
         {/* Seção de Imagens */}
         <Section title="Imagens" icon={ImageIcon}>
           <ImagesEditor
-            key={`images-${editedProduct.id || 'new'}-${resetEditor}`}
+            key={editedProduct.id || 'new'} // Chave estável sem resetEditor
             initialImages={editedProduct.images}
             onChange={handleImagesChange}
           />

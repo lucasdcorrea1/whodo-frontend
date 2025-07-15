@@ -34,10 +34,11 @@ const ImagePreview = styled('img')({
 
 function ImagesEditor({ onChange, initialImages = [] }) {
   const [slots, setSlots] = useState([]);
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  // Inicializa os slots com as imagens do produto
+  // Inicializa os slots apenas uma vez
   useEffect(() => {
-    if (initialImages.length > 0) {
+    if (!isInitialized && initialImages.length > 0) {
       // Cria slots para cada imagem existente
       const imageSlots = initialImages.map(img => ({
         ...img,
@@ -46,18 +47,22 @@ function ImagesEditor({ onChange, initialImages = [] }) {
       
       // Adiciona um slot vazio no final
       setSlots([...imageSlots, { file: null, url: '', alt_text: '' }]);
-    } else {
+      setIsInitialized(true);
+    } else if (!isInitialized && initialImages.length === 0) {
       // Se não houver imagens, cria um slot vazio
       setSlots([{ file: null, url: '', alt_text: '' }]);
+      setIsInitialized(true);
     }
-  }, [initialImages]);
+  }, [initialImages, isInitialized]);
 
   // Notifica as mudanças
   useEffect(() => {
+    if (!isInitialized) return;
+    
     // Filtra apenas os slots com URL válida
     const validImages = slots.filter(slot => slot.url && slot.url.trim() !== '');
     onChange(validImages);
-  }, [slots, onChange]);
+  }, [slots, onChange, isInitialized]);
 
   const handleSelectFile = useCallback((index) => {
     const input = document.createElement('input');
@@ -130,7 +135,7 @@ function ImagesEditor({ onChange, initialImages = [] }) {
       </Typography>
       <Box display="flex" flexWrap="wrap">
         {slots.map((slot, index) => (
-          <SlotContainer key={`slot-${index}`}>
+          <SlotContainer key={`slot-${index}-${slot.url || 'empty'}`}>
             {slot.url ? (
               <>
                 <ImagePreview 
