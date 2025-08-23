@@ -37,5 +37,17 @@ export const PERMISSIONS = {
 
   VIEW_PURCHASE_ORDER: 'view_purchase_order',
   EDIT_PURCHASE_ORDER: 'edit_purchase_order',
-  CREATE_PURCHASE_ORDER: 'create_purchase_order'
+  CREATE_PURCHASE_ORDER: 'create_purchase_order',
+
+  // Websites
+  VIEW_WEBSITES: 'view_websites',
+  CREATE_WEBSITES: 'create_websites',
+  EDIT_WEBSITES: 'edit_websites',
+  DELETE_WEBSITES: 'delete_websites',
+
+  // Website Pages
+  VIEW_WEBSITE_PAGES: 'view_website_pages',
+  CREATE_WEBSITE_PAGES: 'create_website_pages',
+  EDIT_WEBSITE_PAGES: 'edit_website_pages',
+  DELETE_WEBSITE_PAGES: 'delete_website_pages',
 };

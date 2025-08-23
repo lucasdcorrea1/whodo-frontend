@@ -423,6 +423,10 @@ function UserEditDialog({ open, user, onClose, onSave }) {
                     filter: p => p.name.includes('products') && !p.name.includes('stock')
                   },
                   { 
+                    label: 'Brillify', 
+                    filter: p => p.name.includes('website')
+                  },
+                  { 
                     label: 'Estoque', 
                     filter: p => p.name.includes('stock')
                   },
