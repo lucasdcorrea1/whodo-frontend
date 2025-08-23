@@ -163,7 +163,7 @@ const WebsitePageConfigDialog = ({ open, onClose, onSave, page, websiteId }) => 
       const websiteTokenValue = websiteResponse.token;
 
       // Construir a URL do editor
-      const editorUrl = `http://localhost:3003/brillify?url=${formData.url || 'home'}&token=${websiteTokenValue}/${websiteId}`;
+      const editorUrl = `http://18.231.91.159:8081/brillify?url=${formData.url || 'home'}&token=${websiteTokenValue}/${websiteId}`;
       
       // Abrir em nova aba
       window.open(editorUrl, '_blank');
