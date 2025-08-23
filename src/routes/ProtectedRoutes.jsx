@@ -19,6 +19,8 @@ import TaskListPage from 'pages/task-list';
 import PurchaseOrder from 'pages/PurchaseOrder';import TimeClockPage from 'pages/time-clock';
 import PermissionsListPage from 'pages/permissions-list';
 import TaskDetailPage from 'pages/task-detail';
+import WebsitesPage from 'pages/websites';
+import WebsitePagesPage from 'pages/websites/pages';
 
 const getComponent = (id) => {
   switch (id) {
@@ -57,6 +59,8 @@ const getComponent = (id) => {
       return <TaskDetailPage />;
     case 'purchase_order':
       return <PurchaseOrder />;
+    case 'websites_list':
+      return <WebsitesPage />;
     default:
       return <DashboardDefault />;
   }
@@ -94,6 +98,8 @@ export const ProtectedRoutes = () => {
         ...routes,
       ],
     },
+    { path: '/websites', element: <WebsitesPage /> },
+    { path: '/websites/:websiteId/pages', element: <WebsitePagesPage /> },
   ]);
 
   return element;

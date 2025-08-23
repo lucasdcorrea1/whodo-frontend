@@ -26,6 +26,10 @@ export default function BrillifyDefault() {
     toast[type](message); 
   };
 
+  useEffect(() => {
+    console.log(previewJson);
+  }, [previewJson]);
+
   const handleSave = async () => {
     const jsonData = JSON.stringify(previewJson, null, 2);
     const { template } = companyInfo;
@@ -76,18 +80,12 @@ export default function BrillifyDefault() {
     <Box sx={{ position: "relative", minHeight: "100vh" }}>
       <Grid container rowSpacing={4.5} columnSpacing={2.75}>
         <Grid item xs={12}>
-          {loading ? (
-            <div>Carregando...</div>
-          ) : error ? (
-            <div style={{ color: "red" }}>{error}</div>
-          ) : (
-            <BrillifyEditor
+        <BrillifyEditor
               template={template?.config}
               setPreviewJson={setPreviewJson}
               templateId={themeId}
               registerSaveFunc={(fn) => setSaveLayoutFn(() => fn)}
             />
-          )}
         </Grid>
       </Grid>
 

@@ -19,7 +19,8 @@ const menuPermissionMap = {
   'kanban-weekly': 'kanban-weekly',
   'kanban-status': 'kanban-status',
   'workspaces': 'workspaces',
-  'workspace-selector': 'kanban-status'
+  'workspace-selector': 'kanban-status',
+  'websites_list': 'website:read'
 };
 
 export const hasMenuPermission = (menuKey, permissions) => {

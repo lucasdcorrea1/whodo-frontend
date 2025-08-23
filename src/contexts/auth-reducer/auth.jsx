@@ -23,7 +23,6 @@ const init = (initialState) => {
       user: JSON.parse(localStorage.getItem('user')),
       isInitialized: true
     };
-
   }
   return { ...initialState, isInitialized: true };
 };
@@ -95,5 +94,4 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-// Hook para acessar o contexto de autenticação
 export const useAuth = () => useContext(AuthContext);
