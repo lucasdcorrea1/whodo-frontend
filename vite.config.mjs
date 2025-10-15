@@ -28,8 +28,37 @@ export default defineConfig({
       {
         find: /^src(.+)/,
         replacement: path.join(process.cwd(), 'src/$1')
-      }
-    ]
+      },
+      // Aliases para corrigir importações do MUI X Date Pickers
+      {
+        find: '@mui/x-date-pickers/AdapterMoment/index.js',
+        replacement: path.resolve(
+          __dirname,
+          'node_modules/@mui/x-date-pickers/esm/AdapterMoment/index.js'
+        ),
+      },
+      {
+        find: '@mui/x-date-pickers/DateTimePicker/index.js',
+        replacement: path.resolve(
+          __dirname,
+          'node_modules/@mui/x-date-pickers/esm/DateTimePicker/index.js'
+        ),
+      },
+      {
+        find: '@mui/x-date-pickers/LocalizationProvider/index.js',
+        replacement: path.resolve(
+          __dirname,
+          'node_modules/@mui/x-date-pickers/esm/LocalizationProvider/index.js'
+        ),
+      },
+    ],
+  },
+  optimizeDeps: {
+    include: [
+      '@mui/x-date-pickers/AdapterMoment',
+      '@mui/x-date-pickers/DateTimePicker',
+      '@mui/x-date-pickers/LocalizationProvider',
+    ],
   },
   server: {
     // this ensures that the browser opens upon server start

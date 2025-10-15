@@ -18,6 +18,7 @@
   "dependencies": {
     "@ant-design/colors": "^7.0.2",
     "@ant-design/icons": "^5.3.1",
+    "@date-io/moment": "^3.2.0",
     "@devexpress/dx-react-core": "^4.0.10",
     "@devexpress/dx-react-scheduler": "^4.0.10",
     "@devexpress/dx-react-scheduler-material-ui": "^4.0.10",
@@ -35,14 +36,17 @@
     "@mui/lab": "^5.0.0-alpha.167",
     "@mui/material": "^5.15.12",
     "@mui/system": "^5.15.12",
+    "@mui/x-date-pickers": "^8.9.0",
     "@svgr/webpack": "^8.1.0",
     "@syncfusion/ej2-react-kanban": "^28.2.3",
+    "@uiw/react-md-editor": "^4.0.0",
     "@vitejs/plugin-react": "^4.2.1",
     "apexcharts": "^4.0.0",
     "axios": "^1.7.9",
     "formik": "^2.4.5",
     "framer-motion": "^11.0.8",
     "lodash": "^4.17.21",
+    "moment": "^2.30.1",
     "process": "^0.11.10",
     "prop-types": "^15.8.1",
     "react": "^18.2.0",
@@ -53,7 +57,6 @@
     "react-device-detect": "^2.2.3",
     "react-dom": "^18.2.0",
     "react-markdown": "^8.0.7",
-    "@uiw/react-md-editor": "^4.0.0",
     "react-number-format": "^5.3.3",
     "react-router": "^6.22.3",
     "react-router-dom": "^6.22.3",
@@ -62,7 +65,6 @@
     "slick-carousel": "^1.8.1",
     "swr": "^2.2.5",
     "util": "^0.12.5",
-    "vite": "^5.2.10",
     "vite-jsconfig-paths": "^2.0.1",
     "web-vitals": "^3.5.2",
     "yup": "^1.4.0"
@@ -94,6 +96,7 @@
     "@babel/core": "^7.24.0",
     "@babel/eslint-parser": "^7.23.10",
     "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
+    "@types/node": "^24.1.0",
     "eslint": "^8.56.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-config-react-app": "^7.0.1",
@@ -104,6 +107,7 @@
     "eslint-plugin-react": "^7.34.0",
     "eslint-plugin-react-hooks": "^4.6.0",
     "prettier": "^3.2.5",
-    "react-error-overlay": "6.0.11"
+    "react-error-overlay": "6.0.11",
+    "vite": "^5.4.19"
   }
 }
