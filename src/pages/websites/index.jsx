@@ -8,7 +8,7 @@ import { toast } from 'react-toastify';
 import { usePermissions } from 'contexts/permissions/PermissionsContext';
 import GenericCrud from 'components/_shared/GenericCrud';
 import WebsiteService from 'services/WebsiteService';
-// import WebsiteEditDialog from 'components/third-party/Websites/WebsiteEditDialog';
+import WebsiteEditDialog from 'components/third-party/Websites/WebsiteEditDialog';
 import WebsiteMenuModal from 'components/third-party/Websites/WebsiteMenuModal';
 
 const WebsitesPage = () => {
@@ -336,7 +336,7 @@ const WebsitesPage = () => {
         onEdit={handleEdit}
         onDelete={handleDelete}
         onAdd={handleAdd}
-        EditDialog={null}
+        EditDialog={WebsiteEditDialog}
         page={page}
         rowsPerPage={rowsPerPage}
         order={order}
