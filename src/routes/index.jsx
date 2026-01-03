@@ -9,6 +9,10 @@ import ProtectedLayout from 'layout/ProtectedLayout';
 import PublicLayout from 'layout/PublicLayout';
 import RegisterPage from 'pages/authentication/register';
 import PlansPage from 'pages/planos';
+import EcommPage from 'pages/ecomm';
+import EcommProductsPage from 'pages/ecomm/products/';
+import EcommCollectionsPage from 'pages/ecomm/collections/';
+import DentistsPage from 'pages/dentists';
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -19,6 +23,10 @@ const router = createBrowserRouter(
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/planos" element={<PlansPage />} />
+        <Route path="/dentistas" element={<DentistsPage />} />
+        <Route path="/ecomm" element={<EcommPage />} />
+        <Route path="/ecomm/colecoes" element={<EcommCollectionsPage />} />
+        <Route path="/ecomm/produtos" element={<EcommProductsPage />} />
       </Route>
       <Route path="/console" element={<PrivateRoute />}>
         <Route element={<ProtectedLayout />}>

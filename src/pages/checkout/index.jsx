@@ -1,396 +1,764 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
 import {
   Box,
   Container,
+  Paper,
   Typography,
   TextField,
   Button,
   Grid,
-  Paper,
-  Alert,
+  Stepper,
+  Step,
+  StepLabel,
+  Radio,
+  Divider,
+  IconButton,
   CircularProgress,
-} from '@mui/material';
-import { createCheckout, createCustomer } from '../../services/asaas';
-import Radio from '@mui/material/Radio';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import EditIcon from '@mui/icons-material/Edit';
+} from "@mui/material";
+import { useNavigate } from "react-router-dom";
 
-const StepCard = ({ active, completed, title, children, onEdit, summary }) => (
-  <Paper elevation={active ? 4 : 1} sx={{
-    p: 2,
-    mb: 2,
-    bgcolor: active ? '#e8f5e9' : completed ? '#f5f5f5' : '#fafafa',
-    border: active ? '2px solid #43a047' : completed ? '1px solid #bdbdbd' : '1px solid #e0e0e0',
-    position: 'relative',
-    minHeight: 120
-  }}>
-    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-      <Typography variant="subtitle1" sx={{ fontWeight: 700, color: active ? '#43a047' : '#616161' }}>
-        {completed ? <CheckCircleIcon color="success" sx={{ mr: 1 }} /> : null}
-        {title}
-      </Typography>
-      {completed && onEdit && (
-        <EditIcon sx={{ ml: 1, cursor: 'pointer', fontSize: 20 }} onClick={onEdit} />
-      )}
-    </Box>
-    {active ? children : completed && summary}
-  </Paper>
-);
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import QrCode2Icon from "@mui/icons-material/QrCode2";
+import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 
-const cardBrandsImg = 'https://upload.wikimedia.org/wikipedia/commons/0/04/Visa.svg'; // Exemplo, substitua por SVGs depois
-const bandeiras = [
-  { src: cardBrandsImg, alt: 'Visa' },
-  { src: 'https://upload.wikimedia.org/wikipedia/commons/4/41/Mastercard_logo.png', alt: 'Mastercard' },
-  { src: 'https://upload.wikimedia.org/wikipedia/commons/0/0e/Amex_logo.svg', alt: 'Amex' },
-  { src: 'https://upload.wikimedia.org/wikipedia/commons/2/2a/Elo_card_logo.png', alt: 'Elo' },
-  { src: 'https://upload.wikimedia.org/wikipedia/commons/8/89/Diners_Club_Logo.svg', alt: 'Diners' },
-];
+// componentes do projeto
+import EcommTopBar from "../../components/ecomm/EcommTopBar";
+import Footer from "../../components/ecomm/EcommFooter";
 
-const PaymentOption = ({ value, selected, onClick, children, icon, badge }) => (
-  <Paper
-    elevation={selected ? 4 : 1}
-    sx={{
-      p: 2,
-      mb: 2,
-      border: selected ? '2px solid #7B1FA2' : '1px solid #e0e0e0',
-      bgcolor: selected ? '#f3e8fd' : '#fff',
-      cursor: 'pointer',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 2,
-      position: 'relative',
-      transition: 'all 0.2s',
-    }}
-    onClick={onClick}
-  >
-    <Radio checked={selected} value={value} sx={{ p: 0, mr: 2 }} />
-    {icon && <Box sx={{ mr: 2 }}>{icon}</Box>}
-    <Box sx={{ flex: 1 }}>{children}</Box>
-    {badge && <Box sx={{ ml: 2 }}>{badge}</Box>}
-  </Paper>
-);
+const steps = ["Seus dados", "Pagamento", "Revisão"];
 
-const CreditCardPreview = ({ number, name, expiry }) => (
-  <Box sx={{
-    width: 340,
-    height: 200,
-    borderRadius: 4,
-    background: 'linear-gradient(135deg, #7B1FA2 60%, #9C27B0 100%)',
-    color: '#fff',
-    boxShadow: 4,
-    p: 3,
-    mb: 3,
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'space-between',
-    position: 'relative',
-    overflow: 'hidden',
-  }}>
-    <Box sx={{ fontSize: 18, letterSpacing: 2, mb: 2 }}>{number || '•••• •••• •••• ••••'}</Box>
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Box>
-        <Typography variant="caption">NOME</Typography>
-        <Typography sx={{ fontWeight: 700 }}>{name || 'SEU NOME'}</Typography>
-      </Box>
-      <Box>
-        <Typography variant="caption">VALIDADE</Typography>
-        <Typography sx={{ fontWeight: 700 }}>{expiry || 'MM/AA'}</Typography>
-      </Box>
-    </Box>
-    <Box sx={{ position: 'absolute', bottom: 16, right: 16, display: 'flex', gap: 1 }}>
-      {bandeiras.map(b => (
-        <img key={b.alt} src={b.src} alt={b.alt} width={32} style={{ opacity: 0.7 }} />
-      ))}
-    </Box>
-  </Box>
-);
+const ASAAS_LOGO =
+  "https://cdn-boto.asaas.com/_next/static/media/header-logo.d237bbad.svg";
+
+const MOCK_PLAN = {
+  name: "Plano VIBE Premium",
+  description: "Acesso completo às funcionalidades avançadas da plataforma.",
+  price: 99.9,
+  period: "/mês",
+  features: [
+    "Acesso ilimitado às VIBES",
+    "Suporte prioritário",
+    "Relatórios avançados",
+  ],
+};
+
+const formatCurrency = (value) =>
+  value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
-  const [planData, setPlanData] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    cpfCnpj: '',
-    postalCode: '',
-    addressNumber: '',
-    complement: '',
-  });
-  const [error, setError] = useState(null);
+
   const [activeStep, setActiveStep] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState('CREDIT_CARD');
-  const [cardData, setCardData] = useState({
-    number: '',
-    name: '',
-    expiry: '',
-    cvv: '',
-    cpf: '',
-    installments: 1
+  const [paymentMethod, setPaymentMethod] = useState("card");
+  const [loading, setLoading] = useState(false);
+
+  const [customerData, setCustomerData] = useState({
+    name: "",
+    email: "",
+    cpf: "",
+    phone: "",
   });
 
-  useEffect(() => {
-    const storedPlan = localStorage.getItem('selectedPlan');
-    if (!storedPlan) {
-      navigate('/');
-      return;
-    }
-    setPlanData(JSON.parse(storedPlan));
-  }, [navigate]);
+  const [customerErrors, setCustomerErrors] = useState({
+    name: "",
+    email: "",
+    cpf: "",
+    phone: "",
+  });
 
-  const handleInputChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+  const [cardData, setCardData] = useState({
+    number: "",
+    name: "",
+    expiry: "",
+    cvv: "",
+  });
+
+  const [cardError, setCardError] = useState("");
+
+  const handleCustomerChange = (e) => {
+    const { name, value } = e.target;
+    setCustomerData((prev) => ({ ...prev, [name]: value }));
+    setCustomerErrors((prev) => ({ ...prev, [name]: "" }));
+
+    if (name === "name" && !cardData.name) {
+      setCardData((prev) => ({ ...prev, name: value }));
+    }
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setLoading(true);
-    setError(null);
+  const handleCardChange = (e) => {
+    const { name, value } = e.target;
+    setCardData((prev) => ({ ...prev, [name]: value }));
+    setCardError("");
+  };
 
-    try {
-      // 1. Criar cliente no Asaas
-      const customerResponse = await createCustomer({
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
-        cpfCnpj: formData.cpfCnpj,
-        postalCode: formData.postalCode,
-        addressNumber: formData.addressNumber,
-        complement: formData.complement
-      });
+  const validateStep0 = () => {
+    const newErrors = { name: "", email: "", cpf: "", phone: "" };
 
-      // 2. Criar checkout com o ID do cliente
-      const valor = planData.price 
-        ? parseFloat(planData.price.replace('R$', '').replace('.', '').replace(',', '.'))
-        : 0;
+    if (!customerData.name) newErrors.name = "Informe seu nome completo";
+    if (!customerData.email) newErrors.email = "Informe um e-mail válido";
+    if (!customerData.cpf) newErrors.cpf = "Informe seu CPF";
+    if (!customerData.phone) newErrors.phone = "Informe seu celular";
 
-      const checkoutPayload = {
-        customer: customerResponse.id,
-        name: `Checkout ${planData.tag}`,
-        billingTypes: ['CREDIT_CARD', 'PIX', 'BOLETO'],
-        chargeTypes: ['DETACHED', 'INSTALLMENT'],
-        dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        value: valor,
-        description: `Plano ${planData.tag} - ${planData.description}`,
-        externalReference: `PLAN_${planData.tag}`,
-        items: [
-          {
-            name: `Plano ${planData.tag}`,
-            value: valor,
-            quantity: 1
-          }
-        ],
-        successUrl: `${window.location.origin}/console`,
-        failUrl: `${window.location.origin}/checkout`,
-        callback: {
-          successUrl: `${window.location.origin}/console`,
-          autoRedirect: true
-        },
-        minutesToExpire: 60,
-        installment: {
-          value: valor,
-          count: 1
-        },
-        customerData: {
-          name: formData.name,
-          email: formData.email,
-          phone: formData.phone,
-          cpfCnpj: formData.cpfCnpj,
-          postalCode: formData.postalCode,
-          addressNumber: formData.addressNumber,
-          complement: formData.complement
-        }
-      };
+    setCustomerErrors(newErrors);
+    return !Object.values(newErrors).some(Boolean);
+  };
 
-      const checkoutResponse = await createCheckout(checkoutPayload);
+  const handleNext = () => {
+    if (activeStep === 0) {
+      if (!validateStep0()) return;
+    }
 
-      window.open(checkoutResponse.link, '_blank');
-      if (checkoutResponse.link) {
-        window.location.href = checkoutResponse.link;
-      } else {
-        throw new Error('URL de checkout não recebida');
+    if (activeStep === steps.length - 1) return;
+    setActiveStep((prev) => prev + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleBack = () => {
+    if (activeStep === 0) return;
+    setActiveStep((prev) => prev - 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleFinish = () => {
+    if (paymentMethod === "card") {
+      if (
+        !cardData.number ||
+        !cardData.name ||
+        !cardData.expiry ||
+        !cardData.cvv
+      ) {
+        setCardError("Preencha todos os dados do cartão para finalizar.");
+        return;
       }
-    } catch (error) {
-      console.error('Erro ao processar checkout:', error);
-      setError(error.message || 'Erro ao processar sua solicitação. Tente novamente.');
-    } finally {
-      setLoading(false);
     }
+
+    setCardError("");
+    setLoading(true);
+
+    setTimeout(() => {
+      setLoading(false);
+      navigate("/console");
+    }, 800);
   };
 
-  const handleNext = () => setActiveStep((prev) => prev + 1);
-  const handleBack = () => setActiveStep((prev) => prev - 1);
+  const renderStepContent = () => {
+    if (activeStep === 0) {
+      return (
+        <Box>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
+            Seus dados
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Informe seus dados básicos para cobrança e notas fiscais.
+          </Typography>
 
-  if (!planData) {
-    return (
-      <Container maxWidth="md" sx={{ py: 8 }}>
-        <Alert severity="info">Nenhum plano selecionado. Redirecionando...</Alert>
-      </Container>
-    );
-  }
+          <Grid container spacing={2}>
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                label="Nome completo"
+                name="name"
+                value={customerData.name}
+                onChange={handleCustomerChange}
+                error={!!customerErrors.name}
+                helperText={customerErrors.name}
+              />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField
+                fullWidth
+                label="E-mail"
+                name="email"
+                type="email"
+                value={customerData.email}
+                onChange={handleCustomerChange}
+                error={!!customerErrors.email}
+                helperText={customerErrors.email}
+              />
+            </Grid>
+            <Grid item xs={12} md={3}>
+              <TextField
+                fullWidth
+                label="CPF"
+                name="cpf"
+                value={customerData.cpf}
+                onChange={handleCustomerChange}
+                error={!!customerErrors.cpf}
+                helperText={customerErrors.cpf}
+              />
+            </Grid>
+            <Grid item xs={12} md={3}>
+              <TextField
+                fullWidth
+                label="Celular"
+                name="phone"
+                value={customerData.phone}
+                onChange={handleCustomerChange}
+                error={!!customerErrors.phone}
+                helperText={customerErrors.phone}
+              />
+            </Grid>
+          </Grid>
+        </Box>
+      );
+    }
+
+    if (activeStep === 1) {
+      return (
+        <Box>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
+            Forma de pagamento
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Escolha a forma de pagamento preferida. Você poderá revisar antes de
+            concluir.
+          </Typography>
+
+          <Grid container spacing={1.5} sx={{ mb: 3 }}>
+            <Grid item xs={12} md={4}>
+              <Paper
+                onClick={() => setPaymentMethod("card")}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  border: "1px solid",
+                  borderColor:
+                    paymentMethod === "card" ? "#1976d2" : "rgba(0,0,0,0.12)",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  backgroundColor:
+                    paymentMethod === "card" ? "rgba(25,118,210,0.03)" : "#fff",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                <Radio
+                  checked={paymentMethod === "card"}
+                  size="small"
+                  sx={{ p: 0 }}
+                />
+                <CreditCardIcon fontSize="small" />
+                <Typography variant="body2">Cartão de crédito</Typography>
+              </Paper>
+            </Grid>
+
+            <Grid item xs={12} md={4}>
+              <Paper
+                onClick={() => setPaymentMethod("pix")}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  border: "1px solid",
+                  borderColor:
+                    paymentMethod === "pix" ? "#16a34a" : "rgba(0,0,0,0.12)",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  backgroundColor:
+                    paymentMethod === "pix" ? "rgba(22,163,74,0.03)" : "#fff",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                <Radio
+                  checked={paymentMethod === "pix"}
+                  size="small"
+                  sx={{ p: 0 }}
+                />
+                <QrCode2Icon fontSize="small" />
+                <Typography variant="body2">Pix</Typography>
+              </Paper>
+            </Grid>
+
+            <Grid item xs={12} md={4}>
+              <Paper
+                onClick={() => setPaymentMethod("boleto")}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  border: "1px solid",
+                  borderColor:
+                    paymentMethod === "boleto" ? "#0ea5e9" : "rgba(0,0,0,0.12)",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  backgroundColor:
+                    paymentMethod === "boleto"
+                      ? "rgba(14,165,233,0.03)"
+                      : "#fff",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                <Radio
+                  checked={paymentMethod === "boleto"}
+                  size="small"
+                  sx={{ p: 0 }}
+                />
+                <ReceiptLongIcon fontSize="small" />
+                <Typography variant="body2">Boleto bancário</Typography>
+              </Paper>
+            </Grid>
+          </Grid>
+
+          {paymentMethod === "card" && (
+            <Box>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 500, mb: 2 }}
+                color="text.secondary"
+              >
+                Preencha os dados do cartão de crédito.
+              </Typography>
+
+              <Grid container spacing={2}>
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    label="Número do cartão"
+                    name="number"
+                    value={cardData.number}
+                    onChange={handleCardChange}
+                  />
+                </Grid>
+                <Grid item xs={6}>
+                  <TextField
+                    fullWidth
+                    label="Validade (MM/AA)"
+                    name="expiry"
+                    value={cardData.expiry}
+                    onChange={handleCardChange}
+                  />
+                </Grid>
+                <Grid item xs={6}>
+                  <TextField
+                    fullWidth
+                    label="CVV"
+                    name="cvv"
+                    value={cardData.cvv}
+                    onChange={handleCardChange}
+                  />
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    label="Nome impresso no cartão"
+                    name="name"
+                    value={cardData.name}
+                    onChange={handleCardChange}
+                  />
+                </Grid>
+              </Grid>
+            </Box>
+          )}
+
+          {paymentMethod !== "card" && (
+            <Typography variant="body2" color="text.secondary">
+              Os dados para{" "}
+              {paymentMethod === "pix" ? "Pix" : "boleto bancário"} serão
+              exibidos após a confirmação do pedido.
+            </Typography>
+          )}
+        </Box>
+      );
+    }
+
+    if (activeStep === 2) {
+      return (
+        <Box>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
+            Revise seus dados
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Confira se está tudo certo antes de finalizar o pagamento.
+          </Typography>
+
+          <Paper
+            variant="outlined"
+            sx={{ p: 2, borderRadius: 2, mb: 2, borderColor: "#e0e0e0" }}
+          >
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 600, mb: 1 }}
+              color="text.secondary"
+            >
+              Dados pessoais
+            </Typography>
+            <Typography variant="body2">{customerData.name}</Typography>
+            <Typography variant="body2">{customerData.email}</Typography>
+            <Typography variant="body2">CPF: {customerData.cpf}</Typography>
+            <Typography variant="body2">Celular: {customerData.phone}</Typography>
+          </Paper>
+
+          <Paper
+            variant="outlined"
+            sx={{ p: 2, borderRadius: 2, borderColor: "#e0e0e0" }}
+          >
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 600, mb: 1 }}
+              color="text.secondary"
+            >
+              Pagamento
+            </Typography>
+            <Typography variant="body2">
+              Método:{" "}
+              {paymentMethod === "card"
+                ? "Cartão de crédito"
+                : paymentMethod === "pix"
+                ? "Pix"
+                : "Boleto bancário"}
+            </Typography>
+          </Paper>
+
+          {paymentMethod === "pix" && (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ mt: 1.5, display: "block" }}
+            >
+              Pagamentos via Pix costumam ser aprovados em poucos minutos.
+            </Typography>
+          )}
+
+          {paymentMethod === "boleto" && (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ mt: 1.5, display: "block" }}
+            >
+              Boletos podem levar até 2 dias úteis para compensar após o
+              pagamento.
+            </Typography>
+          )}
+        </Box>
+      );
+    }
+
+    return null;
+  };
+
+  const canGoNextFromStep0 =
+    customerData.name &&
+    customerData.email &&
+    customerData.cpf &&
+    customerData.phone;
+
+  const canFinish =
+    activeStep === 2 &&
+    customerData.name &&
+    customerData.email &&
+    (paymentMethod !== "card" ||
+      (cardData.number && cardData.name && cardData.expiry && cardData.cvv));
+
+  const paymentMethodLabel =
+    paymentMethod === "card"
+      ? "Cartão de crédito"
+      : paymentMethod === "pix"
+      ? "Pix"
+      : "Boleto bancário";
 
   return (
-    <Container maxWidth="md" sx={{ py: 8 }}>
-      <Box sx={{ display: 'flex', gap: 3, flexDirection: { xs: 'column', md: 'row' } }}>
-        <Box sx={{ flex: 2 }}>
-          <StepCard
-            active={activeStep === 0}
-            completed={activeStep > 0}
-            title={"1 IDENTIFIQUE-SE"}
-            onEdit={activeStep > 0 ? () => setActiveStep(0) : undefined}
-            summary={
-              <Box>
-                <Typography fontWeight={600}>{formData.name}</Typography>
-                <Typography>{formData.email}</Typography>
-                <Typography>CPF/CNPJ {formData.cpfCnpj}</Typography>
-                <Typography>{formData.phone}</Typography>
-              </Box>
-            }
+    <>
+      <EcommTopBar
+        cartCount={0}
+        cartTotal="0,00"
+        activeNavKey="checkout"
+        onNavClick={() => {}}
+        onCartClick={() => {}}
+        onLogoClick={() => navigate("/")}
+        onLoginClick={() => navigate("/login")}
+      />
+
+      <Box
+        sx={{
+          bgcolor: "#f5f5f7",
+          minHeight: "100vh",
+          py: { xs: 4, md: 6 },
+        }}
+      >
+        <Container maxWidth="md">
+          <Box
+            sx={{
+              mb: 3,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 2,
+              flexWrap: "wrap",
+            }}
           >
-            {activeStep === 0 && (
-              <form onSubmit={(e) => { e.preventDefault(); handleNext(); }}>
-                <Grid container spacing={2}>
-                  <Grid item xs={12} md={6}>
-                    <TextField required fullWidth label="Nome Completo" name="name" value={formData.name} onChange={handleInputChange} />
-                  </Grid>
-                  <Grid item xs={12} md={6}>
-                    <TextField required fullWidth label="CPF/CNPJ" name="cpfCnpj" value={formData.cpfCnpj} onChange={handleInputChange} />
-                  </Grid>
-                  <Grid item xs={12} md={6}>
-                    <TextField required fullWidth label="Email" type="email" name="email" value={formData.email} onChange={handleInputChange} />
-                  </Grid>
-                  <Grid item xs={12} md={6}>
-                    <TextField required fullWidth label="Celular/WhatsApp" name="phone" value={formData.phone} onChange={handleInputChange} />
-                  </Grid>
-                  <Grid item xs={12}>
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                      <Button type="submit" variant="contained" size="large">Continuar</Button>
-                    </Box>
-                  </Grid>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+              <IconButton
+                size="small"
+                sx={{ display: { xs: "inline-flex", md: "none" } }}
+                onClick={() => navigate(-1)}
+              >
+                <ArrowBackIcon />
+              </IconButton>
+              <Box>
+                <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                  Checkout
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Finalize sua assinatura com segurança.
+                </Typography>
+              </Box>
+            </Box>
+
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontWeight: 500 }}
+            >
+              Etapa {activeStep + 1} de {steps.length}
+            </Typography>
+          </Box>
+
+          <Paper
+            elevation={0}
+            sx={{
+              borderRadius: 3,
+              border: "1px solid #e0e0e0",
+              boxShadow:
+                "0 18px 45px rgba(15,23,42,0.04), 0 0 0 1px rgba(148,163,184,0.08)",
+              bgcolor: "#ffffff",
+              overflow: "hidden",
+            }}
+          >
+            <Box sx={{ p: { xs: 3, md: 4 } }}>
+              <Stepper activeStep={activeStep} sx={{ mb: 4 }}>
+                {steps.map((label) => (
+                  <Step key={label}>
+                    <StepLabel>{label}</StepLabel>
+                  </Step>
+                ))}
+              </Stepper>
+
+              <Grid container spacing={4} alignItems="flex-start">
+                <Grid item xs={12} md={7}>
+                  {renderStepContent()}
+
+                  {cardError && activeStep === 2 && (
+                    <Typography
+                      variant="caption"
+                      color="error"
+                      sx={{ mt: 1.5, display: "block" }}
+                    >
+                      {cardError}
+                    </Typography>
+                  )}
+
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      mt: 4,
+                    }}
+                  >
+                    <Button
+                      startIcon={<ArrowBackIcon />}
+                      disabled={activeStep === 0}
+                      onClick={handleBack}
+                      sx={{ textTransform: "none" }}
+                    >
+                      Voltar
+                    </Button>
+
+                    {activeStep < steps.length - 1 ? (
+                      <Button
+                        variant="contained"
+                        onClick={handleNext}
+                        disabled={activeStep === 0 && !canGoNextFromStep0}
+                        sx={{
+                          textTransform: "none",
+                          borderRadius: 999,
+                          px: 4,
+                        }}
+                      >
+                        Continuar
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="contained"
+                        color="primary"
+                        onClick={handleFinish}
+                        disabled={!canFinish || loading}
+                        sx={{
+                          textTransform: "none",
+                          borderRadius: 999,
+                          px: 4,
+                        }}
+                      >
+                        {loading ? (
+                          <CircularProgress size={22} color="inherit" />
+                        ) : (
+                          "Finalizar pagamento"
+                        )}
+                      </Button>
+                    )}
+                  </Box>
                 </Grid>
-              </form>
-            )}
-          </StepCard>
 
-          <StepCard
-            active={activeStep === 1}
-            completed={activeStep > 1}
-            title={"2 PAGAMENTO"}
-            onEdit={activeStep > 1 ? () => setActiveStep(1) : undefined}
-            summary={
-              <Box>
-                <Typography>Forma: {paymentMethod === 'CREDIT_CARD' ? 'Cartão de crédito' : paymentMethod === 'PIX' ? 'Pix' : 'Boleto'}</Typography>
-                {paymentMethod === 'CREDIT_CARD' && <Typography>Parcelas: {cardData.installments}</Typography>}
-              </Box>
-            }
-          >
-            {activeStep === 1 && (
-              <Box>
-                <Box>
-                  <PaymentOption
-                    value="CREDIT_CARD"
-                    selected={paymentMethod === 'CREDIT_CARD'}
-                    onClick={() => setPaymentMethod('CREDIT_CARD')}
-                    icon={<Box sx={{ display: 'flex', gap: 1 }}>{bandeiras.map(b => <img key={b.alt} src={b.src} alt={b.alt} width={32} />)}</Box>}
+                <Grid item xs={12} md={5}>
+                  <Paper
+                    variant="outlined"
+                    sx={{
+                      borderRadius: 2,
+                      borderColor: "#e0e0e0",
+                      p: 2.5,
+                      bgcolor: "#fafafa",
+                    }}
                   >
-                    <Typography fontWeight={600}>Cartão de crédito</Typography>
-                  </PaymentOption>
-                  <PaymentOption
-                    value="PIX"
-                    selected={paymentMethod === 'PIX'}
-                    onClick={() => setPaymentMethod('PIX')}
-                    icon={<img src="https://upload.wikimedia.org/wikipedia/commons/0/04/Pix_logo.svg" alt="Pix" width={32} />}
-                    badge={<Box sx={{ bgcolor: '#7B1FA2', color: '#fff', px: 2, py: 0.5, borderRadius: 2, fontWeight: 700, fontSize: 13 }}>5% DE DESCONTO</Box>}
-                  >
-                    <Typography fontWeight={600}>Pix</Typography>
-                  </PaymentOption>
-                  <PaymentOption
-                    value="BOLETO"
-                    selected={paymentMethod === 'BOLETO'}
-                    onClick={() => setPaymentMethod('BOLETO')}
-                    icon={<img src="https://upload.wikimedia.org/wikipedia/commons/9/9a/Boleto_logo.svg" alt="Boleto" width={32} />}
-                  >
-                    <Typography fontWeight={600}>Boleto</Typography>
-                  </PaymentOption>
-                </Box>
-                {paymentMethod === 'CREDIT_CARD' && (
-                  <Box sx={{ mt: 3, mb: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <CreditCardPreview
-                      number={cardData.number.replace(/(\d{4})(?=\d)/g, '$1 ')}
-                      name={cardData.name.toUpperCase()}
-                      expiry={cardData.expiry}
-                    />
-                    <Grid container spacing={2} sx={{ maxWidth: 400 }}>
-                      <Grid item xs={12}>
-                        <TextField required fullWidth label="Número do cartão" value={cardData.number} onChange={e => setCardData({ ...cardData, number: e.target.value })} />
-                      </Grid>
-                      <Grid item xs={6}>
-                        <TextField required fullWidth label="Validade (MM/AA)" value={cardData.expiry} onChange={e => setCardData({ ...cardData, expiry: e.target.value })} />
-                      </Grid>
-                      <Grid item xs={6}>
-                        <TextField required fullWidth label="CVV" value={cardData.cvv} onChange={e => setCardData({ ...cardData, cvv: e.target.value })} />
-                      </Grid>
-                      <Grid item xs={12}>
-                        <TextField required fullWidth label="Nome do titular" value={cardData.name} onChange={e => setCardData({ ...cardData, name: e.target.value })} />
-                      </Grid>
-                      <Grid item xs={12}>
-                        <TextField required fullWidth label="CPF do titular" value={cardData.cpf} onChange={e => setCardData({ ...cardData, cpf: e.target.value })} />
-                      </Grid>
-                      <Grid item xs={12}>
-                        <TextField required fullWidth label="Nº de Parcelas" type="number" value={cardData.installments} onChange={e => setCardData({ ...cardData, installments: e.target.value })} />
-                      </Grid>
-                    </Grid>
-                  </Box>
-                )}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
-                  <Button variant="outlined" onClick={handleBack}>Voltar</Button>
-                  <Button variant="contained" onClick={handleNext}>Continuar</Button>
-                </Box>
-              </Box>
-            )}
-          </StepCard>
+                    <Typography
+                      variant="subtitle2"
+                      sx={{ fontWeight: 600, mb: 0.5 }}
+                    >
+                      Resumo do pedido
+                    </Typography>
 
-          <StepCard
-            active={activeStep === 2}
-            completed={false}
-            title={"3 RESUMO"}
-          >
-            {activeStep === 2 && (
-              <Box>
-                <Typography variant="h6" gutterBottom>Resumo do Pedido</Typography>
-                <Box sx={{ mb: 2, p: 2, bgcolor: '#f5f5f5', borderRadius: 2 }}>
-                  <Typography variant="subtitle1">Plano Selecionado: {planData.tag}</Typography>
-                  <Typography variant="body2" color="text.secondary">{planData.description}</Typography>
-                  <Typography variant="h5" color="primary">{planData.price || 'Gratuito'} {planData.period && <span style={{ fontSize: '1rem' }}>{planData.period}</span>}</Typography>
-                  <Box sx={{ mt: 2 }}>
-                    <Typography variant="subtitle2">Recursos Incluídos:</Typography>
-                    {planData.features.map((feature, index) => (
-                      <Typography key={index} variant="body2" color="text.secondary">• {feature}</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                      {MOCK_PLAN.name}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ mb: 2 }}
+                    >
+                      {MOCK_PLAN.description}
+                    </Typography>
+
+                    <Divider sx={{ my: 2 }} />
+
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ mb: 0.5 }}
+                    >
+                      Inclui:
+                    </Typography>
+                    {MOCK_PLAN.features.map((f, i) => (
+                      <Typography key={i} variant="body2">
+                        • {f}
+                      </Typography>
                     ))}
-                  </Box>
+
+                    <Divider sx={{ my: 2 }} />
+
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        mb: 1,
+                      }}
+                    >
+                      <Typography variant="body2" color="text.secondary">
+                        Forma de pagamento
+                      </Typography>
+                      <Typography variant="body2">{paymentMethodLabel}</Typography>
+                    </Box>
+
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        mb: 0.5,
+                      }}
+                    >
+                      <Typography variant="body2" color="text.secondary">
+                        Total
+                      </Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                        {formatCurrency(MOCK_PLAN.price)}{" "}
+                        <Typography
+                          component="span"
+                          variant="body2"
+                          color="text.secondary"
+                        >
+                          {MOCK_PLAN.period}
+                        </Typography>
+                      </Typography>
+                    </Box>
+
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ mt: 1, display: "block" }}
+                    >
+                      Cobrança recorrente. Você pode cancelar quando quiser.
+                    </Typography>
+                  </Paper>
+                </Grid>
+              </Grid>
+            </Box>
+
+            {/* faixa inferior: Asaas + segurança */}
+            <Box
+              sx={{
+                bgcolor: "#0130b9",
+                px: { xs: 3, md: 4 },
+                py: 1.5,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 2,
+                flexWrap: "wrap",
+              }}
+            >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+                <LockOutlinedIcon
+                  sx={{ color: "rgba(255,255,255,0.9)", fontSize: 20 }}
+                />
+                <Box>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "rgba(255,255,255,0.92)", fontWeight: 500 }}
+                  >
+                    Pagamento processado com segurança pela Asaas
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "rgba(255,255,255,0.7)", display: "block" }}
+                  >
+                    Plataforma especializada em cobranças online e assinaturas.
+                  </Typography>
                 </Box>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
-                  <Button variant="outlined" onClick={handleBack}>Voltar</Button>
-                  <Button variant="contained" color="success" onClick={handleSubmit} disabled={loading}>
-                    {loading ? <CircularProgress size={24} color="inherit" /> : 'Finalizar Compra'}
-                  </Button>
-                </Box>
-                {error && (
-                  <Alert severity="error" sx={{ mt: 3 }}>{error}</Alert>
-                )}
               </Box>
-            )}
-          </StepCard>
-        </Box>
-        {/* Resumo do pedido ao lado, se quiser pode manter aqui */}
+
+              <Box
+                sx={{
+                  width: 96,
+                  height: 24,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <img
+                  src={ASAAS_LOGO}
+                  alt="Asaas"
+                  style={{
+                    maxWidth: "100%",
+                    maxHeight: "100%",
+                    objectFit: "contain",
+                  }}
+                />
+              </Box>
+            </Box>
+          </Paper>
+        </Container>
       </Box>
-    </Container>
+
+      <Footer />
+    </>
   );
 };
 
-export default CheckoutPage; 
+export default CheckoutPage;

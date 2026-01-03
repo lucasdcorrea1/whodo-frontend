@@ -1,3 +1,5 @@
+// src/pages/tracking-calendar/index.jsx
+
 import React, { useState, useEffect } from 'react';
 import {
   Paper,
@@ -12,33 +14,15 @@ import {
   Chip,
   CircularProgress,
   Alert,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
   Button,
   Divider,
   TextField,
-  IconButton,
-  Tooltip,
   List,
   ListItem,
   ListItemText,
   ListItemAvatar,
+  InputAdornment,
 } from '@mui/material';
-
-import { ViewState } from '@devexpress/dx-react-scheduler';
-
-import {
-  Scheduler,
-  WeekView,
-  Appointments,
-  AppointmentTooltip,
-  Toolbar,
-  DateNavigator,
-  TodayButton,
-  CurrentTimeIndicator
-} from '@devexpress/dx-react-scheduler-material-ui';
 
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import PersonIcon from '@mui/icons-material/Person';
@@ -48,20 +32,23 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import DateRangeIcon from '@mui/icons-material/DateRange';
 import ViewWeekIcon from '@mui/icons-material/ViewWeek';
 import ListAltIcon from '@mui/icons-material/ListAlt';
-import Autocomplete from '@mui/material/Autocomplete';
-import InputAdornment from '@mui/material/InputAdornment';
 import SearchIcon from '@mui/icons-material/Search';
+import Autocomplete from '@mui/material/Autocomplete';
 
 import { useAuth } from 'contexts/auth-reducer/auth';
 import UserService from 'services/UserService';
-import KanbanService from 'services/KanbanService';
 import { toast } from 'react-toastify';
 import WebSocketService from 'services/WebSocketService';
-import CustomToast from 'components/third-party/CustomToast/CustomToast';
 import TrackingService from 'services/TrackingService';
 
 const TrackingTimeCard = ({ title, time, icon, color = 'primary' }) => (
-  <Card sx={{ height: '100%', transition: 'transform 0.3s', '&:hover': { transform: 'translateY(-5px)' } }}>
+  <Card
+    sx={{
+      height: '100%',
+      transition: 'transform 0.3s',
+      '&:hover': { transform: 'translateY(-5px)' },
+    }}
+  >
     <CardContent>
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
         {icon}
@@ -83,7 +70,7 @@ const UserAutocompleteFilter = ({ users, selectedUser, onUserChange, isAdmin }) 
     <Autocomplete
       options={users}
       getOptionLabel={(user) => user.profile?.full_name || user.username || ''}
-      value={users.find(u => u.id === selectedUser) || null}
+      value={users.find((u) => u.id === selectedUser) || null}
       onChange={(_, newValue) => onUserChange(newValue ? newValue.id : null)}
       isOptionEqualToValue={(option, value) => option.id === value.id}
       noOptionsText="Nenhum usuário encontrado"
@@ -113,15 +100,38 @@ const UserAutocompleteFilter = ({ users, selectedUser, onUserChange, isAdmin }) 
             {!user.profile?.image_profile && <PersonIcon fontSize="small" />}
           </Avatar>
           <Box>
-            <Typography variant="body2" fontWeight={500}>{user.profile?.full_name || user.username}</Typography>
-            <Typography variant="caption" color="text.secondary">{user.email}</Typography>
+            <Typography variant="body2" fontWeight={500}>
+              {user.profile?.full_name || user.username}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {user.email}
+            </Typography>
           </Box>
-          {user.roles?.some(r => r.name === 'super.admin') && (
-            <Chip label="Super Admin" size="small" sx={{ ml: 1, background: 'linear-gradient(90deg, #FFD700 0%, #FFF8DC 100%)', color: '#000', fontWeight: 'bold' }} />
+          {user.roles?.some((r) => r.name === 'super.admin') && (
+            <Chip
+              label="Super Admin"
+              size="small"
+              sx={{
+                ml: 1,
+                background: 'linear-gradient(90deg, #FFD700 0%, #FFF8DC 100%)',
+                color: '#000',
+                fontWeight: 'bold',
+              }}
+            />
           )}
-          {user.roles?.some(r => r.name === 'admin') && !user.roles?.some(r => r.name === 'super.admin') && (
-            <Chip label="Administrador" size="small" sx={{ ml: 1, background: 'linear-gradient(90deg, #e3f2fd 0%, #bbdefb 100%)', color: '#1976d2', fontWeight: 'bold' }} />
-          )}
+          {user.roles?.some((r) => r.name === 'admin') &&
+            !user.roles?.some((r) => r.name === 'super.admin') && (
+              <Chip
+                label="Administrador"
+                size="small"
+                sx={{
+                  ml: 1,
+                  background: 'linear-gradient(90deg, #e3f2fd 0%, #bbdefb 100%)',
+                  color: '#1976d2',
+                  fontWeight: 'bold',
+                }}
+              />
+            )}
         </li>
       )}
       sx={{ minWidth: 260, maxWidth: 350 }}
@@ -140,7 +150,7 @@ const getWeekStart = (date) => {
 
 const getWeekEnd = (weekStart) => {
   const result = new Date(weekStart);
-  result.setDate(result.getDate() + 4); 
+  result.setDate(result.getDate() + 4);
   result.setHours(23, 59, 59, 999);
   return result;
 };
@@ -171,117 +181,6 @@ const DateFilter = ({ selectedDate, onDateChange }) => {
   );
 };
 
-const AppointmentContent = ({ appointmentData }) => {
-  if (!appointmentData) return null;
-
-  const duration = appointmentData.totalTimeMinutes || 0;
-  const hours = Math.floor(duration / 60);
-  const minutes = Math.round(duration % 60);
-  
-  const formatDuration = (hours, minutes) => {
-    if (hours >= 24) {
-      const days = Math.floor(hours / 24);
-      const remainingHours = hours % 24;
-      return `${days}d ${remainingHours}h ${minutes}m`;
-    }
-    return `${hours}h ${minutes}m`;
-  };
-  
-  return (
-    <Box sx={{ p: 1 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-        <Avatar 
-          sx={{ width: 24, height: 24, fontSize: '0.75rem' }}
-          alt={appointmentData.user?.username || 'Usuário'}
-        >
-          {appointmentData.user?.username?.charAt(0) || 'U'}
-        </Avatar>
-        <Typography variant="subtitle2" noWrap sx={{ flex: 1 }}>
-          {appointmentData.title || 'Sem título'}
-        </Typography>
-      </Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <AccessTimeIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
-        <Typography variant="caption" color="text.secondary">
-          {formatDuration(hours, minutes)}
-        </Typography>
-        <Chip 
-          label={appointmentData.status === 'active' ? 'Em andamento' : 'Concluído'} 
-          size="small"
-          color={appointmentData.status === 'active' ? 'warning' : 'success'}
-          sx={{ ml: 'auto', height: 20 }}
-        />
-      </Box>
-    </Box>
-  );
-};
-
-const AppointmentTooltipContent = ({ appointmentData }) => {
-  if (!appointmentData) return null;
-
-  const duration = appointmentData.totalTimeMinutes || 0;
-  const hours = Math.floor(duration / 60);
-  const minutes = Math.round(duration % 60);
-
-  const formatDuration = (hours, minutes) => {
-    if (hours >= 24) {
-      const days = Math.floor(hours / 24);
-      const remainingHours = hours % 24;
-      return `${days}d ${remainingHours}h ${minutes}m`;
-    }
-    return `${hours}h ${minutes}m`;
-  };
-
-  return (
-    <Box sx={{ p: 2 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        <Avatar 
-          sx={{ width: 40, height: 40 }}
-          alt={appointmentData.user?.username || 'Usuário'}
-        >
-          {appointmentData.user?.username?.charAt(0) || 'U'}
-        </Avatar>
-        <Box>
-          <Typography variant="subtitle1" fontWeight="bold">
-            {appointmentData.user?.username || 'Usuário'}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {appointmentData.title || 'Sem título'}
-          </Typography>
-        </Box>
-      </Box>
-
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <CalendarTodayIcon sx={{ color: 'text.secondary' }} />
-          <Typography variant="body2">
-            Início: {appointmentData.startDate?.toLocaleString() || 'N/A'}
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <CalendarTodayIcon sx={{ color: 'text.secondary' }} />
-          <Typography variant="body2">
-            Fim: {appointmentData.status === 'active' ? 'Em andamento' : appointmentData.endDate?.toLocaleString() || 'N/A'}
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <AccessTimeIcon sx={{ color: 'text.secondary' }} />
-          <Typography variant="body2">
-            Duração: {formatDuration(hours, minutes)}
-          </Typography>
-        </Box>
-      </Box>
-
-      <Chip 
-        label={appointmentData.status === 'active' ? 'Em andamento' : 'Concluído'} 
-        size="small"
-        color={appointmentData.status === 'active' ? 'warning' : 'success'}
-        sx={{ mt: 2 }}
-      />
-    </Box>
-  );
-};
-
 const TrackingHistoryList = ({ data, loading }) => {
   if (loading) {
     return (
@@ -292,9 +191,7 @@ const TrackingHistoryList = ({ data, loading }) => {
   }
 
   if (data.length === 0) {
-    return (
-      <Alert severity="info">Nenhum registro de tracking encontrado</Alert>
-    );
+    return <Alert severity="info">Nenhum registro de tracking encontrado</Alert>;
   }
 
   const formatDateTime = (date) => {
@@ -303,14 +200,14 @@ const TrackingHistoryList = ({ data, loading }) => {
       month: '2-digit',
       year: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
     });
   };
 
   const formatDuration = (minutes) => {
     const hours = Math.floor(minutes / 60);
     const mins = Math.round(minutes % 60);
-    
+
     if (hours >= 24) {
       const days = Math.floor(hours / 24);
       const remainingHours = hours % 24;
@@ -323,20 +220,20 @@ const TrackingHistoryList = ({ data, loading }) => {
     <List sx={{ width: '100%', bgcolor: 'background.paper' }}>
       {data.map((item, index) => (
         <React.Fragment key={item.id}>
-          <ListItem 
+          <ListItem
             alignItems="flex-start"
-            sx={{ 
+            sx={{
               '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' },
               borderRadius: 1,
-              mb: 1
+              mb: 1,
             }}
           >
             <ListItemAvatar>
-              <Avatar 
-                sx={{ 
+              <Avatar
+                sx={{
                   bgcolor: item.status === 'active' ? 'warning.main' : 'success.main',
                   width: 40,
-                  height: 40
+                  height: 40,
                 }}
               >
                 {item.user?.username?.charAt(0) || 'U'}
@@ -348,8 +245,8 @@ const TrackingHistoryList = ({ data, loading }) => {
                   <Typography variant="subtitle1" component="span">
                     {item.user?.username || 'Usuário'}
                   </Typography>
-                  <Chip 
-                    label={item.status === 'active' ? 'Em andamento' : 'Concluído'} 
+                  <Chip
+                    label={item.status === 'active' ? 'Em andamento' : 'Concluído'}
                     color={item.status === 'active' ? 'warning' : 'success'}
                     size="small"
                   />
@@ -360,7 +257,14 @@ const TrackingHistoryList = ({ data, loading }) => {
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                     {item.title}
                   </Typography>
-                  <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 0.5, sm: 2 }, mt: 1 }}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      flexDirection: { xs: 'column', sm: 'row' },
+                      gap: { xs: 0.5, sm: 2 },
+                      mt: 1,
+                    }}
+                  >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                       <CalendarTodayIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
                       <Typography variant="body2" color="text.secondary">
@@ -370,7 +274,10 @@ const TrackingHistoryList = ({ data, loading }) => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                       <CalendarTodayIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
                       <Typography variant="body2" color="text.secondary">
-                        Fim: {item.status === 'active' ? 'Em andamento' : formatDateTime(item.endDate)}
+                        Fim:{' '}
+                        {item.status === 'active'
+                          ? 'Em andamento'
+                          : formatDateTime(item.endDate)}
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -400,33 +307,28 @@ const TrackingCalendar = () => {
   const [users, setUsers] = useState([]);
   const [trackingData, setTrackingData] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [dailyTotal, setDailyTotal] = useState(0);
   const [weeklyTotal, setWeeklyTotal] = useState(0);
   const [selectedDateTotal, setSelectedDateTotal] = useState(0);
-  const [infoMessage, setInfoMessage] = useState(null);
-  
+
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [showFilters, setShowFilters] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [currentViewDate, setCurrentViewDate] = useState(new Date());
-  
+
   useEffect(() => {
     const today = new Date();
     setSelectedDate(today);
-    setCurrentViewDate(today);
   }, []);
 
   const fetchTrackingData = async () => {
     if (isLoading) return;
-    
+
     setIsLoading(true);
     setLoading(true);
-    setInfoMessage(null);
-    
+
     try {
       let userIdToFetch = null;
-      
+
       if (isAdmin) {
         userIdToFetch = selectedUser;
       } else {
@@ -439,7 +341,7 @@ const TrackingCalendar = () => {
       if (selectedDate) {
         const weekStart = getWeekStart(selectedDate);
         startDate = formatDateForBackend(weekStart);
-        
+
         const weekEnd = getWeekEnd(weekStart);
         endDate = formatDateForBackend(weekEnd);
       }
@@ -447,7 +349,7 @@ const TrackingCalendar = () => {
       const response = await TrackingService.getTrackingSessions({
         startDate,
         endDate,
-        userId: userIdToFetch
+        userId: userIdToFetch,
       });
 
       const sessions = response?.sessions || [];
@@ -455,7 +357,7 @@ const TrackingCalendar = () => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      const dailyData = sessions.filter(item => {
+      const dailyData = sessions.filter((item) => {
         if (!item?.startTime) return false;
         const itemDate = new Date(item.startTime);
         itemDate.setHours(0, 0, 0, 0);
@@ -465,13 +367,13 @@ const TrackingCalendar = () => {
       const weekStart = getWeekStart(selectedDate);
       const weekEnd = getWeekEnd(weekStart);
 
-      const weeklyData = sessions.filter(item => {
+      const weeklyData = sessions.filter((item) => {
         if (!item?.startTime) return false;
         const itemDate = new Date(item.startTime);
         return itemDate >= weekStart && itemDate <= weekEnd;
       });
 
-      const selectedDateData = sessions.filter(item => {
+      const selectedDateData = sessions.filter((item) => {
         if (!item?.startTime) return false;
         const itemDate = new Date(item.startTime);
         itemDate.setHours(0, 0, 0, 0);
@@ -501,13 +403,14 @@ const TrackingCalendar = () => {
       setSelectedDateTotal(selectedDateTotalMinutes);
 
       const calendarData = sessions
-        .filter(item => item?.startTime)
-        .map(item => {
+        .filter((item) => item?.startTime)
+        .map((item) => {
           const startDate = new Date(item.startTime);
           const endDate = item.endTime ? new Date(item.endTime) : new Date();
-          
-          const finalEndDate = endDate > startDate ? endDate : new Date(startDate.getTime() + 24 * 60 * 60 * 1000);
-          
+
+          const finalEndDate =
+            endDate > startDate ? endDate : new Date(startDate.getTime() + 24 * 60 * 60 * 1000);
+
           return {
             id: item.id,
             title: `Card #${item.entityId || 'N/A'}`,
@@ -518,7 +421,7 @@ const TrackingCalendar = () => {
             totalTimeMinutes: item.totalTimeMinutes || 0,
             status: item.status || 'completed',
             entityId: item.entityId,
-            entityType: item.entityType
+            entityType: item.entityType,
           };
         });
 
@@ -526,7 +429,6 @@ const TrackingCalendar = () => {
       setLoading(false);
     } catch (err) {
       console.error('Erro ao carregar dados de tracking:', err);
-      setError('Erro ao carregar dados de tracking');
       setLoading(false);
     } finally {
       setIsLoading(false);
@@ -539,26 +441,17 @@ const TrackingCalendar = () => {
       const users = await UserService.getUsers();
       setUsers(users);
 
-      if (selectedUser && !users.some(user => user.id === selectedUser)) {
+      if (selectedUser && !users.some((user) => user.id === selectedUser)) {
         setSelectedUser(null);
         toast.error('O usuário selecionado não existe mais.', {
           icon: false,
           stacked: true,
-          autoClose: 5000
+          autoClose: 5000,
         });
       }
     } catch (error) {
       console.error('Erro ao buscar usuários:', error);
     }
-  };
-
-  const handleUserChange = (event) => {
-    const userId = event.target.value;
-    setSelectedUser(userId);
-  };
-
-  const handleUserSelect = (user) => {
-    setSelectedUser(user.id);
   };
 
   const handleFetchAll = () => {
@@ -571,7 +464,6 @@ const TrackingCalendar = () => {
 
   const handleDateChange = (newDate) => {
     setSelectedDate(newDate);
-    setCurrentViewDate(newDate);
   };
 
   const handleRefresh = () => {
@@ -587,15 +479,15 @@ const TrackingCalendar = () => {
   }, [selectedUser, selectedDate]);
 
   useEffect(() => {
-    const hasActiveSessions = trackingData.some(item => item.status === 'active');
-    
+    const hasActiveSessions = trackingData.some((item) => item.status === 'active');
+
     if (hasActiveSessions) {
       const interval = setInterval(() => {
         const now = new Date();
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        const dailyData = trackingData.filter(item => {
+        const dailyData = trackingData.filter((item) => {
           const itemDate = new Date(item.startDate);
           itemDate.setHours(0, 0, 0, 0);
           return itemDate.getTime() === today.getTime();
@@ -604,12 +496,12 @@ const TrackingCalendar = () => {
         const weekStart = getWeekStart(selectedDate);
         const weekEnd = getWeekEnd(weekStart);
 
-        const weeklyData = trackingData.filter(item => {
+        const weeklyData = trackingData.filter((item) => {
           const itemDate = new Date(item.startDate);
           return itemDate >= weekStart && itemDate <= weekEnd;
         });
 
-        const selectedDateData = trackingData.filter(item => {
+        const selectedDateData = trackingData.filter((item) => {
           const itemDate = new Date(item.startDate);
           itemDate.setHours(0, 0, 0, 0);
           const selectedDateObj = new Date(selectedDate);
@@ -642,19 +534,27 @@ const TrackingCalendar = () => {
   }, []);
 
   useEffect(() => {
-    const handleGeneralNotification = (card) => {
+    const handleGeneralNotification = () => {
       fetchTrackingData();
     };
 
     try {
       if (isAdmin || isSuperAdmin) {
-        WebSocketService.connect('admin', {
-          role: 'task-notification'
-        }, fetchTrackingData);
+        WebSocketService.connect(
+          'admin',
+          {
+            role: 'task-notification',
+          },
+          fetchTrackingData
+        );
       } else {
-        WebSocketService.connect('geral-user', {
-          role: 'task-notification'
-        }, handleGeneralNotification);
+        WebSocketService.connect(
+          'geral-user',
+          {
+            role: 'task-notification',
+          },
+          handleGeneralNotification
+        );
       }
       console.log('WebSocket para notificações do calendário conectado');
     } catch (error) {
@@ -662,29 +562,28 @@ const TrackingCalendar = () => {
       toast.error('Erro ao conectar aos serviços de notificação', {
         icon: false,
         stacked: true,
-        autoClose: 5000
+        autoClose: 5000,
       });
     }
 
     return () => {
-      WebSocketService.disconnect('admin', {role: 'task-notification'});
-      WebSocketService.disconnect('geral-user', {role: 'task-notification'});
+      WebSocketService.disconnect('admin', { role: 'task-notification' });
+      WebSocketService.disconnect('geral-user', { role: 'task-notification' });
     };
   }, []);
 
   return (
     <Box sx={{ p: 3 }}>
-      <Paper elevation={0} sx={{ p: 3, mb: 3, bgcolor: 'background.default', border: '1px solid #e0e0e0' }}>
+      <Paper
+        elevation={0}
+        sx={{ p: 3, mb: 3, bgcolor: 'background.default', border: '1px solid #e0e0e0' }}
+      >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
           <Typography variant="h5" component="h1">
             Registro de Horas
           </Typography>
           <Box sx={{ display: 'flex', gap: 2 }}>
-            <Button
-              variant="outlined"
-              startIcon={<FilterListIcon />}
-              onClick={toggleFilters}
-            >
+            <Button variant="outlined" startIcon={<FilterListIcon />} onClick={toggleFilters}>
               Filtros
             </Button>
             <Button
@@ -699,19 +598,24 @@ const TrackingCalendar = () => {
         </Box>
 
         <Paper sx={{ p: 2, mb: 3, display: showFilters ? 'block' : 'none' }}>
-          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, mb: 2, alignItems: 'center' }}>
-            <UserAutocompleteFilter 
-              users={users} 
-              selectedUser={selectedUser} 
-              onUserChange={setSelectedUser} 
-              isAdmin={isAdmin} 
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', md: 'row' },
+              gap: 2,
+              mb: 2,
+              alignItems: 'center',
+            }}
+          >
+            <UserAutocompleteFilter
+              users={users}
+              selectedUser={selectedUser}
+              onUserChange={setSelectedUser}
+              isAdmin={isAdmin}
             />
-            <DateFilter 
-              selectedDate={selectedDate}
-              onDateChange={handleDateChange}
-            />
-            <Button 
-              variant="outlined" 
+            <DateFilter selectedDate={selectedDate} onDateChange={handleDateChange} />
+            <Button
+              variant="outlined"
               onClick={handleFetchAll}
               disabled={loading}
               sx={{ height: 40, minWidth: 120 }}
@@ -751,27 +655,27 @@ const TrackingCalendar = () => {
         </Tabs>
 
         {activeTab === 0 ? (
-          <Box sx={{ height: 600 }}>
-            <Scheduler
-              data={trackingData}
-              height="100%"
-            >
-              <ViewState
-                currentDate={currentViewDate}
-                onCurrentDateChange={handleDateChange}
-              />
-              <WeekView />
-              <Appointments
-                appointmentContentComponent={AppointmentContent}
-              />
-              <AppointmentTooltip
-                contentComponent={AppointmentTooltipContent}
-              />
-              <Toolbar />
-              <DateNavigator />
-              <TodayButton />
-              <CurrentTimeIndicator />
-            </Scheduler>
+          <Box
+            sx={{
+              height: 400,
+              borderRadius: 2,
+              border: '1px dashed #e0e0e0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexDirection: 'column',
+              color: 'text.secondary',
+              textAlign: 'center',
+              px: 2,
+            }}
+          >
+            <CalendarTodayIcon sx={{ fontSize: 40, mb: 1, color: 'text.disabled' }} />
+            <Typography variant="subtitle1" sx={{ mb: 0.5 }}>
+              Visualização em calendário em breve
+            </Typography>
+            <Typography variant="body2">
+              Por enquanto, use a aba de lista para acompanhar os registros de horas.
+            </Typography>
           </Box>
         ) : (
           <TrackingHistoryList data={trackingData} loading={loading} />
@@ -781,4 +685,4 @@ const TrackingCalendar = () => {
   );
 };
 
-export default TrackingCalendar; 
+export default TrackingCalendar;

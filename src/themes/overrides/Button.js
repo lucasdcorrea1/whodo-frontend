@@ -102,7 +102,10 @@ export default function Button(theme) {
       },
       styleOverrides: {
         root: {
+          position: 'relative',
           fontWeight: 400,
+          borderRadius: 999,            // mais “pill”
+          overflow: 'hidden',           // esconde o overlay quadrado
           '&::after': {
             content: '""',
             display: 'block',
@@ -111,20 +114,21 @@ export default function Button(theme) {
             top: 0,
             width: '100%',
             height: '100%',
-            borderRadius: 4,
+            borderRadius: 'inherit',    // 👈 pega o mesmo raio do botão
             opacity: 0,
-            transition: 'all 0.5s'
+            transition: 'opacity 0.3s ease, box-shadow 0.3s ease'
           },
 
           '&:active::after': {
             position: 'absolute',
-            borderRadius: 4,
             left: 0,
             top: 0,
+            borderRadius: 'inherit',    // 👈 mantém arredondado no clique
             opacity: 1,
-            transition: '0s'
+            transition: 'opacity 0s, box-shadow 0s'
           }
         },
+
         contained: {
           ...disabledStyle
         },
