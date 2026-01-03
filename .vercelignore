@@ -1,0 +1,38 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+build
+
+# Local env files
+.env*.local
+.env
+
+# Git
+.git
+.gitignore
+
+# CI/CD
+.gitlab-ci.yml
+Dockerfile
+nginx.conf
+docker-compose.yml
+
+# Editor
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Testing
+coverage
+.nyc_output
