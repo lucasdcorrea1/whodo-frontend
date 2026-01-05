@@ -204,7 +204,7 @@ export default function DentistsHero({ onScheduleClick }) {
                 },
               }}
             >
-              Transforme Seu Sorriso em{' '}
+              Seu Sorriso dos Sonhos em{' '}
               <Box
                 component="span"
                 sx={{
