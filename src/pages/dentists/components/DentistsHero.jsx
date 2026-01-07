@@ -97,7 +97,7 @@ export default function DentistsHero({ onScheduleClick }) {
         minHeight: { xs: '85vh', md: '90vh' },
         display: 'flex',
         alignItems: 'center',
-        background: 'linear-gradient(135deg, #f8fffe 0%, #e6fffd 100%)',
+        background: 'linear-gradient(135deg, #ffffff 0%, #f0fdfc 50%, #e6f7f6 100%)',
         overflow: 'hidden',
         pt: { xs: 4, md: 6 },
         pb: { xs: 6, md: 8 },
@@ -112,12 +112,12 @@ export default function DentistsHero({ onScheduleClick }) {
           width: 500,
           height: 500,
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(13,183,180,0.15) 0%, rgba(13,183,180,0) 70%)',
-          filter: 'blur(60px)',
+          background: 'radial-gradient(circle, rgba(6,182,212,0.2) 0%, rgba(6,182,212,0) 70%)',
+          filter: 'blur(80px)',
           animation: 'pulse 8s ease-in-out infinite',
           '@keyframes pulse': {
-            '0%, 100%': { transform: 'scale(1)', opacity: 0.5 },
-            '50%': { transform: 'scale(1.2)', opacity: 0.8 },
+            '0%, 100%': { transform: 'scale(1)', opacity: 0.6 },
+            '50%': { transform: 'scale(1.2)', opacity: 0.9 },
           },
         }}
       />
@@ -129,8 +129,8 @@ export default function DentistsHero({ onScheduleClick }) {
           width: 600,
           height: 600,
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(22,160,133,0.12) 0%, rgba(22,160,133,0) 70%)',
-          filter: 'blur(80px)',
+          background: 'radial-gradient(circle, rgba(14,165,233,0.15) 0%, rgba(14,165,233,0) 70%)',
+          filter: 'blur(100px)',
           animation: 'float 10s ease-in-out infinite',
           '@keyframes float': {
             '0%, 100%': { transform: 'translateY(0px)' },
@@ -145,11 +145,16 @@ export default function DentistsHero({ onScheduleClick }) {
             display: 'flex',
             flexDirection: { xs: 'column', md: 'row' },
             alignItems: 'center',
-            gap: { xs: 4, md: 6 },
+            gap: { xs: 5, sm: 6, md: 6, lg: 8 },
           }}
         >
           {/* LADO ESQUERDO - Conteúdo */}
-          <Box sx={{ flex: 1, textAlign: { xs: 'center', md: 'left' }, order: { xs: 2, md: 1 } }}>
+          <Box sx={{
+            flex: 1,
+            textAlign: { xs: 'center', md: 'left' },
+            order: { xs: 2, md: 1 },
+            px: { xs: 1, sm: 2, md: 0 },
+          }}>
             {/* Badge de Destaque */}
             <Box
               sx={{
@@ -160,8 +165,8 @@ export default function DentistsHero({ onScheduleClick }) {
                 py: 1,
                 mb: 3,
                 borderRadius: 999,
-                background: 'rgba(13, 183, 180, 0.1)',
-                border: '1px solid rgba(13, 183, 180, 0.2)',
+                background: 'linear-gradient(135deg, rgba(6,182,212,0.15) 0%, rgba(14,165,233,0.1) 100%)',
+                border: '2px solid rgba(6,182,212,0.3)',
                 animation: 'slideDown 0.6s ease-out',
                 '@keyframes slideDown': {
                   from: { opacity: 0, transform: 'translateY(-20px)' },
@@ -169,12 +174,12 @@ export default function DentistsHero({ onScheduleClick }) {
                 },
               }}
             >
-              <LocalOfferIcon sx={{ fontSize: 18, color: '#0db7b4' }} />
+              <LocalOfferIcon sx={{ fontSize: 18, color: '#0891b2' }} />
               <Typography
                 sx={{
                   fontSize: 13,
                   fontWeight: 700,
-                  color: '#0db7b4',
+                  color: '#0891b2',
                   textTransform: 'uppercase',
                   letterSpacing: 0.5,
                 }}
@@ -188,11 +193,11 @@ export default function DentistsHero({ onScheduleClick }) {
               variant="h1"
               sx={{
                 fontWeight: 900,
-                fontSize: { xs: 42, sm: 52, md: 62, lg: 72 },
-                lineHeight: 1.1,
-                letterSpacing: -2,
-                mb: 2.5,
-                background: 'linear-gradient(135deg, #1a1a2e 0%, #0db7b4 100%)',
+                fontSize: { xs: 36, sm: 48, md: 56, lg: 68 },
+                lineHeight: 1.15,
+                letterSpacing: { xs: -1, md: -2 },
+                mb: { xs: 2, md: 2.5 },
+                background: 'linear-gradient(135deg, #0f172a 0%, #0891b2 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
                 animation: 'fadeIn 0.8s ease-out',
@@ -206,7 +211,7 @@ export default function DentistsHero({ onScheduleClick }) {
               <Box
                 component="span"
                 sx={{
-                  background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
+                  background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                   position: 'relative',
@@ -218,7 +223,7 @@ export default function DentistsHero({ onScheduleClick }) {
                     left: 0,
                     right: 0,
                     height: 12,
-                    background: 'rgba(13, 183, 180, 0.2)',
+                    background: 'rgba(6,182,212,0.25)',
                     zIndex: -1,
                     borderRadius: 2,
                   },
@@ -270,12 +275,12 @@ export default function DentistsHero({ onScheduleClick }) {
                     },
                   }}
                 >
-                  <CheckCircleIcon sx={{ fontSize: 24, color: '#0db7b4' }} />
+                  <CheckCircleIcon sx={{ fontSize: 24, color: '#0891b2' }} />
                   <Typography
                     sx={{
                       fontSize: 16,
                       fontWeight: 600,
-                      color: '#1a1a2e',
+                      color: '#0f172a',
                     }}
                   >
                     {benefit}
@@ -287,10 +292,11 @@ export default function DentistsHero({ onScheduleClick }) {
             {/* CTAs */}
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
-              spacing={2}
+              spacing={{ xs: 2, sm: 2.5 }}
               sx={{
                 mb: 4,
                 justifyContent: { xs: 'center', md: 'flex-start' },
+                width: { xs: '100%', sm: 'auto' },
               }}
             >
               <Button
@@ -298,16 +304,17 @@ export default function DentistsHero({ onScheduleClick }) {
                 size="large"
                 startIcon={<CalendarMonthIcon />}
                 onClick={handleSchedule}
+                fullWidth={{ xs: true, sm: false }}
                 sx={{
-                  px: 4,
-                  py: 1.8,
-                  fontSize: 16,
+                  px: { xs: 3, sm: 4 },
+                  py: { xs: 1.5, sm: 1.8 },
+                  fontSize: { xs: 15, sm: 16 },
                   fontWeight: 700,
                   textTransform: 'none',
                   borderRadius: 999,
-                  background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
+                  background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)',
                   color: '#fff',
-                  boxShadow: '0 8px 24px rgba(13, 183, 180, 0.4)',
+                  boxShadow: '0 8px 24px rgba(6,182,212,0.4)',
                   transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                   animation: 'scaleIn 0.6s ease-out 0.3s backwards',
                   '@keyframes scaleIn': {
@@ -315,7 +322,8 @@ export default function DentistsHero({ onScheduleClick }) {
                     to: { opacity: 1, transform: 'scale(1)' },
                   },
                   '&:hover': {
-                    boxShadow: '0 12px 32px rgba(13, 183, 180, 0.5)',
+                    background: 'linear-gradient(135deg, #0891b2 0%, #0e7490 100%)',
+                    boxShadow: '0 12px 32px rgba(6,182,212,0.5)',
                     transform: 'translateY(-3px) scale(1.02)',
                   },
                 }}
@@ -326,21 +334,22 @@ export default function DentistsHero({ onScheduleClick }) {
               <Button
                 variant="outlined"
                 size="large"
+                fullWidth={{ xs: true, sm: false }}
                 sx={{
-                  px: 4,
-                  py: 1.8,
-                  fontSize: 16,
+                  px: { xs: 3, sm: 4 },
+                  py: { xs: 1.5, sm: 1.8 },
+                  fontSize: { xs: 15, sm: 16 },
                   fontWeight: 600,
                   textTransform: 'none',
                   borderRadius: 999,
-                  borderColor: '#0db7b4',
-                  color: '#0db7b4',
+                  borderColor: '#06b6d4',
+                  color: '#0891b2',
                   borderWidth: 2,
                   transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                   '&:hover': {
                     borderWidth: 2,
-                    borderColor: '#0db7b4',
-                    backgroundColor: 'rgba(13, 183, 180, 0.08)',
+                    borderColor: '#0891b2',
+                    backgroundColor: 'rgba(6,182,212,0.1)',
                     transform: 'translateY(-2px)',
                   },
                 }}
@@ -356,7 +365,8 @@ export default function DentistsHero({ onScheduleClick }) {
             sx={{
               flex: 1,
               position: 'relative',
-              maxWidth: { xs: '100%', md: 520 },
+              maxWidth: { xs: '100%', md: '90%', lg: '100%' },
+              width: '100%',
               order: { xs: 1, md: 2 },
             }}
           >
@@ -378,14 +388,9 @@ export default function DentistsHero({ onScheduleClick }) {
               onClick={handleVideoClick}
             >
               {/* Vídeo do Dr Douglas Muniz */}
-              <video
+              <Box
+                component="video"
                 ref={videoRef}
-                style={{
-                  width: '100%',
-                  height: 'auto',
-                  minHeight: '320px',
-                  display: 'block',
-                }}
                 autoPlay
                 muted
                 playsInline
@@ -413,10 +418,18 @@ export default function DentistsHero({ onScheduleClick }) {
                     setIsMuted(false);
                   }
                 }}
+                sx={{
+                  width: '100%',
+                  height: 'auto',
+                  minHeight: { xs: '320px', sm: '400px', md: '450px' },
+                  maxHeight: { md: '550px' },
+                  display: 'block',
+                  objectFit: 'contain',
+                }}
               >
                 <source src="/dentist/video-demo.mp4" type="video/mp4" />
                 Seu navegador não suporta vídeos.
-              </video>
+              </Box>
 
               {/* Overlay com Play Button (quando pausado) */}
               {!isPlaying && (

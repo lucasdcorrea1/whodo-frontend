@@ -80,9 +80,9 @@ export default function BeforeAfterSection({ onScheduleClick }) {
         </Box>
 
         {/* Before/After Cards */}
-        <Grid container spacing={4}>
+        <Grid container spacing={{ xs: 3, sm: 4 }}>
           {results.map((item, index) => (
-            <Grid item xs={12} md={4} key={index}>
+            <Grid item xs={12} sm={6} md={4} key={index}>
               <Card
                 sx={{
                   borderRadius: 4,
@@ -100,7 +100,7 @@ export default function BeforeAfterSection({ onScheduleClick }) {
                 <Box
                   sx={{
                     position: 'relative',
-                    height: 280,
+                    height: { xs: 220, sm: 250, md: 280 },
                     background: '#f5f5f5',
                     display: 'flex',
                   }}

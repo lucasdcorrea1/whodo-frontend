@@ -28,8 +28,8 @@ export default function DentistsFooter() {
       component="footer"
       sx={{
         py: 5,
-        background: 'linear-gradient(135deg, #f8fffe 0%, #e6fffd 100%)',
-        borderTop: '3px solid #0db7b4',
+        background: 'linear-gradient(135deg, #ffffff 0%, #f0fdfc 100%)',
+        borderTop: '3px solid #06b6d4',
       }}
     >
       <Container maxWidth="lg">
@@ -143,7 +143,7 @@ export default function DentistsFooter() {
           sx={{
             mt: 4,
             pt: 3,
-            borderTop: '2px solid rgba(13, 183, 180, 0.2)',
+            borderTop: '2px solid rgba(6,182,212,0.2)',
             textAlign: 'center',
           }}
         >

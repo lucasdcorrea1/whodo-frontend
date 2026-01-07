@@ -1,33 +1,87 @@
 // src/pages/dentists/components/AboutSection.jsx
 
 import React from 'react';
-import { Box, Container, Typography, Grid } from '@mui/material';
+import { Box, Container, Typography, Grid, Card, CardContent } from '@mui/material';
 import VerifiedIcon from '@mui/icons-material/Verified';
 import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import FavoriteIcon from '@mui/icons-material/Favorite';
+import PrecisionManufacturingIcon from '@mui/icons-material/PrecisionManufacturing';
+import ScienceIcon from '@mui/icons-material/Science';
+import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
+import PsychologyIcon from '@mui/icons-material/Psychology';
+import HealthAndSafetyIcon from '@mui/icons-material/HealthAndSafety';
+import GroupsIcon from '@mui/icons-material/Groups';
 
 export default function AboutSection() {
   const features = [
     {
-      icon: <LocalHospitalIcon sx={{ fontSize: 40, color: '#0db7b4' }} />,
+      icon: <LocalHospitalIcon sx={{ fontSize: 40, color: '#0891b2' }} />,
       title: '15+ Anos',
       subtitle: 'De experiência',
     },
     {
-      icon: <EmojiEventsIcon sx={{ fontSize: 40, color: '#0db7b4' }} />,
+      icon: <EmojiEventsIcon sx={{ fontSize: 40, color: '#0891b2' }} />,
       title: '2.500+',
       subtitle: 'Pacientes atendidos',
     },
     {
-      icon: <VerifiedIcon sx={{ fontSize: 40, color: '#0db7b4' }} />,
+      icon: <VerifiedIcon sx={{ fontSize: 40, color: '#0891b2' }} />,
       title: '98.5%',
       subtitle: 'Taxa de sucesso',
     },
     {
-      icon: <FavoriteIcon sx={{ fontSize: 40, color: '#0db7b4' }} />,
+      icon: <FavoriteIcon sx={{ fontSize: 40, color: '#0891b2' }} />,
       title: '4.9/5.0',
       subtitle: 'Avaliação média',
+    },
+  ];
+
+  const differentials = [
+    {
+      icon: <PrecisionManufacturingIcon sx={{ fontSize: 48, color: '#0891b2' }} />,
+      title: 'Tecnologia 3D',
+      description: 'Escaneamento digital e planejamento 3D para resultados precisos e previsíveis.',
+      color: '#06b6d4',
+    },
+    {
+      icon: <ScienceIcon sx={{ fontSize: 48, color: '#0891b2' }} />,
+      title: 'Materiais Premium',
+      description: 'Utilizamos apenas materiais importados de primeira linha para garantir durabilidade.',
+      color: '#0891b2',
+    },
+    {
+      icon: <WorkspacePremiumIcon sx={{ fontSize: 48, color: '#0891b2' }} />,
+      title: 'Certificações',
+      description: 'Profissionais certificados e em constante atualização com as últimas técnicas.',
+      color: '#06b6d4',
+    },
+    {
+      icon: <PsychologyIcon sx={{ fontSize: 48, color: '#0891b2' }} />,
+      title: 'Atendimento Humanizado',
+      description: 'Cuidado individual com cada paciente, entendendo suas necessidades e expectativas.',
+      color: '#0891b2',
+    },
+  ];
+
+  const values = [
+    {
+      icon: <HealthAndSafetyIcon sx={{ fontSize: 40, color: '#fff' }} />,
+      title: 'Excelência',
+      description: 'Comprometimento com os mais altos padrões de qualidade em cada tratamento.',
+      gradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)',
+    },
+    {
+      icon: <GroupsIcon sx={{ fontSize: 40, color: '#fff' }} />,
+      title: 'Confiança',
+      description: 'Transparência e ética em todas as nossas relações com os pacientes.',
+      gradient: 'linear-gradient(135deg, #0891b2 0%, #0e7490 100%)',
+    },
+    {
+      icon: <FavoriteIcon sx={{ fontSize: 40, color: '#fff' }} />,
+      title: 'Cuidado',
+      description: 'Tratamento personalizado focado no bem-estar e satisfação de cada paciente.',
+      gradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)',
     },
   ];
 

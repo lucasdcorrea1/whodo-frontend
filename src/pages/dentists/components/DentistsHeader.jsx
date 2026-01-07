@@ -118,7 +118,7 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
                 fontSize: { xs: 18, md: 22 },
                 fontWeight: 900,
                 letterSpacing: -0.5,
-                background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
+                background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
                 lineHeight: 1,
@@ -160,17 +160,17 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
                     sx={{
                       textTransform: 'none',
                       fontWeight: isActive ? 700 : 500,
-                      color: isActive ? '#0db7b4' : '#6b7280',
+                      color: isActive ? '#0891b2' : '#64748b',
                       borderRadius: 999,
                       px: 2.5,
                       py: 0.9,
                       fontSize: 14,
                       position: 'relative',
                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                      backgroundColor: isActive ? 'rgba(13, 183, 180, 0.08)' : 'transparent',
+                      backgroundColor: isActive ? 'rgba(6,182,212,0.1)' : 'transparent',
                       '&:hover': {
-                        color: '#0db7b4',
-                        backgroundColor: 'rgba(13, 183, 180, 0.12)',
+                        color: '#0891b2',
+                        backgroundColor: 'rgba(6,182,212,0.15)',
                         transform: 'translateY(-2px)',
                       },
                       '&::before': isActive
@@ -182,7 +182,7 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
                             transform: 'translateX(-50%)',
                             width: '60%',
                             height: '2px',
-                            background: 'linear-gradient(90deg, #0db7b4 0%, #16a085 100%)',
+                            background: 'linear-gradient(90deg, #06b6d4 0%, #0891b2 100%)',
                             borderRadius: '2px 2px 0 0',
                           }
                         : {},
@@ -212,22 +212,22 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
                   transition: 'all 0.2s ease',
                   cursor: 'pointer',
                   '&:hover': {
-                    borderColor: '#0db7b4',
-                    backgroundColor: 'rgba(13, 183, 180, 0.04)',
+                    borderColor: '#06b6d4',
+                    backgroundColor: 'rgba(6,182,212,0.06)',
                   },
                 }}
               >
-                <LocalPhoneOutlinedIcon sx={{ fontSize: 18, color: '#0db7b4' }} />
+                <LocalPhoneOutlinedIcon sx={{ fontSize: 18, color: '#0891b2' }} />
                 <Typography
                   component="a"
                   href="tel:+5516991589830"
                   sx={{
                     fontSize: 13,
                     fontWeight: 600,
-                    color: '#1a1a2e',
+                    color: '#0f172a',
                     textDecoration: 'none',
                     '&:hover': {
-                      color: '#0db7b4',
+                      color: '#0891b2',
                     },
                   }}
                 >
@@ -248,12 +248,13 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
                 px: { xs: 2, md: 3 },
                 py: 1,
                 borderRadius: 999,
-                background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
+                background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)',
                 color: '#fff',
-                boxShadow: '0 4px 12px rgba(13, 183, 180, 0.3)',
+                boxShadow: '0 4px 12px rgba(6,182,212,0.35)',
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 '&:hover': {
-                  boxShadow: '0 6px 20px rgba(13, 183, 180, 0.4)',
+                  background: 'linear-gradient(135deg, #0891b2 0%, #0e7490 100%)',
+                  boxShadow: '0 6px 20px rgba(6,182,212,0.45)',
                   transform: 'translateY(-2px)',
                 },
               }}
@@ -288,7 +289,7 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
               fontSize: 20,
               fontWeight: 900,
               letterSpacing: -0.5,
-              background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
+              background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               lineHeight: 1,
@@ -323,10 +324,10 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
                       px: 2,
                       borderRadius: 3,
                       transition: 'all 0.2s ease',
-                      backgroundColor: isActive ? 'rgba(13, 183, 180, 0.08)' : 'transparent',
+                      backgroundColor: isActive ? 'rgba(6,182,212,0.1)' : 'transparent',
                       '&:hover': {
                         backgroundColor: isActive
-                          ? 'rgba(13, 183, 180, 0.12)'
+                          ? 'rgba(6,182,212,0.15)'
                           : 'rgba(0, 0, 0, 0.04)',
                         transform: 'translateX(4px)',
                       },
@@ -338,7 +339,7 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
                         sx: {
                           fontSize: 15,
                           fontWeight: isActive ? 700 : 500,
-                          color: isActive ? '#0db7b4' : '#6b7280',
+                          color: isActive ? '#0891b2' : '#64748b',
                         },
                       }}
                     />

@@ -116,9 +116,9 @@ export default function ServicesSection() {
         </Box>
 
         {/* Cards de Serviços */}
-        <Grid container spacing={4} sx={{ mb: 6 }}>
+        <Grid container spacing={{ xs: 3, sm: 4 }} sx={{ mb: 6 }}>
           {services.map((service, index) => (
-            <Grid item xs={12} md={4} key={index}>
+            <Grid item xs={12} sm={6} md={4} key={index}>
               <Card
                 sx={{
                   height: '100%',
@@ -130,9 +130,9 @@ export default function ServicesSection() {
                   border: service.popular ? '3px solid #0db7b4' : '1px solid rgba(13, 183, 180, 0.1)',
                   position: 'relative',
                   overflow: 'visible',
-                  transform: service.popular ? 'scale(1.05)' : 'scale(1)',
+                  transform: service.popular ? { xs: 'scale(1)', md: 'scale(1.05)' } : 'scale(1)',
                   '&:hover': {
-                    transform: service.popular ? 'translateY(-12px) scale(1.05)' : 'translateY(-12px)',
+                    transform: service.popular ? { xs: 'translateY(-8px)', md: 'translateY(-12px) scale(1.05)' } : 'translateY(-8px)',
                     boxShadow: '0 20px 48px rgba(13, 183, 180, 0.35)',
                     '& .service-icon': {
                       transform: 'scale(1.15) rotate(5deg)',
@@ -171,7 +171,13 @@ export default function ServicesSection() {
                   </Typography>
                 </Box>
 
-                <CardContent sx={{ p: 4, pt: 5, height: '100%', display: 'flex', flexDirection: 'column' }}>
+                <CardContent sx={{
+                  p: { xs: 3, sm: 3.5, md: 4 },
+                  pt: { xs: 4, md: 5 },
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column'
+                }}>
                   {/* Ícone */}
                   <Box
                     className="service-icon"

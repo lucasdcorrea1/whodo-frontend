@@ -1,12 +1,14 @@
 // src/pages/dentists/components/LocationSection.jsx
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Box, Container, Typography, Button, Grid, Card } from '@mui/material';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import PhoneIcon from '@mui/icons-material/Phone';
 
 export default function LocationSection() {
+  const [mapError, setMapError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   // Endereço do consultório
   const address = {
     name: 'Oral Center Implantes',
@@ -22,26 +24,43 @@ export default function LocationSection() {
   };
 
   const fullAddress = `${address.street}, ${address.neighborhood}, ${address.city} - ${address.state}, ${address.zipCode}`;
-  const placeNameEncoded = encodeURIComponent(address.name);
-  const placeId = 'ChIJi4KYQrOnsFQR88mJ7ryVnUU'; // Place ID do Google Maps
+  const searchQuery = encodeURIComponent(`${address.name}, ${address.street}, ${address.city}, ${address.state}`);
 
   const handleGoogleMaps = () => {
-    // Abre direto no place do Oral Center Implantes
-    window.open(`https://www.google.com/maps/place/?q=place_id:${placeId}`, '_blank');
+    // Busca direta pelo nome + endereço completo e abre em modo de navegação
+    window.open(`https://www.google.com/maps/search/?api=1&query=${searchQuery}`, '_blank');
   };
 
   const handleWaze = () => {
-    // Abre no Waze com o nome do estabelecimento para pegar o PIN correto
-    window.open(`https://www.waze.com/ul?q=${placeNameEncoded}&ll=${address.lat},${address.lng}&navigate=yes`, '_blank');
+    // Abre no Waze com coordenadas exatas
+    window.open(`https://www.waze.com/ul?ll=${address.lat},${address.lng}&navigate=yes&zoom=17`, '_blank');
   };
 
   const handleAppleMaps = () => {
-    // Abre no Apple Maps com o nome do estabelecimento
-    window.open(`https://maps.apple.com/?q=${placeNameEncoded}&ll=${address.lat},${address.lng}`, '_blank');
+    // Abre no Apple Maps com coordenadas exatas
+    window.open(`https://maps.apple.com/?ll=${address.lat},${address.lng}&q=${searchQuery}&z=17`, '_blank');
   };
 
   const handlePhone = () => {
     window.open(`tel:+5516991589830`, '_blank');
+  };
+
+  const handleMapError = () => {
+    if (retryCount < 2) {
+      // Tenta recarregar o mapa até 2 vezes
+      setTimeout(() => {
+        setRetryCount(prev => prev + 1);
+        setMapError(false);
+      }, 1000);
+    } else {
+      // Após 2 tentativas, usa fallback
+      setMapError(true);
+    }
+  };
+
+  const handleRetryMap = () => {
+    setRetryCount(0);
+    setMapError(false);
   };
 
   return (
@@ -407,17 +426,34 @@ export default function LocationSection() {
               position: 'relative',
             }}
           >
-            <iframe
-              width="100%"
-              height="550"
-              frameBorder="0"
-              scrolling="no"
-              marginHeight="0"
-              marginWidth="0"
-              src={`https://www.openstreetmap.org/export/embed.html?bbox=${parseFloat(address.lng)-0.005},${parseFloat(address.lat)-0.005},${parseFloat(address.lng)+0.005},${parseFloat(address.lat)+0.005}&layer=mapnik&marker=${address.lat},${address.lng}`}
-              style={{ border: 0, display: 'block' }}
-              title="Mapa - Oral Center Implantes"
-            />
+            {!mapError ? (
+              <iframe
+                key={retryCount}
+                width="100%"
+                height="550"
+                frameBorder="0"
+                style={{ border: 0, display: 'block' }}
+                referrerPolicy="no-referrer-when-downgrade"
+                src={`https://www.google.com/maps/embed/v1/place?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&q=${searchQuery}&zoom=17&center=${address.lat},${address.lng}`}
+                allowFullScreen
+                title="Mapa - Oral Center Implantes"
+                onError={handleMapError}
+              />
+            ) : (
+              // Fallback: OpenStreetMap
+              <iframe
+                width="100%"
+                height="550"
+                frameBorder="0"
+                scrolling="no"
+                marginHeight="0"
+                marginWidth="0"
+                src={`https://www.openstreetmap.org/export/embed.html?bbox=${parseFloat(address.lng)-0.015},${parseFloat(address.lat)-0.01},${parseFloat(address.lng)+0.015},${parseFloat(address.lat)+0.01}&layer=mapnik&marker=${address.lat},${address.lng}`}
+                style={{ border: 0, display: 'block' }}
+                title="Mapa - Oral Center Implantes"
+              />
+            )}
+
             <Box
               sx={{
                 position: 'absolute',
