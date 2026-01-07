@@ -1,11 +1,9 @@
 // src/pages/dentists/components/DentistsHero.jsx
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Box, Container, Typography, Button, Stack, Chip, Avatar, AvatarGroup, IconButton } from '@mui/material';
+import { Box, Container, Typography, Button, Stack, IconButton } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import StarIcon from '@mui/icons-material/Star';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PauseIcon from '@mui/icons-material/Pause';
@@ -256,9 +254,8 @@ export default function DentistsHero({ onScheduleClick }) {
               }}
             >
               {[
-                'Aprovação em até 24h',
-                'Parcelamento em até 12x sem juros',
-                'Garantia de 5 anos',
+                'Resultado em 7 dias',
+                'Atendimento personalizado',
               ].map((benefit, index) => (
                 <Box
                   key={index}
@@ -352,55 +349,6 @@ export default function DentistsHero({ onScheduleClick }) {
               </Button>
             </Stack>
 
-            {/* Social Proof */}
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 3,
-                flexWrap: 'wrap',
-                justifyContent: { xs: 'center', md: 'flex-start' },
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <AvatarGroup max={4} sx={{ '& .MuiAvatar-root': { width: 32, height: 32, fontSize: 14, border: '2px solid #fff' } }}>
-                  <Avatar sx={{ bgcolor: '#0db7b4' }}>J</Avatar>
-                  <Avatar sx={{ bgcolor: '#16a085' }}>M</Avatar>
-                  <Avatar sx={{ bgcolor: '#0db7b4' }}>A</Avatar>
-                  <Avatar sx={{ bgcolor: '#16a085' }}>C</Avatar>
-                </AvatarGroup>
-                <Box>
-                  <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#1a1a2e' }}>
-                    +2.500 pacientes
-                  </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.3 }}>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <StarIcon key={star} sx={{ fontSize: 14, color: '#fbbf24' }} />
-                    ))}
-                    <Typography sx={{ fontSize: 12, color: '#6b7280', ml: 0.5 }}>
-                      4.9/5.0
-                    </Typography>
-                  </Box>
-                </Box>
-              </Box>
-
-              <Box
-                sx={{
-                  px: 2,
-                  py: 0.75,
-                  borderRadius: 999,
-                  backgroundColor: 'rgba(13, 183, 180, 0.1)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1,
-                }}
-              >
-                <AccessTimeIcon sx={{ fontSize: 16, color: '#0db7b4' }} />
-                <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#0db7b4' }}>
-                  Apenas 3 vagas hoje
-                </Typography>
-              </Box>
-            </Box>
           </Box>
 
           {/* LADO DIREITO - Vídeo do Dr Douglas */}
@@ -642,57 +590,6 @@ export default function DentistsHero({ onScheduleClick }) {
                 </Box>
               )}
 
-              {/* Badge Flutuante 1 - Resultado 7 Dias */}
-              <Box
-                sx={{
-                  position: 'absolute',
-                  top: 20,
-                  right: 20,
-                  px: 2.5,
-                  py: 1.5,
-                  borderRadius: 4,
-                  background: 'rgba(255, 255, 255, 0.95)',
-                  backdropFilter: 'blur(10px)',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
-                  animation: 'bounce 3s ease-in-out infinite',
-                  '@keyframes bounce': {
-                    '0%, 100%': { transform: 'translateY(0px)' },
-                    '50%': { transform: 'translateY(-10px)' },
-                  },
-                  zIndex: 10,
-                }}
-              >
-                <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#0db7b4', mb: 0.5 }}>
-                  RESULTADO
-                </Typography>
-                <Typography sx={{ fontSize: 24, fontWeight: 900, color: '#1a1a2e' }}>
-                  7 DIAS
-                </Typography>
-              </Box>
-
-              {/* Badge Flutuante 2 - Parcelamento */}
-              <Box
-                sx={{
-                  position: 'absolute',
-                  bottom: 20,
-                  left: 20,
-                  px: 2.5,
-                  py: 1.5,
-                  borderRadius: 4,
-                  background: 'rgba(255, 255, 255, 0.95)',
-                  backdropFilter: 'blur(10px)',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
-                  animation: 'bounce 3s ease-in-out infinite 0.5s',
-                  zIndex: 10,
-                }}
-              >
-                <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#0db7b4', mb: 0.5 }}>
-                  PARCELAMENTO
-                </Typography>
-                <Typography sx={{ fontSize: 24, fontWeight: 900, color: '#1a1a2e' }}>
-                  12X SEM JUROS
-                </Typography>
-              </Box>
             </Box>
           </Box>
         </Box>

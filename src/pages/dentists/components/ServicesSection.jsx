@@ -14,15 +14,11 @@ export default function ServicesSection() {
       icon: <AutoFixHighIcon sx={{ fontSize: 48, color: '#0db7b4' }} />,
       title: 'Clareamento Dental',
       subtitle: 'Sorriso Branco em Apenas 1 Sessão',
-      description: 'Transforme seu sorriso com clareamento profissional de alta performance. Dentes até 8 tons mais brancos!',
+      description: 'Transforme seu sorriso com clareamento profissional de alta performance.',
       benefits: [
         'Resultado visível logo na 1ª sessão',
         'Clareamento a laser de última geração',
-        'Zero sensibilidade com nossa técnica',
-        'Garantia de 2 anos no tratamento',
       ],
-      price: 'A partir de R$ 697',
-      priceDetail: 'ou 12x de R$ 67 sem juros',
       badge: 'MAIS PROCURADO',
       badgeColor: '#fbbf24',
       color: '#0db7b4',
@@ -32,16 +28,12 @@ export default function ServicesSection() {
       icon: <DashboardCustomizeIcon sx={{ fontSize: 48, color: '#16a085' }} />,
       title: 'Dentaduras e Pontes',
       subtitle: 'Conforto e Estética Impecável',
-      description: 'Próteses premium que parecem e funcionam como dentes naturais. Recupere 100% da mastigação!',
+      description: 'Próteses que parecem e funcionam como dentes naturais.',
       benefits: [
-        'Confecção 100% personalizada em 3D',
-        'Materiais importados de alta resistência',
-        'Ajuste anatômico perfeito - zero desconforto',
-        'Estética natural que ninguém percebe',
+        'Confecção 100% personalizada',
+        'Estética natural',
       ],
-      price: 'A partir de R$ 1.497',
-      priceDetail: 'ou 12x de R$ 145 sem juros',
-      badge: 'OFERTA ESPECIAL',
+      badge: 'ALTA QUALIDADE',
       badgeColor: '#0db7b4',
       color: '#16a085',
       popular: false,
@@ -50,16 +42,12 @@ export default function ServicesSection() {
       icon: <MedicalServicesIcon sx={{ fontSize: 48, color: '#0db7b4' }} />,
       title: 'Implantes Dentários',
       subtitle: 'Solução Definitiva e Permanente',
-      description: 'Implantes de titânio com tecnologia suíça. Nunca mais se preocupe com seus dentes!',
+      description: 'Implantes de titânio com tecnologia de ponta.',
       benefits: [
-        'Implantes premium importados da Suíça',
-        'Fixação definitiva em 3-6 meses',
-        'Taxa de sucesso de 98.5%',
-        'Garantia vitalícia do implante',
+        'Implantes premium',
+        'Alta taxa de sucesso',
       ],
-      price: 'A partir de R$ 2.497',
-      priceDetail: 'ou 12x de R$ 242 sem juros',
-      badge: 'MELHOR INVESTIMENTO',
+      badge: 'SOLUÇÃO DEFINITIVA',
       badgeColor: '#16a085',
       color: '#0db7b4',
       popular: false,
@@ -111,45 +99,19 @@ export default function ServicesSection() {
         {/* Header da Seção */}
         <Box sx={{ textAlign: 'center', mb: 8 }}>
           <Typography
-            variant="overline"
-            sx={{
-              fontSize: 14,
-              fontWeight: 700,
-              color: '#0db7b4',
-              letterSpacing: 2,
-              mb: 2,
-              display: 'block',
-            }}
-          >
-            NOSSOS SERVIÇOS
-          </Typography>
-          <Typography
             variant="h2"
             sx={{
               fontWeight: 900,
               fontSize: { xs: 36, md: 52 },
               letterSpacing: -2,
-              mb: 2,
+              mb: 3,
               background: 'linear-gradient(135deg, #1a1a2e 0%, #0db7b4 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               lineHeight: 1.2,
             }}
           >
-            Tratamentos de Excelência
-          </Typography>
-          <Typography
-            variant="h6"
-            sx={{
-              color: '#6b7280',
-              fontWeight: 400,
-              maxWidth: 700,
-              mx: 'auto',
-              fontSize: { xs: 16, md: 20 },
-              lineHeight: 1.6,
-            }}
-          >
-            Oferecemos os melhores tratamentos odontológicos com tecnologia de ponta e atendimento humanizado
+            Nossos Tratamentos
           </Typography>
         </Box>
 
@@ -268,7 +230,7 @@ export default function ServicesSection() {
                   </Typography>
 
                   {/* Benefícios */}
-                  <Box sx={{ mb: 3 }}>
+                  <Box sx={{ mb: 'auto' }}>
                     {service.benefits.map((benefit, idx) => (
                       <Box
                         key={idx}
@@ -301,37 +263,8 @@ export default function ServicesSection() {
                     ))}
                   </Box>
 
-                  {/* Preço */}
-                  <Box
-                    sx={{
-                      mt: 'auto',
-                      pt: 3,
-                      borderTop: '2px dashed rgba(13, 183, 180, 0.15)',
-                    }}
-                  >
-                    <Typography
-                      sx={{
-                        fontSize: 32,
-                        fontWeight: 900,
-                        color: '#1a1a2e',
-                        mb: 0.5,
-                        lineHeight: 1,
-                      }}
-                    >
-                      {service.price}
-                    </Typography>
-                    <Typography
-                      sx={{
-                        fontSize: 14,
-                        color: '#6b7280',
-                        mb: 2.5,
-                        fontWeight: 600,
-                      }}
-                    >
-                      {service.priceDetail}
-                    </Typography>
-
-                    {/* Botão CTA */}
+                  {/* Botão CTA */}
+                  <Box sx={{ mt: 4, pt: 3, borderTop: '2px dashed rgba(13, 183, 180, 0.15)' }}>
                     <Button
                       className="cta-button"
                       variant="contained"
@@ -360,7 +293,7 @@ export default function ServicesSection() {
                         },
                       }}
                     >
-                      Quero este Tratamento
+                      Saiba Mais
                     </Button>
                   </Box>
                 </CardContent>
@@ -369,64 +302,6 @@ export default function ServicesSection() {
           ))}
         </Grid>
 
-        {/* CTA Final */}
-        <Box
-          sx={{
-            textAlign: 'center',
-            mt: 6,
-            p: { xs: 4, md: 6 },
-            borderRadius: 5,
-            background: 'linear-gradient(135deg, rgba(13, 183, 180, 0.08) 0%, rgba(22, 160, 133, 0.08) 100%)',
-            border: '2px solid rgba(13, 183, 180, 0.15)',
-          }}
-        >
-          <Typography
-            variant="h4"
-            sx={{
-              fontWeight: 800,
-              fontSize: { xs: 24, md: 32 },
-              mb: 2,
-              color: '#1a1a2e',
-            }}
-          >
-            Pronto para transformar seu sorriso?
-          </Typography>
-          <Typography
-            sx={{
-              fontSize: { xs: 16, md: 18 },
-              color: '#6b7280',
-              mb: 4,
-              maxWidth: 600,
-              mx: 'auto',
-            }}
-          >
-            Agende sua avaliação gratuita e descubra qual tratamento é ideal para você
-          </Typography>
-          <Button
-            variant="contained"
-            size="large"
-            startIcon={<WhatsAppIcon />}
-            onClick={handleWhatsAppClick}
-            sx={{
-              px: 5,
-              py: 2,
-              fontSize: 17,
-              fontWeight: 700,
-              textTransform: 'none',
-              borderRadius: 999,
-              background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
-              color: '#fff',
-              boxShadow: '0 12px 32px rgba(13, 183, 180, 0.4)',
-              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-              '&:hover': {
-                boxShadow: '0 16px 40px rgba(13, 183, 180, 0.5)',
-                transform: 'translateY(-3px) scale(1.02)',
-              },
-            }}
-          >
-            Falar com Dr. Douglas pelo WhatsApp
-          </Button>
-        </Box>
       </Container>
     </Box>
   );

@@ -1,12 +1,13 @@
 // src/pages/dentists/components/BeforeAfterSection.jsx
 
 import React from 'react';
-import { Box, Container, Typography, Grid, Card, Chip } from '@mui/material';
+import { Box, Container, Typography, Grid, Card, Button } from '@mui/material';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import StarIcon from '@mui/icons-material/Star';
 import VerifiedIcon from '@mui/icons-material/Verified';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 
-export default function BeforeAfterSection() {
+export default function BeforeAfterSection({ onScheduleClick }) {
   const results = [
     {
       treatment: 'Clareamento Dental',
@@ -61,49 +62,20 @@ export default function BeforeAfterSection() {
       <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 2 }}>
         {/* Header */}
         <Box sx={{ textAlign: 'center', mb: 8 }}>
-          <Chip
-            icon={<TrendingUpIcon />}
-            label="Resultados Comprovados"
-            sx={{
-              mb: 3,
-              px: 2.5,
-              py: 2.5,
-              fontSize: 13,
-              fontWeight: 700,
-              background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
-              color: '#fff',
-              '& .MuiChip-icon': {
-                color: '#fff',
-              },
-            }}
-          />
           <Typography
             variant="h2"
             sx={{
               fontWeight: 900,
               fontSize: { xs: 36, md: 52 },
               letterSpacing: -2,
-              mb: 2,
+              mb: 3,
               background: 'linear-gradient(135deg, #1a1a2e 0%, #0db7b4 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               lineHeight: 1.2,
             }}
           >
-            Resultados que Falam por Si
-          </Typography>
-          <Typography
-            variant="h6"
-            sx={{
-              color: '#6b7280',
-              fontWeight: 400,
-              maxWidth: 700,
-              mx: 'auto',
-              fontSize: { xs: 16, md: 20 },
-              lineHeight: 1.6,
-            }}
-          >
-            Veja as transformações reais de nossos pacientes. Estes resultados podem ser seus também!
+            Resultados Reais
           </Typography>
         </Box>
 
@@ -367,53 +339,107 @@ export default function BeforeAfterSection() {
           ))}
         </Grid>
 
-        {/* Stats */}
+        {/* CTA Final - Conversão */}
         <Box
           sx={{
             mt: 8,
-            p: { xs: 4, md: 5 },
+            p: { xs: 5, md: 8 },
             borderRadius: 5,
-            background: 'linear-gradient(135deg, rgba(13, 183, 180, 0.1) 0%, rgba(22, 160, 133, 0.1) 100%)',
-            border: '2px solid rgba(13, 183, 180, 0.2)',
+            background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
+            textAlign: 'center',
+            position: 'relative',
+            overflow: 'hidden',
           }}
         >
-          <Grid container spacing={4}>
-            {[
-              { number: '2.500+', label: 'Sorrisos Transformados' },
-              { number: '98.5%', label: 'Taxa de Sucesso' },
-              { number: '4.9/5.0', label: 'Avaliação Média' },
-              { number: '15+', label: 'Anos de Experiência' },
-            ].map((stat, index) => (
-              <Grid item xs={6} md={3} key={index}>
-                <Box sx={{ textAlign: 'center' }}>
-                  <Typography
-                    sx={{
-                      fontSize: { xs: 36, md: 48 },
-                      fontWeight: 900,
-                      background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
-                      WebkitBackgroundClip: 'text',
-                      WebkitTextFillColor: 'transparent',
-                      mb: 1,
-                      lineHeight: 1,
-                    }}
-                  >
-                    {stat.number}
-                  </Typography>
-                  <Typography
-                    sx={{
-                      fontSize: 14,
-                      fontWeight: 600,
-                      color: '#6b7280',
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.5,
-                    }}
-                  >
-                    {stat.label}
-                  </Typography>
-                </Box>
-              </Grid>
-            ))}
-          </Grid>
+          {/* Background decoration */}
+          <Box
+            sx={{
+              position: 'absolute',
+              top: -50,
+              right: -50,
+              width: 200,
+              height: 200,
+              borderRadius: '50%',
+              background: 'rgba(255, 255, 255, 0.1)',
+              filter: 'blur(60px)',
+            }}
+          />
+          <Box
+            sx={{
+              position: 'absolute',
+              bottom: -50,
+              left: -50,
+              width: 200,
+              height: 200,
+              borderRadius: '50%',
+              background: 'rgba(255, 255, 255, 0.1)',
+              filter: 'blur(60px)',
+            }}
+          />
+
+          <Box sx={{ position: 'relative', zIndex: 2 }}>
+            <Typography
+              variant="h2"
+              sx={{
+                fontWeight: 900,
+                fontSize: { xs: 32, md: 48 },
+                color: '#fff',
+                mb: 2,
+                lineHeight: 1.2,
+              }}
+            >
+              Pronto para Transformar Seu Sorriso?
+            </Typography>
+            <Typography
+              sx={{
+                fontSize: { xs: 18, md: 22 },
+                color: 'rgba(255, 255, 255, 0.95)',
+                mb: 5,
+                maxWidth: 700,
+                mx: 'auto',
+                lineHeight: 1.6,
+              }}
+            >
+              Agende sua avaliação gratuita agora e descubra como podemos transformar seu sorriso em apenas 7 dias.
+            </Typography>
+
+            <Button
+              variant="contained"
+              size="large"
+              startIcon={<WhatsAppIcon sx={{ fontSize: 28 }} />}
+              onClick={onScheduleClick}
+              sx={{
+                px: 6,
+                py: 2.5,
+                fontSize: 20,
+                fontWeight: 800,
+                textTransform: 'none',
+                borderRadius: 999,
+                background: '#fff',
+                color: '#0db7b4',
+                boxShadow: '0 16px 40px rgba(0, 0, 0, 0.25)',
+                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                '&:hover': {
+                  background: '#fff',
+                  boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35)',
+                  transform: 'translateY(-4px) scale(1.05)',
+                },
+              }}
+            >
+              Agendar Avaliação Gratuita
+            </Button>
+
+            <Typography
+              sx={{
+                fontSize: 14,
+                color: 'rgba(255, 255, 255, 0.8)',
+                mt: 3,
+                fontWeight: 600,
+              }}
+            >
+              ✓ Atendimento rápido • ✓ Sem compromisso • ✓ Totalmente gratuito
+            </Typography>
+          </Box>
         </Box>
       </Container>
     </Box>

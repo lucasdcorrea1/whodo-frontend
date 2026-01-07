@@ -8,7 +8,8 @@ import DentistsHeader from './components/DentistsHeader';
 import DentistsHero from './components/DentistsHero';
 import ServicesSection from './components/ServicesSection';
 import BeforeAfterSection from './components/BeforeAfterSection';
-import TestimonialsSection from './components/TestimonialsSection';
+import LocationSection from './components/LocationSection';
+import DentistsFooter from './components/DentistsFooter';
 
 export default function DentistsPage() {
   const navigate = useNavigate();
@@ -24,8 +25,38 @@ export default function DentistsPage() {
 
   const handleNavClick = (key) => {
     setActiveNavKey(key);
-    // TODO: Implementar navegação
-    console.log('Navegando para:', key);
+
+    // Scroll suave para as seções
+    const scrollToSection = (id) => {
+      const element = document.getElementById(id);
+      if (element) {
+        const offset = 80; // Altura do header
+        const elementPosition = element.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.pageYOffset - offset;
+
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: 'smooth'
+        });
+      }
+    };
+
+    switch(key) {
+      case 'home':
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        break;
+      case 'treatments':
+        scrollToSection('treatments');
+        break;
+      case 'about':
+        navigate('/dentistas/sobre');
+        break;
+      case 'contact':
+        scrollToSection('contact');
+        break;
+      default:
+        break;
+    }
   };
 
   const handleScheduleClick = () => {
@@ -49,13 +80,20 @@ export default function DentistsPage() {
       <DentistsHero onScheduleClick={handleScheduleClick} />
 
       {/* SERVIÇOS - Tratamentos oferecidos */}
-      <ServicesSection />
+      <Box id="treatments">
+        <ServicesSection />
+      </Box>
 
       {/* ANTES E DEPOIS - Resultados reais */}
-      <BeforeAfterSection />
+      <BeforeAfterSection onScheduleClick={handleScheduleClick} />
 
-      {/* DEPOIMENTOS - Prova social */}
-      <TestimonialsSection />
+      {/* LOCALIZAÇÃO - Como chegar */}
+      <Box id="contact">
+        <LocationSection />
+      </Box>
+
+      {/* FOOTER - Rodapé com redes sociais */}
+      <DentistsFooter />
     </Box>
   );
 }

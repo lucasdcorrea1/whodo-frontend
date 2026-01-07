@@ -16,18 +16,13 @@ import {
   ListItemText,
   useMediaQuery,
   Divider,
-  Popover,
-  Avatar,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useNavigate } from 'react-router-dom';
 
 import MenuIcon from '@mui/icons-material/Menu';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import LocalPhoneOutlinedIcon from '@mui/icons-material/LocalPhoneOutlined';
-
-import { useAuth } from 'contexts/auth-reducer/auth';
 
 const NAV_ITEMS = [
   { label: 'Início', key: 'home' },
@@ -41,46 +36,13 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const [userAnchorEl, setUserAnchorEl] = useState(null);
-  const userMenuOpen = Boolean(userAnchorEl);
-
   const navigate = useNavigate();
-  const { state: authState, logout } = useAuth();
-  const isLoggedIn = authState?.isLoggedIn;
-  const user = authState?.user;
 
   const handleToggleDrawer = () => setDrawerOpen((prev) => !prev);
 
   const handleNavClick = (key) => {
     onNavClick?.(key);
     setDrawerOpen(false);
-  };
-
-  const handleLogin = () => {
-    navigate('/login');
-  };
-
-  const handleLogout = () => {
-    logout();
-    setUserAnchorEl(null);
-  };
-
-  const handleOpenUserMenu = (event) => {
-    setUserAnchorEl(event.currentTarget);
-  };
-
-  const handleCloseUserMenu = () => {
-    setUserAnchorEl(null);
-  };
-
-  const getUserInitials = () => {
-    const name = user?.profile?.full_name || user?.username || user?.email || 'U';
-    const parts = name.trim().split(' ');
-    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-    return (
-      parts[0].charAt(0).toUpperCase() +
-      parts[parts.length - 1].charAt(0).toUpperCase()
-    );
   };
 
   const handleLogoClick = () => {
@@ -299,160 +261,9 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
               Agendar
             </Button>
 
-            {/* Login / User desktop */}
-            {!isMobile && (
-              <>
-                {!isLoggedIn ? (
-                  <Button
-                    variant="outlined"
-                    startIcon={<PersonOutlineIcon />}
-                    onClick={handleLogin}
-                    sx={{
-                      textTransform: 'none',
-                      fontSize: 14,
-                      fontWeight: 600,
-                      color: '#1a1a2e',
-                      px: 2.5,
-                      py: 0.75,
-                      borderRadius: 999,
-                      borderColor: 'rgba(0,0,0,0.12)',
-                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                      '&:hover': {
-                        borderColor: '#0db7b4',
-                        backgroundColor: 'rgba(13, 183, 180, 0.04)',
-                      },
-                    }}
-                  >
-                    Entrar
-                  </Button>
-                ) : (
-                  <IconButton
-                    onClick={handleOpenUserMenu}
-                    sx={{
-                      p: 0.5,
-                      transition: 'all 0.2s ease',
-                      '&:hover': {
-                        transform: 'scale(1.08)',
-                      },
-                    }}
-                  >
-                    <Avatar
-                      src={user?.profile?.image_profile || ''}
-                      sx={{
-                        width: 36,
-                        height: 36,
-                        background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
-                        fontSize: 14,
-                        fontWeight: 600,
-                        border: '2px solid rgba(255,255,255,0.9)',
-                        boxShadow: '0 2px 8px rgba(13, 183, 180, 0.3)',
-                      }}
-                    >
-                      {!user?.profile?.image_profile && getUserInitials()}
-                    </Avatar>
-                  </IconButton>
-                )}
-              </>
-            )}
           </Stack>
         </Toolbar>
       </AppBar>
-
-      {/* MENU DO USUÁRIO (desktop) */}
-      <Popover
-        open={userMenuOpen}
-        anchorEl={userAnchorEl}
-        onClose={handleCloseUserMenu}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'right',
-        }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'right',
-        }}
-        slotProps={{
-          paper: {
-            sx: {
-              mt: 1.5,
-              borderRadius: 4,
-              boxShadow: '0 20px 60px rgba(13, 183, 180, 0.2), 0 0 0 1px rgba(0,0,0,0.06)',
-              p: 2,
-              minWidth: 240,
-              background: 'rgba(255, 255, 255, 0.98)',
-              backdropFilter: 'blur(20px)',
-            },
-          },
-        }}
-      >
-        <Box sx={{ mb: 1.5, px: 0.5 }}>
-          <Typography
-            sx={{
-              fontSize: 13,
-              fontWeight: 600,
-              color: '#111827',
-            }}
-          >
-            {user?.profile?.full_name || user?.username || 'Usuário'}
-          </Typography>
-          <Typography
-            sx={{
-              fontSize: 11,
-              color: '#6b7280',
-            }}
-          >
-            {user?.email}
-          </Typography>
-        </Box>
-        <Divider sx={{ mb: 1.5 }} />
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-          <Button
-            size="small"
-            onClick={() => {
-              navigate('/console');
-              handleCloseUserMenu();
-            }}
-            sx={{
-              justifyContent: 'flex-start',
-              textTransform: 'none',
-              fontSize: 13,
-              color: '#111827',
-              fontWeight: 500,
-              py: 1,
-              px: 1.5,
-              borderRadius: 2,
-              transition: 'all 0.2s ease',
-              '&:hover': {
-                backgroundColor: 'rgba(13, 183, 180, 0.08)',
-                transform: 'translateX(4px)',
-              },
-            }}
-          >
-            Painel principal
-          </Button>
-          <Button
-            size="small"
-            onClick={handleLogout}
-            sx={{
-              justifyContent: 'flex-start',
-              textTransform: 'none',
-              fontSize: 13,
-              color: '#dc2626',
-              fontWeight: 500,
-              py: 1,
-              px: 1.5,
-              borderRadius: 2,
-              transition: 'all 0.2s ease',
-              '&:hover': {
-                backgroundColor: 'rgba(220, 38, 38, 0.08)',
-                transform: 'translateX(4px)',
-              },
-            }}
-          >
-            Sair
-          </Button>
-        </Box>
-      </Popover>
 
       {/* DRAWER MOBILE */}
       <Drawer
@@ -538,75 +349,6 @@ export default function DentistsHeader({ activeNavKey, onNavClick }) {
           </List>
         </Box>
 
-        <Divider sx={{ borderColor: 'rgba(0, 0, 0, 0.06)' }} />
-
-        <Box sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          {!isLoggedIn ? (
-            <Button
-              fullWidth
-              variant="contained"
-              startIcon={<PersonOutlineIcon />}
-              onClick={handleLogin}
-              sx={{
-                borderRadius: 999,
-                background: 'linear-gradient(135deg, #0db7b4 0%, #16a085 100%)',
-                color: '#fff',
-                fontWeight: 700,
-                textTransform: 'none',
-                py: 1.2,
-                boxShadow: '0 4px 12px rgba(13, 183, 180, 0.3)',
-                '&:hover': {
-                  boxShadow: '0 6px 20px rgba(13, 183, 180, 0.4)',
-                  transform: 'translateY(-2px)',
-                },
-              }}
-            >
-              Entrar
-            </Button>
-          ) : (
-            <>
-              <Button
-                fullWidth
-                variant="outlined"
-                onClick={() => {
-                  navigate('/console');
-                  handleToggleDrawer();
-                }}
-                sx={{
-                  borderRadius: 999,
-                  borderColor: 'rgba(0, 0, 0, 0.12)',
-                  color: '#1a1a2e',
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  py: 1,
-                  '&:hover': {
-                    borderColor: '#0db7b4',
-                    backgroundColor: 'rgba(13, 183, 180, 0.04)',
-                  },
-                }}
-              >
-                Painel principal
-              </Button>
-              <Button
-                fullWidth
-                variant="text"
-                onClick={handleLogout}
-                sx={{
-                  borderRadius: 999,
-                  color: '#dc2626',
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  py: 1,
-                  '&:hover': {
-                    backgroundColor: 'rgba(220, 38, 38, 0.08)',
-                  },
-                }}
-              >
-                Sair
-              </Button>
-            </>
-          )}
-        </Box>
       </Drawer>
     </>
   );

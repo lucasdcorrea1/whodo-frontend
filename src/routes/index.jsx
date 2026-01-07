@@ -13,6 +13,7 @@ import EcommPage from 'pages/ecomm';
 import EcommProductsPage from 'pages/ecomm/products/';
 import EcommCollectionsPage from 'pages/ecomm/collections/';
 import DentistsPage from 'pages/dentists';
+import DentistsAboutPage from 'pages/dentists/about';
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -24,6 +25,7 @@ const router = createBrowserRouter(
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/planos" element={<PlansPage />} />
         <Route path="/dentistas" element={<DentistsPage />} />
+        <Route path="/dentistas/sobre" element={<DentistsAboutPage />} />
         <Route path="/ecomm" element={<EcommPage />} />
         <Route path="/ecomm/colecoes" element={<EcommCollectionsPage />} />
         <Route path="/ecomm/produtos" element={<EcommProductsPage />} />

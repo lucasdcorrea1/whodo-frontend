@@ -9,68 +9,26 @@ export default function TestimonialsSection() {
   const testimonials = [
     {
       name: 'Maria Silva',
-      age: 42,
       treatment: 'Clareamento Dental',
-      photo: null,
       initials: 'MS',
       rating: 5,
-      text: 'Nunca imaginei que meu sorriso poderia ficar tão branco! O Dr. Douglas é extremamente atencioso e o procedimento foi completamente indolor. Em apenas uma sessão, meus dentes ficaram 8 tons mais brancos. Estou radiante!',
-      date: 'Há 2 semanas',
+      text: 'Meu sorriso ficou muito mais branco! O Dr. Douglas é atencioso e o procedimento foi indolor.',
       verified: true,
     },
     {
       name: 'João Pedro',
-      age: 58,
       treatment: 'Prótese Dentária',
-      photo: null,
       initials: 'JP',
       rating: 5,
-      text: 'Depois de anos com dificuldade para mastigar, finalmente recuperei minha qualidade de vida! A prótese ficou perfeita, super confortável e com aparência totalmente natural. Família e amigos nem percebem que é prótese. Excelente trabalho!',
-      date: 'Há 1 mês',
+      text: 'Recuperei minha qualidade de vida! A prótese ficou perfeita e super confortável.',
       verified: true,
     },
     {
       name: 'Ana Carolina',
-      age: 35,
       treatment: 'Implante Dentário',
-      photo: null,
       initials: 'AC',
       rating: 5,
-      text: 'Melhor decisão que tomei! O implante mudou completamente minha autoestima. O Dr. Douglas explicou todo o processo com clareza, a recuperação foi tranquila e o resultado ficou impecável. Parece dente natural! Vale cada centavo.',
-      date: 'Há 3 meses',
-      verified: true,
-    },
-    {
-      name: 'Carlos Mendes',
-      age: 47,
-      treatment: 'Clareamento Dental',
-      photo: null,
-      initials: 'CM',
-      rating: 5,
-      text: 'Profissional top! Fiz o clareamento para um evento importante e o resultado superou minhas expectativas. Atendimento impecável do início ao fim. Recomendo de olhos fechados!',
-      date: 'Há 1 semana',
-      verified: true,
-    },
-    {
-      name: 'Fernanda Costa',
-      age: 51,
-      treatment: 'Dentadura',
-      photo: null,
-      initials: 'FC',
-      rating: 5,
-      text: 'Estava muito insegura, mas o Dr. Douglas me tranquilizou em cada etapa. A dentadura ficou linda, encaixa perfeitamente e me devolveu o sorriso. Voltei a sorrir sem vergonha. Gratidão eterna!',
-      date: 'Há 2 meses',
-      verified: true,
-    },
-    {
-      name: 'Ricardo Santos',
-      age: 39,
-      treatment: 'Implante Dentário',
-      photo: null,
-      initials: 'RS',
-      rating: 5,
-      text: 'Tecnologia de ponta e atendimento humanizado! O implante foi colocado com total precisão. Recuperação rápida e sem dor. Hoje posso comer de tudo novamente. Muito satisfeito com o investimento!',
-      date: 'Há 4 meses',
+      text: 'O implante mudou minha autoestima. Resultado impecável, parece dente natural!',
       verified: true,
     },
   ];
@@ -234,7 +192,7 @@ export default function TestimonialsSection() {
                         fontWeight: 600,
                       }}
                     >
-                      {testimonial.age} anos • {testimonial.treatment}
+                      {testimonial.treatment}
                     </Typography>
                   </Box>
                 </Box>
@@ -265,18 +223,6 @@ export default function TestimonialsSection() {
                   }}
                 >
                   "{testimonial.text}"
-                </Typography>
-
-                {/* Date */}
-                <Typography
-                  sx={{
-                    fontSize: 12,
-                    color: '#9ca3af',
-                    fontWeight: 600,
-                    mt: 'auto',
-                  }}
-                >
-                  {testimonial.date}
                 </Typography>
               </Card>
             </Grid>
