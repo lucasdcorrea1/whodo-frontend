@@ -70,8 +70,9 @@ typings/
 .yarn-integrity
 
 # dotenv environment variables file
-# .env
-.env.test
+.env
+.env.*
+!.env.example
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -106,3 +107,14 @@ dist
 
 # wincompare file
 .bak
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# Heavy media assets (kept locally, not versioned)
+public/animation/
+public/dentist/
